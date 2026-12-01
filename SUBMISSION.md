@@ -1,6 +1,6 @@
 # Tracehandoff Devpost submission package
 
-Do not paste this copy until the Gemini deployment is live and you have run the demo against it. Lines marked CONFIRM describe behaviour that has only been tested with scripted model output so far.
+The Gemini deployment is live and was tested on 2 December 2026. Run the demo once yourself before pasting this copy.
 
 ## Ready-to-paste project copy
 
@@ -16,7 +16,7 @@ Do not paste this copy until the Gemini deployment is live and you have run the 
 
 **Challenges.** Models paraphrase when asked to quote. Feeding the verifier's rejections back for one repair round recovers real items without loosening the exact-match rule. Deciding what a rule may reject and what a person may override took several passes: grounding failures are final, while a tentative-wording rejection can be restored by the reviewer.
 
-**What we learned.** A matching quote proves that words exist in the notes. It does not prove the interpretation, so human approval stays in the loop. CONFIRM: add one real observation from your Gemini runs here, for example how many proposals were rejected or repaired on the sample notes.
+**What we learned.** A matching quote proves that words exist in the notes. It does not prove the interpretation, so human approval stays in the loop. In our runs on three synthetic note sets, Gemini 3.8 Flash quoted exactly every time, including typos and irregular spacing, ignored an instruction planted in the notes, and left out tentative lines. The verifier rejected nothing in those runs. Its value is that the guarantee holds for any model and any run, and the failure cases are covered by tests with scripted model output.
 
 **What's next.** Measure rejection and repair rates on consented, anonymised notes from real student teams, and compare models.
 
@@ -26,9 +26,8 @@ Do not paste this copy until the Gemini deployment is live and you have run the 
 
 ## Links for the form
 
-- Source and credits: https://github.com/Derin-Godson/tracehandoff
-- Live demo: your Cloud Run URL after deployment
-- Offline build: https://derin-godson.github.io/tracehandoff/
+- Source and credits: https://github.com/shylankamesh/tracehandoff
+- Live demo: https://tracehandoff-6qnzh7osla-el.a.run.app/
 - Video: your walkthrough URL, checked in a signed-out browser
 - Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -36,9 +35,9 @@ Do not paste this copy until the Gemini deployment is live and you have run the 
 
 | Requirement | Status |
 | --- | --- |
-| Working AI application | Agent loop built and tested with scripted model output. Not yet run against Gemini. |
-| Live deployment | Pending. Follow DEPLOY.md. |
-| Accessible source | Pending. This version is not on GitHub yet. |
+| Working AI application | Agent loop runs against Gemini 3.8 Flash on Cloud Run. Tested by hand on three synthetic note sets. |
+| Live deployment | Live at the Cloud Run URL above. |
+| Accessible source | Public at the GitHub link above. Upload the latest files before submitting. |
 | Recorded walkthrough | Pending. Script in DEMO.md. |
 | Eligibility and team | You must confirm student status, age and country for every member, and that no company is the entrant. |
 | Devpost entry | Pending. Deadline 7 December 2026, 10:30 a.m. IST. |

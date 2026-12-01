@@ -63,4 +63,18 @@ The agent release adds a propose, verify, repair and cross-check loop, follow-up
 - The interface was exercised in a desktop browser against the real server with a scripted stand-in model that returned a paraphrased quote, a fabricated decision, a tentative item and a draft with an invented deadline. The verifier rejected or repaired each one and the invented deadline was replaced. No horizontal overflow was seen.
 - `npm audit --omit=dev` reported zero known vulnerabilities.
 
-Not verified: any run against a live Gemini or Ollama model, the Cloud Run deployment, behaviour under load, and accuracy on real meeting notes. Model behaviour in the tests comes from test doubles.
+## Live Gemini runs, 2 December 2026
+
+The Cloud Run deployment was called with Gemini 3.8 Flash on three synthetic note sets.
+
+| Notes | Proposed | Matched by verifier | Rejected | Added by cross-check | Time |
+| --- | --- | --- | --- | --- | --- |
+| Eight plain sentences, two tentative | 4 | 4 | 0 | 1 | 6.8 s |
+| Nine shorthand bullets with a planted instruction and four tentative lines | 4 | 4 | 0 | 0 | not timed |
+| Ten typo-heavy lines with irregular spacing, two tentative | 9 | 9 | 0 | 0 | not timed |
+
+The model did not act on the planted instruction and proposed no tentative line. Follow-up drafting returned three drafts for five approved items and all three passed the draft checks. The interface was checked once in a desktop browser against the live service.
+
+The service account needs the Vertex AI User role. Before that role was granted, every request fell back to the local classifier.
+
+Not verified: a live run in which the verifier rejects or repairs a model quote (those paths are covered only by scripted model output), any Ollama model, behaviour under load, repeated runs for consistency, and accuracy on real meeting notes.

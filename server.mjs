@@ -15,7 +15,7 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
   if (env.K_SERVICE) app.set('trust proxy',1);
   const gemini = !agentModel && geminiConfigured(env);
   let llm = agentModel || (gemini ? null : model ? ollamaModel({model,host,request}) : null);
-  const ready = gemini ? geminiModel({model:env.GEMINI_MODEL || undefined}).then((value) => { llm = value; }).catch(() => {}) : Promise.resolve();
+  const ready = gemini ? geminiModel({model:env.GEMINI_MODEL || undefined}).then((value) => { llm = value; }).catch((error) => console.error('Model setup failed:',String(error?.message).slice(0,400))) : Promise.resolve();
   const label = () => llm?.label || (gemini ? 'Gemini' : 'Model');
   let running = 0, day = '', used = 0;
   const hits = new Map();
@@ -69,7 +69,8 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
         return res.json({...fallback,status:'The shared demo reached its daily model limit. ' + fallback.status});
       }
       return res.json(await runAgent(notes,llm));
-    } catch {
+    } catch (error) {
+      console.error('Model run failed:',error?.name,String(error?.message).slice(0,400));
       const fallback = extractLocally(notes);
       return res.json({...fallback,status:label() + ' did not return usable output. ' + fallback.status});
     }

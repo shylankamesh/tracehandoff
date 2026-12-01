@@ -1,6 +1,6 @@
 # Deploy to Google Cloud Run with Gemini
 
-These steps have not been run yet. Check each command's output before moving on. Replace `PROJECT_ID` with your Google Cloud project ID.
+The service was deployed this way on 2 December 2026. The Vertex AI User role in step 4 was required. Replace `PROJECT_ID` with your Google Cloud project ID.
 
 ## 1. Install and sign in
 

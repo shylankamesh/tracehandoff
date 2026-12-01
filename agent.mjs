@@ -53,8 +53,8 @@ export async function runAgent(notes, model, {maxRepairs = 8} = {}) {
 
   const taken = new Set();
   let {accepted, rejected, cleared} = verify(notes,proposed.items,taken);
-  trace.push({step:'Verify',detail:plural(accepted.length,'proposal') + ' grounded in the notes, ' +
-    rejected.length + ' rejected' + (cleared ? ', ' + plural(cleared,'unsupported owner or deadline value') + ' cleared' : '') + '.'});
+  trace.push({step:'Verify',detail:'Checked ' + plural(proposed.items.length,'quote') + ' against the notes character by character. ' +
+    accepted.length + ' matched, ' + rejected.length + ' rejected' + (cleared ? ', ' + plural(cleared,'unsupported owner or deadline value') + ' cleared' : '') + '.'});
 
   const missing = rejected.filter((entry) => entry.reason === 'quote-not-found').slice(0,maxRepairs);
   let repaired = 0;

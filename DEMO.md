@@ -5,8 +5,8 @@ Record against the deployed Cloud Run URL with Gemini running. Aim for under thr
 ## Recording script
 
 - **0:00–0:20. The problem.** “AI note-takers invent commitments. A model writes ‘the team agreed’ when the notes say ‘maybe’, and nobody checks. Tracehandoff is an extraction agent that has to prove every claim from your exact words.”
-- **0:20–0:55. The agent run.** Click Load messy notes, then Extract handoff. Open the agent trace and read the four steps aloud: propose, verify, repair, cross-check. Say how many items the model proposed and how many the verifier rejected.
-- **0:55–1:25. A caught mistake.** Point at a rejected item and its reason. If this run has no rejection, paste a line such as “Priya suggested moving the start to 3 pm but nothing was agreed” and run again, or show a repaired item marked “evidence repaired”. Click Show in notes on an accepted item to select its exact source text.
+- **0:20–0:55. The agent run.** Click Load messy notes (typo-filled notes from a team call), then Extract handoff. Open the agent trace and read the four steps aloud: propose, verify, repair, cross-check. Say how many items the model proposed and how many the verifier rejected.
+- **0:55–1:25. Proof, not trust.** Click Show in notes on two accepted items so the exact source text is selected, typos and all. Point out line 7 (“Vikram might look into it”), which the agent left out because nobody committed to it. If a run shows a rejection or an item marked “evidence repaired”, show it. Do not claim the verifier caught a mistake unless this run shows one: in our test runs Gemini's quotes all matched. Say instead that the check is a guarantee that holds whichever model is used, and show the failing cases in `test/agent.test.mjs`.
 - **1:25–1:55. Human control.** Accept two items, reject one, edit one item's wording and show it needs approval again. Change one character in the notes and show that every proposal and approval disappears.
 - **1:55–2:25. Follow-ups.** Extract again, accept the items, click Draft follow-ups. Show one message per owner, the “Questions to resolve” list for missing owners and deadlines, and say that a draft which invents a date or names the wrong person is replaced. Say that nothing is sent.
 - **2:25–2:50. Engineering.** Show the README table. Gemini on Google Cloud returns schema-constrained JSON. Ajv validates it. The verifier is plain code, so the model cannot talk its way past it. Failures fall back to a local classifier. Requests are rate limited.
@@ -26,7 +26,7 @@ Record against the deployed Cloud Run URL with Gemini running. Aim for under thr
 - **What stops hallucinated commitments?** The quote must match the notes at exact offsets, and tentative or conditional wording is rejected by rule. The model cannot override either check.
 - **What if the model is wrong but quotes real text?** That is possible. The interface shows the quote beside the proposal and nothing is exported without approval.
 - **Where do notes go?** In agent mode, to the server and to Gemini on Google Cloud, held in memory for the request. The offline build sends nothing.
-- **How was accuracy measured?** The rule engine has a 40-case synthetic fixture. The agent loop is tested with scripted model output. Neither estimates accuracy on real notes.
+- **How was accuracy measured?** The rule engine has a 40-case synthetic fixture. The agent loop is tested with scripted model output, and was run by hand against Gemini on three synthetic note sets. None of this estimates accuracy on real notes.
 - **What happens if Gemini fails?** The API returns the local classifier's result with a notice.
 
 ## Final checklist
