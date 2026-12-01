@@ -1,0 +1,66 @@
+# Tracehandoff V2 verification
+
+## Release and audit
+
+The local polish/v2 branch begins at deployed commit d6467e7. The original ten tests passed before changes. The audit found that suggested actions could be treated as commitments, day-first dates were missed, and review could filter by category only. Source approval, exact evidence, Markdown and JSON export, browser-only operation, and optional Ollama fallback were preserved.
+
+V2 adds conservative language rules with categorical provenance, source navigation, search and state filters, missing-metadata filtering, export counts, stable item IDs and versioned JSON. For actions with matching original titles and differing grounded owner or deadline values, the review shows the other excerpt. It leaves resolution to the reviewer.
+
+## Extraction evaluation
+
+The comparison uses 40 hand-labelled synthetic snippets authored separately from the 49 classifier training examples. It covers 10 actions, six decisions, seven questions and 17 negative cases. Both versions use the same fixtures. The runner reloads the deployed implementation from Git, computes one prediction per snippet and reports exact owner/deadline matches across all expected action cases. Cases target supported patterns and known weaknesses, so results do not estimate field accuracy.
+
+| Metric | Deployed baseline | V2 |
+| --- | ---: | ---: |
+| Micro precision | 78.57% | 100% |
+| Micro recall | 95.65% | 100% |
+| Micro F1 | 86.27% | 100% |
+| False-positive rate on negatives | 6/17 | 0/17 |
+| False-negative rate on positive cases | 1/23 | 0/23 |
+| Abstention | 12/40 | 17/40 |
+| Exact owner matches among expected actions | 9/10 | 10/10 |
+| Exact deadline matches among expected actions | 8/10 | 10/10 |
+
+Baseline action precision/recall/F1 was 69.23%/90%/78.26%, decision was 75%/100%/85.71%, and question was 100%/100%/100%. V2 matched all cases in each listed category. Reproduce with node evaluation/evaluate.mjs from a checkout with d6467e7 in history.
+
+## Verification performed
+
+- All 12 tests passed, including the 10 original tests. The built application tests cover exact offsets, current-source approval, filtered acceptance, evidence navigation, both conflict excerpts, approved-only export, and model failure fallback.
+- In Brave, the local production bundle generated four proposals from the robotics sample and selected an exact source excerpt when invoked. A real browser harness processed 24 proposals and parsed the 24 approved preview items. It reported no horizontal overflow at 375, 768, 1024 and 1366 CSS pixels on the desktop browser.
+- The static Pages build includes a browser Content Security Policy with connect-src 'none'. The browser bundle test also rejects any fetch call. The Express route still uses bounded request bodies, Helmet, Ajv and model timeouts. No extra runtime dependencies were introduced. npm audit reported zero known vulnerabilities; the repository scan checked common credential patterns.
+- Ollama failure and timeout behavior were exercised with test doubles. A real model, other browser engines, physical mobile devices and production load were not tested.
+
+## Timings
+
+Each timing reports 100 iterations after warm-up on the development machine. Node measures extraction-only. Brave measures handlers and DOM updates for extraction or the JSON preview; it does not measure network, paint, memory over long sessions, or production traffic.
+
+| Fixture | Node median / p95 | Brave median / p95 |
+| --- | ---: | ---: |
+| 82 characters, three items | 0.010 / 0.022 ms | — |
+| 2,500 characters, background | 0.405 / 0.678 ms | — |
+| 12,000 characters, background | 2.137 / 3.691 ms | 1.90 / 2.60 ms |
+| 24 proposals | 0.047 / 0.080 ms | 0.30 / 0.60 ms |
+| 24-item JSON preview | — | 4.10 / 7.70 ms |
+
+## Rubric and handoff
+
+| Criterion | Evidence | Limit |
+| --- | --- | --- |
+| Engineering depth (35%) | Evidence offsets, type checks, evaluated conservative rules, and optional model fallback | Live Ollama not tested |
+| Originality (25%) | Jump to evidence, approval resets, and paired excerpts for possible assignment conflicts | Conflict matching is narrow |
+| Utility and scalability (25%) | Review filters and browser execution without shared inference | No field accuracy or production load evidence |
+| Execution and demo clarity (15%) | Previous release deployed, V2 local verification, ready-to-paste entry and recording script | V2 deployment and walkthrough video pending |
+
+The [Devpost overview](https://zyrelyx-global-ai-hackathon.devpost.com/) gives these weights. Its separate Judging Criteria panel still says it will be finalized soon. See SUBMISSION.md for the [official rules](https://zyrelyx-global-ai-hackathon.devpost.com/rules), form copy, links and personal checks.
+
+After GitHub approval, push polish/v2 only. The current Pages source is main/docs, so updating main will deploy V2 and requires separate approval. Devpost submission is a separate action.
+
+## Agent release
+
+The agent release adds a propose, verify, repair and cross-check loop, follow-up drafting with draft checks, a Gemini provider, and per-client and daily limits.
+
+- All 19 tests pass: the 12 earlier tests and 7 new ones for the verifier, the repair loop, draft checks, the Gemini adapter's request shape, server limits and fallback, and the interface.
+- The interface was exercised in a desktop browser against the real server with a scripted stand-in model that returned a paraphrased quote, a fabricated decision, a tentative item and a draft with an invented deadline. The verifier rejected or repaired each one and the invented deadline was replaced. No horizontal overflow was seen.
+- `npm audit --omit=dev` reported zero known vulnerabilities.
+
+Not verified: any run against a live Gemini or Ollama model, the Cloud Run deployment, behaviour under load, and accuracy on real meeting notes. Model behaviour in the tests comes from test doubles.

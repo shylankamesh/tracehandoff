@@ -1,0 +1,62 @@
+import {labelled, uncertain, conditional, labelKind, metadata} from './local-extract.mjs';
+
+// Deterministic verifier. Every model proposal passes through here before a
+// person sees it. The verifier never calls a model.
+export const reasons = {
+  invalid: 'The proposal was malformed.',
+  'quote-not-found': 'The quoted evidence does not appear in the notes.',
+  withdrawn: 'The model withdrew this proposal when asked for exact evidence.',
+  duplicate: 'Another proposal already uses this evidence.',
+  'label-conflict': 'The notes label this line as a different type.',
+  tentative: 'The evidence is tentative or conditional, not a commitment.'
+};
+const kinds = ['decision','action','question'];
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const wholeWord = (needle, text) => new RegExp('(?<![\\w])' + escape(needle) + '(?![\\w])').test(text);
+
+function locate(notes, quote) {
+  let start = notes.indexOf(quote);
+  if (start >= 0) return {start,quote};
+  const trimmed = quote.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g,'').trim();
+  start = trimmed.length >= 8 ? notes.indexOf(trimmed) : -1;
+  return start >= 0 ? {start,quote:trimmed} : null;
+}
+
+export function verify(notes, proposals, taken = new Set()) {
+  const accepted = [], rejected = [];
+  let cleared = 0;
+  const reject = (item, reason, extra = {}) => rejected.push({
+    kind:kinds.includes(item?.kind) ? item.kind : 'action',
+    title:String(item?.title ?? '').slice(0,180), quote:String(item?.quote ?? '').slice(0,500),
+    owner:typeof item?.owner === 'string' ? item.owner.slice(0,80) : '', due:typeof item?.due === 'string' ? item.due.slice(0,80) : '',
+    reason, reasonText:reasons[reason], ...extra});
+  for (const item of proposals) {
+    if (!item || !kinds.includes(item.kind) || typeof item.title !== 'string' || !item.title.trim() ||
+        typeof item.quote !== 'string' || item.quote.trim().length < 8 || item.quote.length > 500) {
+      reject(item,'invalid'); continue;
+    }
+    const found = locate(notes,item.quote);
+    if (!found) { reject(item,'quote-not-found'); continue; }
+    const {start,quote} = found, end = start + quote.length;
+    if (taken.has(quote)) { reject(item,'duplicate'); continue; }
+    const match = labelled.exec(quote);
+    const explicit = match && labelKind(match[1]);
+    if (explicit && explicit !== item.kind) { reject(item,'label-conflict'); continue; }
+    const text = match ? match[2].split('|')[0] : quote;
+    if (item.kind !== 'question' && (uncertain.test(text) || conditional.test(text))) {
+      reject({...item,quote},'tentative',{start,end}); continue;
+    }
+    const rule = item.kind === 'action' ? metadata(quote) : {owner:'',due:''};
+    const keep = (value, ruleValue) => {
+      if (item.kind !== 'action' || typeof value !== 'string' || !value.trim()) return '';
+      const clean = value.trim().slice(0,80);
+      if (clean === ruleValue || wholeWord(clean,quote)) return clean;
+      cleared++;
+      return '';
+    };
+    taken.add(quote);
+    accepted.push({kind:item.kind,title:item.title.trim().slice(0,180),quote,start,end,
+      owner:keep(item.owner,rule.owner),due:keep(item.due,rule.due),origin:item.origin || 'Model proposal'});
+  }
+  return {accepted,rejected,cleared};
+}

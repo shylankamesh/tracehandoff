@@ -1,0 +1,103 @@
+import express from 'express';
+import helmet from 'helmet';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {extractLocally} from './local-extract.mjs';
+import {runAgent} from './agent.mjs';
+import {draftFollowups} from './followup-agent.mjs';
+import {templateFollowups} from './followups.mjs';
+import {geminiModel, ollamaModel, geminiConfigured} from './providers.mjs';
+
+// Provider order: an injected model (tests), Gemini when Google credentials are
+// configured, Ollama when a model name is given, otherwise the local classifier.
+export function createServer({model = process.env.OLLAMA_MODEL, host = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
+  request, agentModel, env = process.env, perClient = Number(env.RATE_LIMIT || 30), dailyModelRuns = Number(env.DAILY_MODEL_RUNS || 400)} = {}) {
+  const app = express();
+  if (env.K_SERVICE) app.set('trust proxy',1);
+  const gemini = !agentModel && geminiConfigured(env);
+  let llm = agentModel || (gemini ? null : model ? ollamaModel({model,host,request}) : null);
+  const ready = gemini ? geminiModel({model:env.GEMINI_MODEL || undefined}).then((value) => { llm = value; }).catch(() => {}) : Promise.resolve();
+  const label = () => llm?.label || (gemini ? 'Gemini' : 'Model');
+  let running = 0, day = '', used = 0;
+  const hits = new Map();
+  const limited = (ip) => {
+    const now = Date.now(), recent = (hits.get(ip) || []).filter((time) => now - time < 600000);
+    recent.push(now);
+    hits.set(ip,recent);
+    if (hits.size > 5000) hits.clear();
+    return recent.length > perClient;
+  };
+  const budget = () => {
+    const today = new Date().toISOString().slice(0,10);
+    if (today !== day) { day = today; used = 0; }
+    return used++ < dailyModelRuns;
+  };
+  app.use(helmet({strictTransportSecurity:false, contentSecurityPolicy:{
+    directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'"],
+      connectSrc:["'self'"],objectSrc:["'none'"],frameAncestors:["'none'"],
+      baseUri:["'none'"],upgradeInsecureRequests:null}
+  }}));
+  app.use((_req,res,next) => { res.set('Cache-Control','no-store'); next(); });
+  app.get('/api/status', async (_req,res) => {
+    if (gemini || agentModel) return res.json({model:true,available:true,provider:label(),name:llm?.name || env.GEMINI_MODEL || 'gemini'});
+    let available = false;
+    if (model) {
+      try {
+        const response = await (request || fetch)(new URL('/api/tags',host),{signal:AbortSignal.timeout(2000)});
+        const models = response.ok ? (await response.json()).models : [];
+        available = models.some(({name}) => name === model || name === model + ':latest');
+      } catch { available = false; }
+    }
+    return res.json({model:Boolean(model),available});
+  });
+  const guard = (req,res,next) => {
+    if (!req.is('application/json')) return res.status(415).json({error:'Expected JSON.'});
+    if (limited(req.ip)) return res.status(429).json({error:'Too many requests. Try again in a few minutes.'});
+    if (running >= 4) return res.status(429).json({error:'Extraction is busy. Try again shortly.'});
+    return next();
+  };
+  app.post('/api/extract', express.json({limit:'80kb'}), guard, async (req,res) => {
+    const notes = req.body?.notes;
+    if (typeof notes !== 'string' || !notes.trim() || notes.length > 12000) {
+      return res.status(400).json({error:'Enter 1–12,000 characters of meeting notes.'});
+    }
+    running++;
+    try {
+      await ready;
+      if (!llm) return res.json(extractLocally(notes));
+      if (!budget()) {
+        const fallback = extractLocally(notes);
+        return res.json({...fallback,status:'The shared demo reached its daily model limit. ' + fallback.status});
+      }
+      return res.json(await runAgent(notes,llm));
+    } catch {
+      const fallback = extractLocally(notes);
+      return res.json({...fallback,status:label() + ' did not return usable output. ' + fallback.status});
+    }
+    finally { running--; }
+  });
+  app.post('/api/followups', express.json({limit:'80kb'}), guard, async (req,res) => {
+    const {items, meeting} = req.body || {};
+    if (!Array.isArray(items) || !items.length || items.length > 24) {
+      return res.status(400).json({error:'Approve 1–24 items first.'});
+    }
+    const title = typeof meeting === 'string' ? meeting.replace(/\s+/g,' ').trim().slice(0,120) : '';
+    running++;
+    try {
+      await ready;
+      return res.json(llm && budget() ? await draftFollowups(items,title,llm) : templateFollowups(items,title));
+    } catch { return res.json(templateFollowups(items,title)); }
+    finally { running--; }
+  });
+  app.use(express.static(fileURLToPath(new URL('./public',import.meta.url)), {cacheControl:false,etag:false,lastModified:false}));
+  app.use((_req,res) => res.status(404).json({error:'Route not found.'}));
+  app.use((error,_req,res,_next) => {
+    const code = [400,413,415].includes(error.status) ? error.status : 500;
+    return res.status(code).json({error:{400:'Invalid JSON.',413:'Request is too large.',415:'Unsupported request encoding.',500:'Could not process request.'}[code]});
+  });
+  return app;
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT || 4173);
+  const bind = process.env.BIND_HOST || '127.0.0.1';
+  createServer().listen(port,bind,() => console.log('Tracehandoff at http://' + bind + ':' + port));
+}
