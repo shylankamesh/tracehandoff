@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Turn meeting notes into an evidence-backed, reviewed team handoff.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Tracehandoff | Meeting review</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script></head>
+<body>
+<a class="skip-link" href="#workspace">Skip to workspace</a>
+<header><a class="brand" href="#"><span class="mark" aria-hidden="true">◫</span> Tracehandoff</a>
+<nav aria-label="Main"><a href="#workspace">Workspace</a><a href="#how">How it works</a><a href="#privacy">Privacy</a></nav></header>
+<main>
+<section class="intro">
+<div><h1>Turn meeting notes<br> into a <em>clear handoff.</em></h1>
+<p>An AI agent reads your meeting notes and proposes decisions, actions and open questions. A verifier rejects anything it cannot find in your exact words, and your team approves what gets shared.</p>
+<a class="primary cta" href="#workspace">Open workspace</a></div>
+<div class="hero-example"><span class="kind" data-kind="action">Action item</span><h2>Book the electronics lab</h2>
+<p class="meta">Mina · Friday</p><blockquote>“Action: Book the electronics lab | Owner: Mina | Due: Friday”</blockquote>
+<p class="example-label">Example source excerpt</p></div></section>
+<div class="workspace" id="workspace" tabindex="-1">
+<section class="panel source" aria-labelledby="source-title"><div class="panel-head"><div><h2 id="source-title">Meeting notes</h2><p id="mode">Offline build · Rules and classifier in your browser · Nothing is sent</p></div><div class="controls"><button id="sample" class="subtle">Load sample</button><button id="sample-prose" class="subtle">Load messy notes</button><button id="clear" class="quiet">Clear</button></div></div>
+<div class="meeting"><label>Meeting title <input id="meeting-title" maxlength="120" placeholder="Optional"></label><label>Meeting date <input id="meeting-date" type="date"></label></div>
+<label class="sr-only" for="notes">Meeting notes</label><textarea id="notes" maxlength="12000" placeholder="Paste your meeting notes here…" spellcheck="false"></textarea>
+<div class="panel-foot"><span id="count">0 / 12,000</span><button id="extract" class="primary" disabled>Extract handoff</button></div></section>
+<section class="panel review" aria-labelledby="review-title"><div class="panel-head"><div><h2 id="review-title">Review handoff</h2><p id="summary">Source excerpts appear beside each proposal.</p></div></div>
+<div id="review-tools" class="review-tools" hidden>
+<div class="review-filters"><label class="search-field">Search proposals <input type="search" id="search" placeholder="Search wording or evidence"></label>
+<label>Category <select id="filter"><option value="">All categories</option><option value="decision">Decisions</option><option value="action">Action items</option><option value="question">Open questions</option></select></label>
+<label>Review status <select id="state-filter"><option value="">Any status</option><option value="pending">Needs review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></label>
+<label class="metadata-filter"><input type="checkbox" id="missing-filter"> Missing owner or deadline</label></div>
+<div class="controls"><button id="accept-visible" class="subtle">Accept visible</button><button id="deselect" class="quiet">Clear approvals</button></div></div>
+<details id="trace" class="trace" hidden><summary id="trace-summary">Agent trace</summary><ol id="trace-steps"></ol><div id="trace-rejected"></div></details>
+<div id="results" class="results"><div class="empty"><h3>No proposals yet</h3><p>Extract a handoff to check what the team decided and what still needs attention.</p></div></div>
+<div class="panel-foot export"><label>Format <select id="format"><option value="md">Markdown</option><option value="json">JSON</option></select></label><span id="export-count">0 approved for export</span>
+<div class="controls"><button id="followups" class="subtle" disabled>Draft follow-ups</button><button id="preview" class="subtle" disabled>Preview</button><button id="download" class="primary" disabled>Download</button></div></div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</section></div>
+<section class="explain" id="how"><h2>How it works</h2><div class="steps">
+<div><h3>Propose</h3><p>The agent reads your notes and proposes decisions, actions and questions, each with a quote copied from your notes.</p></div>
+<div><h3>Verify</h3><p>A rule-based verifier checks every quote against the notes. Ungrounded or tentative proposals are rejected, and the agent gets one chance to repair its evidence.</p></div>
+<div><h3>Review</h3><p>Check the exact excerpts, revise proposal wording, and accept or reject each item.</p></div>
+<div><h3>Share</h3><p>Export approved items, or let the agent draft a follow-up for each owner. Drafts that invent a date or a name are replaced. Nothing is sent for you.</p></div></div></section>
+<section class="explain privacy" id="privacy"><h2>Privacy and processing</h2><p id="privacy-text">In agent mode your notes are sent to this app's server and on to the configured language model for extraction. They are held in memory for the request and are not stored. The offline build uses sentence rules and Wink Naive Bayes in your browser and sends nothing. No account is needed in either mode.</p></section>
+</main><footer><span>Tracehandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/Derin-Godson/tracehandoff">Source code and credits</a></footer>
+<dialog id="followup-dialog" aria-labelledby="followup-title"><form method="dialog"><h2 id="followup-title">Follow-up drafts</h2><button class="subtle">Close</button></form><p id="followup-note" class="meta"></p><div id="followup-list"></div></dialog>
+<dialog id="export-dialog" aria-labelledby="preview-title"><form method="dialog"><h2 id="preview-title">Export preview</h2><button class="subtle">Close</button></form><pre id="export-text"></pre></dialog>
+</body></html>

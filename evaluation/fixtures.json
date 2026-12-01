@@ -1,0 +1,242 @@
+[
+  {
+    "notes": "Action: Print registration cards | Owner: Leena | Due: Friday",
+    "kind": "action",
+    "owner": "Leena",
+    "due": "Friday"
+  },
+  {
+    "notes": "Sai will prepare the presentation by Friday.",
+    "kind": "action",
+    "owner": "Sai",
+    "due": "Friday"
+  },
+  {
+    "notes": "Ashwin is responsible for testing.",
+    "kind": "action",
+    "owner": "Ashwin",
+    "due": ""
+  },
+  {
+    "notes": "Complete the database integration on 15 December.",
+    "kind": "action",
+    "owner": "",
+    "due": "15 December"
+  },
+  {
+    "notes": "Please update the inventory by tomorrow.",
+    "kind": "action",
+    "owner": "",
+    "due": "tomorrow"
+  },
+  {
+    "notes": "Owner: Sam | Action: Queue the reports.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Priya volunteered to check the cables.",
+    "kind": "action",
+    "owner": "Priya",
+    "due": ""
+  },
+  {
+    "notes": "Avery agreed to confirm the schedule before 2026-12-04.",
+    "kind": "action",
+    "owner": "Avery",
+    "due": "2026-12-04"
+  },
+  {
+    "notes": "Ravi will send the brief to the committee.",
+    "kind": "action",
+    "owner": "Ravi",
+    "due": ""
+  },
+  {
+    "notes": "Draft the room map next Monday.",
+    "kind": "action",
+    "owner": "",
+    "due": "next Monday"
+  },
+  {
+    "notes": "The team voted to retain the current booking.",
+    "kind": "decision",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "We decided to keep the indoor venue.",
+    "kind": "decision",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Decision: Use the backup projector.",
+    "kind": "decision",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "The committee approved the remote option.",
+    "kind": "decision",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "We settled on an early start.",
+    "kind": "decision",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Final decision: Keep the original route.",
+    "kind": "decision",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Who will bring the spare cable?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Is the gallery open after six?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "What happens if the equipment is delayed?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Question: Where are the receipts stored?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Open question: Is there a second accessible entrance?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "The team discussed a few ways to document the tests.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "The deployment date has not been decided.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "We should probably consider adding authentication.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Let's finish this next Monday.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "We will consider changing vendors.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "If the sponsor confirms, Ava will order the sample kits.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "The previous decision was cancelled.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "The committee rejected the revised proposal.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Mina won't own the registration work.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "The database work has no assigned owner.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "We briefly reviewed the printed agenda.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "It was agreed that we might consider a different launch date.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Drafts were available on Friday.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Action: We should probably replace the banner.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Maybe the venue is available?",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Would the train run after the event?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Meeting finished at noon.",
+    "kind": null,
+    "owner": "",
+    "due": ""
+  },
+  {
+    "notes": "Send the kit checklist by December 15, 2026.",
+    "kind": "action",
+    "owner": "",
+    "due": "December 15, 2026"
+  },
+  {
+    "notes": "Will the building close early?",
+    "kind": "question",
+    "owner": "",
+    "due": ""
+  }
+]
