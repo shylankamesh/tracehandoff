@@ -1,10 +1,33 @@
-# Tracehandoff V2 verification
+# TraceHandoff verification
 
 ## TraceGuard candidate
 
 The scripted evaluation covers 34 synthetic meetings. It includes multi-speaker notes and an annotated paraphrase control. F1 was 81.7% before verification and 98.9% after. Unsupported or incomplete outputs moved from 10 to one, and all 45 reference items were recovered after verification. Pre-annotated paraphrases count as valid. Other differently worded titles remain mismatches pending human review and may be valid. Latency fields measure the live model and verification when the runner is invoked with `--live`. Scripted timings represent local computation only.
 
-All seven policy-denial fixtures were blocked. The HTTP test creates a file-backed claim, simulates a lost GitHub response, starts a fresh application instance on the same file, and verifies that only the matching existing issue can produce a receipt. It also verifies conflicting evidence and a superseded version are blocked before a GitHub write. The GitHub response in this test is simulated. The live Gemini figures below describe earlier releases.
+All seven policy-denial fixtures were blocked. The automated suite passes 28 tests, including a simulated lost GitHub response, recovery from the same SQLite file in a fresh instance, and blocks for unresolved conflicts and superseded approval versions.
+
+### Live Gemini evaluation
+
+Gemini 3.8 Flash completed 24 of 34 synthetic meetings on 2 December 2026 at candidate commit `d4ad92a`. Each completed meeting used the same initial model response for both scores. The scoring checks the evidence, category, owner, deadline and title, including annotated paraphrases. Ten meetings failed with `AbortError` and were excluded from both scores. These results apply to the completed synthetic meetings. Production accuracy and robustness under provider timeouts remain unmeasured.
+
+| Metric | Raw Gemini | TraceHandoff |
+| --- | ---: | ---: |
+| Precision | 40.0% | 82.5% |
+| Recall | 48.5% | 100% |
+| F1 | 43.8% | 90.4% |
+| Reference items recovered | 16/33 | 33/33 |
+| Unsupported or incomplete under the rubric | 24 | 7 |
+| Median elapsed time per completed meeting | 4.484 s | 4.485 s |
+
+The latency includes the shared initial model call. Timing the verifier separately would require dedicated instrumentation. Reproduce with `node evaluation/reliability.mjs --live` with Gemini configured. The runner reports excluded cases in `omitted`.
+
+### Real GitHub sandbox and Cloud Run
+
+In a private sandbox, a real TraceGuard execution returned HTTP 201 and created one synthetic GitHub issue with its source excerpt. The workflow also verified HTTP 401 for an incorrect operator key and HTTP 422 for conditional evidence. After stopping the server and starting a new process against the same SQLite file, replay returned HTTP 200 and an identical receipt. The final repository-list call in the workflow returned zero immediately after creation, so the job failed and skipped uploading its receipt artifact. An independent direct GitHub read confirmed the issue and its source evidence. A later search of the sandbox returned only issue #1. Both evidence links require sandbox repository access. [GitHub issue](https://github.com/shylankamesh/tracehandoff-execution-sandbox/issues/1) · [Workflow run](https://github.com/shylankamesh/tracehandoff-execution-sandbox/actions/runs/46912480796)
+
+The tagged [Cloud Run preview](https://traceguard-preview---tracehandoff-6qnzh7osla-el.a.run.app/) completed four simultaneous real extraction requests in 3.6, 4.8, 5.0 and 19.6 seconds. The preview has GitHub writes disabled. The sandbox exercise verifies SQLite persistence across processes on one runner. Cloud Run replacement and multi-instance database durability remain unverified.
+
+## Earlier releases
 
 ## Current guided-demo and category release
 
@@ -106,5 +129,3 @@ The model did not act on the planted instruction and proposed no tentative line.
 The service account needs the Vertex AI User role. Before that role was granted, every request fell back to the local classifier.
 
 Not verified: a live run in which the verifier rejects or repairs a model quote (those paths are covered only by scripted model output), any Ollama model, behaviour under load, repeated runs for consistency, and accuracy on real meeting notes.
-
-
