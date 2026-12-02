@@ -29,7 +29,7 @@ The Gemini deployment is live and was tested on 2 December 2026. Run the demo on
 ## Links for the form
 
 - Source and credits: https://github.com/shylankamesh/tracehandoff
-- Live demo: https://tracehandoff-6qnzh7osla-el.a.run.app/
+- Current live preview: https://hackathon-v3---tracehandoff-6qnzh7osla-el.a.run.app/
 - Video: your walkthrough URL, checked in a signed-out browser
 - Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 

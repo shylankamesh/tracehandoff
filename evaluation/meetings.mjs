@@ -61,6 +61,6 @@ const additional = [
 for (const [name,context,owner,task,due,background] of additional) {
   const title = task[0].toUpperCase() + task.slice(1);
   const item = action(title,owner + ' will ' + task + ' by ' + due + '.',owner,due);
-  meetings.push({name,sentences:[context,background,item.quote,'The team will review the handoff at the next meeting.'],
+  meetings.push({name,sentences:[context,background,item.quote,'The call ended after the handoff discussion.'],
     expected:[item],proposed:[item]});
 }
