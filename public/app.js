@@ -36,6 +36,7 @@ let proposals = [],
   source = '',
   busy = false;
 let issueRepository = null,
+  judgeSandbox = false,
   issueSession = null;
 let history = readHistory({ getItem: (key) => localStorage.getItem(key) });
 const current = () => source === notes.value;
@@ -418,6 +419,11 @@ function openIssue(item) {
   get('issue-number').value = '';
   get('issue-status-evidence').value = '';
   get('issue-key').value = '';
+  get('issue-key-label').textContent = judgeSandbox ? 'Judge key' : 'Workspace operator key';
+  get('issue-operator').readOnly = judgeSandbox;
+  if (judgeSandbox) get('issue-operator').value = 'Judge';
+  get('issue-public-consent').hidden = !judgeSandbox;
+  get('issue-publish').checked = false;
   get('issue-task-span').value = item.taskSpan || '';
   get('issue-owner-span').value = item.ownerSpan || item.owner || '';
   get('issue-due-span').value = item.dueSpan || item.due || '';
@@ -443,7 +449,7 @@ function openIssue(item) {
 }
 
 const issueHeaders = () => ({
-  'X-Workspace-Key': get('issue-key').value,
+  [judgeSandbox ? 'X-Judge-Key' : 'X-Workspace-Key']: get('issue-key').value,
   'X-Operator': get('issue-operator').value,
 });
 
@@ -454,12 +460,14 @@ function updateIssueApproval() {
     !session ||
     session.approving ||
     !get('issue-confirm').checked ||
+    (judgeSandbox && !get('issue-publish').checked) ||
     !session.later ||
     (session.later.count > 0 && !get('issue-later-confirm').checked) ||
     session.mentions.some(({ start }) => !session.acknowledged.has(start)) ||
     Boolean(session.pendingHolds);
 }
 get('issue-confirm').onchange = updateIssueApproval;
+get('issue-publish').onchange = updateIssueApproval;
 get('issue-later-confirm').onchange = updateIssueApproval;
 
 function displayLaterContext(session, block, mentions) {
@@ -688,6 +696,7 @@ async function approveIssue(identity, reviewOnly = false) {
         .map((name) => name.trim())
         .filter(Boolean),
       confirmed: !reviewOnly && get('issue-confirm').checked,
+      ...(judgeSandbox ? { publishEvidence: get('issue-publish').checked } : {}),
       acknowledged: [...session.acknowledged],
       laterContextHash: get('issue-later-confirm').checked ? session.later?.hash : undefined,
     });
@@ -797,6 +806,21 @@ function showReceipt(receipt, replayed = false) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   get('issue-result').replaceChildren(issue, save);
+  if (judgeSandbox) {
+    const receiptLink = element('a', 'Open public receipt');
+    receiptLink.href = '/api/execution/receipt/' + encodeURIComponent(receipt.id);
+    const replay = element('button', 'Replay receipt', 'subtle');
+    replay.onclick = async () => {
+      const session = issueSession;
+      try {
+        const existing = await issueRequest(receipt.id, {});
+        if (session === issueSession) showReceipt(existing, true);
+      } catch (error) {
+        if (session === issueSession) get('issue-status').textContent = error.message;
+      }
+    };
+    get('issue-result').append(receiptLink, replay);
+  }
   showPolicies(receipt.policy);
   get('issue-status').textContent = replayed
     ? 'Existing issue and receipt reused.'
@@ -991,6 +1015,16 @@ get('guided-demo').onclick = () => {
 };
 
 let judgeIndex = 0;
+get('judge-real').onclick = () => {
+  if (!judgeSandbox || busy) return;
+  get('guided-demo').click();
+  get('meeting-date').value = '2026-12-02';
+  const item = proposals.find(({ kind }) => kind === 'action');
+  if (!item) return;
+  item.state = 'accepted';
+  render();
+  openIssue(item);
+};
 const judgeNext = get('judge-next'),
   judgeReset = get('judge-reset'),
   judgeOutput = get('judge-output');
@@ -1281,9 +1315,11 @@ if (!staticMode)
 if (!staticMode)
   fetch('/api/execution/status')
     .then((response) => response.json())
-    .then(({ repository }) => {
+    .then(({ repository, judgeSandbox: enabled }) => {
       if (repository) {
         issueRepository = repository;
+        judgeSandbox = enabled === true;
+        get('judge-real').hidden = !judgeSandbox;
         if (proposals.length) render();
       }
     })

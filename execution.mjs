@@ -2,12 +2,16 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { sourceHash as hash, statusEvidence, taskKey, traceGuard } from './traceguard.mjs';
 import { relatedActions } from './public/history.js';
 import { groundedAction, laterContext, laterContextMatches, relatedMentions, mentionsMatch } from './grounded-action.mjs';
+import { judgeQuota, judgeRepository, judgeSandboxConfig, publicJudgeReceipt } from './judge-sandbox.mjs';
 
 const approvalLifetime = 30 * 60 * 1000;
 
 export async function configureExecution(env, request = fetch, evaluateChallenge) {
   const { ISSUE_REPOSITORY: repository, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path } = env;
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !key || key.length < 24 || !path) return null;
+  const sandbox = judgeSandboxConfig(env);
+  const accessKey = sandbox ? env.JUDGE_KEY : key;
+  if ((env.JUDGE_SANDBOX === 'true' || repository === judgeRepository) && !sandbox) return null;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !accessKey || accessKey.length < 24 || !path) return null;
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA busy_timeout = 5000;
@@ -103,7 +107,8 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     JOIN approvals a ON c.id = json_extract(a.details,'$.commitmentId')
     WHERE i.repository = ? AND a.state = 'approved' AND json_extract(a.details,'$.action.quote') = ?
     AND json_extract(a.details,'$.sourceHash') <> ?`);
-  const expectedKey = Buffer.from(hash(key), 'hex');
+  const expectedKey = Buffer.from(hash(accessKey), 'hex');
+  const reserveJudgeWrite = sandbox ? judgeQuota(db) : null;
 
   function atomic(operation) {
     db.exec('BEGIN IMMEDIATE');
@@ -184,11 +189,14 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
   }
 
   function authorize(req, res, next) {
-    const supplied = req.get('X-Workspace-Key') || '';
+    const supplied = req.get(sandbox ? 'X-Judge-Key' : 'X-Workspace-Key') || '';
     if (!timingSafeEqual(Buffer.from(hash(supplied), 'hex'), expectedKey)) {
       return res.status(401).json({ error: 'A workspace operator key is required.' });
     }
     const operator = req.get('X-Operator')?.trim();
+    if (sandbox && operator !== 'Judge') {
+      return res.status(400).json({ error: 'Judge sandbox execution requires the operator name Judge.' });
+    }
     if (!operator || operator.length > 60 || [...operator].some((value) => value.charCodeAt(0) < 32)) {
       return res.status(400).json({ error: 'A named operator is required in X-Operator.' });
     }
@@ -197,6 +205,9 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
   }
 
   async function approve(req, res) {
+    if (sandbox && req.body?.confirmed === true && req.body?.publishEvidence !== true) {
+      return res.status(400).json({ error: 'Confirm that the selected excerpt, owner, and deadline can appear publicly.' });
+    }
     const {
       notes,
       quote,
@@ -454,6 +465,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         holdResolutions: holdDetails(id),
         identity: identity || { intent: 'new' },
         confirmed: true,
+        ...(sandbox ? { publishEvidence: true } : {}),
       };
       const approvalId = randomUUID(),
         payload = JSON.stringify(details);
@@ -583,7 +595,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
       .map((line) => '    ' + line)
       .join('\n');
     return {
-      title: neutral(action.title).slice(0, 180),
+      title: ((sandbox ? '[TraceHandoff judge sandbox] ' : '') + neutral(action.title)).slice(0, 180),
       body:
         'Owner: ' +
         neutral(action.owner) +
@@ -592,8 +604,16 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         '\n\nSource evidence\n\n' +
         sourceBlock +
         '\n\nTracehandoff approval: ' +
-        id,
+        id +
+        (sandbox ? '\n\nPublic audit receipt: ' + sandbox.origin + '/api/execution/receipt/' + id : ''),
     };
+  }
+
+  function receipt(req, res) {
+    if (!sandbox) return res.sendStatus(404);
+    const saved = read.get(req.params.id);
+    if (!saved?.receipt || JSON.parse(saved.details).repository !== repository) return res.sendStatus(404);
+    return res.json(publicJudgeReceipt(JSON.parse(saved.receipt), sandbox.evaluation));
   }
 
   function finish(row, details, number, checks, reconciled = false) {
@@ -631,6 +651,8 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     if (details.repository !== repository)
       return res.status(409).json({ error: 'The configured repository has changed.' });
     if (row.receipt) return res.json(JSON.parse(row.receipt));
+    if (sandbox && details.publishEvidence !== true)
+      return res.status(409).json({ error: 'Review and approve public evidence before execution.' });
     if (row.state !== 'creating' || !details.commitmentId || details.repository !== repository) {
       return res.status(409).json({ error: 'This approval does not have a reconcilable execution claim.' });
     }
@@ -670,6 +692,8 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     if (details.repository !== repository)
       return res.status(409).json({ error: 'The configured repository has changed.' });
     if (row.receipt) return res.json(JSON.parse(row.receipt));
+    if (sandbox && details.publishEvidence !== true)
+      return res.status(409).json({ error: 'Review and approve public evidence before execution.' });
     if (row.state === 'revoked') return res.status(409).json({ error: 'This approval was revoked.' });
     if (row.state === 'approved' && expired(details)) {
       return res.status(410).json({ error: 'Approval expired. Review the commitment and approve it again.' });
@@ -679,6 +703,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     const decision = atomic(() => {
       const current = readCommitment.get(details.commitmentId);
       const approval = read.get(row.id);
+      if (approval?.receipt) return { receipt: JSON.parse(approval.receipt) };
       const result = traceGuard({
         notes: details.notes,
         grounding: details.grounding,
@@ -699,6 +724,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         fresh: !expired(details),
         claimed: approval ? approval.state === 'creating' : undefined,
       });
+      if (result.allowed && reserveJudgeWrite && !reserveJudgeWrite(row.id, req.ip)) return { quota: true };
       if (
         result.allowed &&
         !claim.run(
@@ -710,6 +736,8 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
       }
       return result;
     });
+    if (decision.receipt) return res.json(decision.receipt);
+    if (decision.quota) return res.status(429).json({ error: 'Judge sandbox write limit reached.' });
     if (!decision.allowed)
       return res.status(409).json({ error: 'TraceGuard blocked execution.', policy: decision.checks });
     const { action } = decision;
@@ -738,5 +766,5 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     }
   }
 
-  return { repository, authorize, approve, execute, revoke, lifecycle, timeline, reconcile, resolveHold };
+  return { repository, sandbox: Boolean(sandbox), authorize, approve, execute, revoke, lifecycle, timeline, reconcile, resolveHold, receipt };
 }

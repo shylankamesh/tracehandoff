@@ -143,9 +143,17 @@ export function createServer({
     console.error('Issue execution storage could not be opened.');
     return null;
   });
-  app.get('/api/execution/status', async (_req, res) =>
-    res.json({ repository: (await execution)?.repository || null }),
-  );
+  app.get('/api/execution/status', async (_req, res) => {
+    const integration = await execution;
+    return res.json({
+      repository: integration?.repository || null,
+      ...(integration?.sandbox ? { judgeSandbox: true } : {}),
+    });
+  });
+  app.get('/api/execution/receipt/:id', async (req, res) => {
+    const integration = await execution;
+    return integration?.sandbox ? integration.receipt(req, res) : res.sendStatus(404);
+  });
   const executionRoute = (handler) => async (req, res, next) => {
     const integration = await execution;
     if (!integration)

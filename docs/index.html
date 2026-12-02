@@ -150,6 +150,7 @@
           <div class="controls">
             <button id="judge-next" class="primary">Check conditional task</button
             ><button id="judge-reset" class="quiet" hidden>Restart</button>
+            <button id="judge-real" class="subtle" hidden>Run a real sandbox write</button>
           </div>
           <div id="judge-output" aria-live="polite" aria-atomic="true"></div>
           <p>
@@ -267,8 +268,9 @@
       </form>
       <p id="issue-target" class="meta"></p>
       <blockquote id="issue-evidence"></blockquote>
-      <label>Workspace operator key <input id="issue-key" type="password" autocomplete="off" /></label>
+      <label><span id="issue-key-label">Workspace operator key</span> <input id="issue-key" type="password" autocomplete="off" /></label>
       <label>Operator name or ID <input id="issue-operator" maxlength="60" autocomplete="off" /></label>
+      <label id="issue-public-consent" hidden><input id="issue-publish" type="checkbox" /> The selected excerpt, owner, and deadline can appear on the public GitHub issue.</label>
       <fieldset>
         <legend>Confirm exact source fields</legend>
         <label>Task text <input id="issue-task-span" maxlength="240" /></label>
