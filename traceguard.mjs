@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { explicitActions, sourceStatements, uncertain, conditional } from './local-extract.mjs';
 import { verify } from './verify.mjs';
-import { groundedAction, mentionsMatch, relatedMentions } from './grounded-action.mjs';
+import { groundedAction, laterContext, laterContextMatches, mentionsMatch, relatedMentions } from './grounded-action.mjs';
 
 export const sourceHash = (notes) => createHash('sha256').update(notes).digest('hex');
 const policy = (id, passed, explanation) => ({ id, passed: Boolean(passed), explanation });
@@ -226,12 +226,14 @@ export function traceGuard(input = {}) {
     holds,
     challenge,
     acknowledged,
+    laterContextHash,
     confirmed,
   } = input;
   const inspected =
     typeof notes === 'string' && notes.length <= 12000 && grounding ? groundedAction(notes, grounding) : null;
   const { action, reasons } = inspected || { reasons: ['source-integrity'], action: null };
   const mentions = action ? relatedMentions(notes, action) : [];
+  const later = action ? laterContext(notes, action) : null;
   const checks = [
     policy(
       'source-integrity',
@@ -260,6 +262,8 @@ export function traceGuard(input = {}) {
       action && mentionsMatch(acknowledged, mentions),
       'The operator must acknowledge every related mention.',
     ),
+    policy('later-context', later && laterContextMatches(laterContextHash, later),
+      'The operator must acknowledge the complete later source block.'),
     policy('holds', Array.isArray(holds) && holds.length === 0, 'Unresolved holds block execution.'),
     policy(
       'current-commitment',

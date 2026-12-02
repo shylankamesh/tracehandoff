@@ -44,6 +44,11 @@ export const judgeSteps = [
         "explanation": "The operator must acknowledge every related mention."
       },
       {
+        "id": "later-context",
+        "passed": true,
+        "explanation": "The operator must acknowledge the complete later source block."
+      },
+      {
         "id": "holds",
         "passed": true,
         "explanation": "Unresolved holds block execution."
@@ -100,6 +105,11 @@ export const judgeSteps = [
         "id": "related-mentions",
         "passed": true,
         "explanation": "The operator must acknowledge every related mention."
+      },
+      {
+        "id": "later-context",
+        "passed": true,
+        "explanation": "The operator must acknowledge the complete later source block."
       },
       {
         "id": "holds",
@@ -166,6 +176,11 @@ export const judgeSteps = [
         "explanation": "The operator must acknowledge every related mention."
       },
       {
+        "id": "later-context",
+        "passed": true,
+        "explanation": "The operator must acknowledge the complete later source block."
+      },
+      {
         "id": "holds",
         "passed": true,
         "explanation": "Unresolved holds block execution."
@@ -222,6 +237,11 @@ export const judgeSteps = [
         "id": "related-mentions",
         "passed": true,
         "explanation": "The operator must acknowledge every related mention."
+      },
+      {
+        "id": "later-context",
+        "passed": true,
+        "explanation": "The operator must acknowledge the complete later source block."
       },
       {
         "id": "holds",

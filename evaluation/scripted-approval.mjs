@@ -1,5 +1,5 @@
 // Test and demonstration fixture only. The running service never imports this module.
-import { groundedAction, relatedMentions } from '../grounded-action.mjs';
+import { groundedAction, laterContext, relatedMentions } from '../grounded-action.mjs';
 
 export function fixtureEvidence(quote, notes = quote) {
   const [ownerSpan, rest] = quote.split(' will ');
@@ -20,6 +20,7 @@ export function fixtureEvidence(quote, notes = quote) {
     ...grounding,
     confirmed: true,
     acknowledged: action ? relatedMentions(notes, action).map(({ start }) => start) : [],
+    laterContextHash: action ? laterContext(notes, action).hash : undefined,
   };
 }
 

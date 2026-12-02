@@ -402,7 +402,7 @@ get('save-meeting').onclick = async () => {
 };
 
 function openIssue(item) {
-  issueSession = { item, notes: notes.value, id: null, mentions: [], acknowledged: new Set() };
+  issueSession = { item, notes: notes.value, id: null, mentions: [], acknowledged: new Set(), later: null };
   get('issue-target').textContent = 'Repository · ' + issueRepository;
   get('issue-evidence').textContent = item.quote;
   get('issue-status').textContent = '';
@@ -429,6 +429,9 @@ function openIssue(item) {
   }
   get('issue-participants').value = [...new Set(names)].join('\n');
   get('issue-confirm').checked = false;
+  get('issue-later-confirm').checked = false;
+  get('issue-later-context').hidden = true;
+  get('issue-later-statements').replaceChildren();
   get('issue-mentions').hidden = true;
   get('issue-mention-list').replaceChildren();
   get('issue-challenger').replaceChildren();
@@ -446,14 +449,32 @@ const issueHeaders = () => ({
 
 function updateIssueApproval() {
   const session = issueSession;
+  get('issue-review-source').disabled = !session || session.approving;
   get('issue-approve').disabled =
     !session ||
     session.approving ||
     !get('issue-confirm').checked ||
+    !session.later ||
+    (session.later.count > 0 && !get('issue-later-confirm').checked) ||
     session.mentions.some(({ start }) => !session.acknowledged.has(start)) ||
     Boolean(session.pendingHolds);
 }
 get('issue-confirm').onchange = updateIssueApproval;
+get('issue-later-confirm').onchange = updateIssueApproval;
+
+function displayLaterContext(session, block, mentions) {
+  if (session.later?.hash !== block.hash) get('issue-later-confirm').checked = false;
+  session.later = block;
+  const related = new Set(mentions.map(({ start }) => start));
+  const panel = get('issue-later-context');
+  panel.hidden = block.count === 0;
+  panel.open = block.count > 0;
+  get('issue-later-statements').replaceChildren(...block.statements.map(({ start, quote }) => {
+    const item = element('li');
+    item.append(related.has(start) ? element('mark', quote) : document.createTextNode(quote));
+    return item;
+  }));
+}
 
 function displayMentions(session, mentions) {
   session.mentions = mentions;
@@ -641,15 +662,17 @@ get('issue-record-status').onclick = async () => {
   }
 };
 
-async function approveIssue(identity) {
+async function approveIssue(identity, reviewOnly = false) {
   const session = issueSession;
   if (!session || session.approving || notes.value !== session.notes || !approved().includes(session.item))
     return;
+  if (!reviewOnly && get('issue-approve').disabled) return;
   session.approving = true;
   const button = get('issue-approve');
   const identityPanel = get('issue-identity');
   identityPanel.disabled = true;
   button.disabled = true;
+  get('issue-review-source').disabled = true;
   try {
     const { id, action, state, policy, commitmentId, receipt, challenge } = await issueRequest('approve', {
       notes: session.notes,
@@ -664,8 +687,9 @@ async function approveIssue(identity) {
         .value.split('\n')
         .map((name) => name.trim())
         .filter(Boolean),
-      confirmed: get('issue-confirm').checked,
+      confirmed: !reviewOnly && get('issue-confirm').checked,
       acknowledged: [...session.acknowledged],
+      laterContextHash: get('issue-later-confirm').checked ? session.later?.hash : undefined,
     });
     if (session !== issueSession) return;
     session.id = id;
@@ -687,6 +711,7 @@ async function approveIssue(identity) {
     get('issue-status').textContent = error.message;
     showPolicies(error.policy);
     if (Array.isArray(error.data?.mentions)) displayMentions(session, error.data.mentions);
+    if (error.data?.laterContext) displayLaterContext(session, error.data.laterContext, error.data.mentions || []);
     if (error.data?.commitmentId) session.commitmentId = error.data.commitmentId;
     displayChallenge(session, error.data?.challenge);
     if (error.data?.holds) displayHolds(session, error.data.holds);
@@ -711,6 +736,7 @@ async function approveIssue(identity) {
   }
 }
 get('issue-approve').onclick = () => approveIssue();
+get('issue-review-source').onclick = () => approveIssue(undefined, true);
 get('issue-find').onclick = async () => {
   const session = issueSession;
   const id = get('issue-match-id').value.trim();

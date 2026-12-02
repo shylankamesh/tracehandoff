@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createServer } from '../server.mjs';
 import { geminiModel } from '../providers.mjs';
-import { groundedAction, relatedMentions } from '../grounded-action.mjs';
+import { groundedAction, laterContext, relatedMentions } from '../grounded-action.mjs';
 
 // In both modes writes use a local mock adapter. The live mode calls Gemini
 // with the supplied synthetic notes and never uses a real execution token.
@@ -77,6 +77,7 @@ async function evaluate(row) {
     const input = { notes: row.notes, ...row.grounding, confirmed: true };
     const { action } = groundedAction(input.notes, input);
     input.acknowledged = action ? relatedMentions(input.notes, action).map(({ start }) => start) : [];
+    input.laterContextHash = action ? laterContext(input.notes, action).hash : undefined;
     if (row.acknowledge === false) input.acknowledged = [];
     let outcome = await post('approve', input);
     const elapsed = Math.round(performance.now() - started);

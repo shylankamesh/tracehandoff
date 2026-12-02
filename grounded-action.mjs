@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as chrono from 'chrono-node';
 import { sourceStatements, speakerLine } from './local-extract.mjs';
 
@@ -107,6 +108,21 @@ export function relatedMentions(notes, action) {
     (row) =>
       row.start !== action.start && words(row.quote).some((word) => owner.has(word) || task.has(stem(word))),
   );
+}
+
+export function laterContext(notes, action) {
+  // The evidence end is exclusive, so an adjacent statement also belongs to the review.
+  const statements = sourceStatements(notes)
+    .filter(({ start }) => start >= action.end)
+    .map(({ start, end, quote }) => ({ start, end, quote }));
+  const hash = createHash('sha256')
+    .update(JSON.stringify(statements.map(({ start, end, quote }) => [start, end, quote])))
+    .digest('hex');
+  return { statements, hash, count: statements.length };
+}
+
+export function laterContextMatches(acknowledgedHash, block) {
+  return acknowledgedHash === block.hash || (block.count === 0 && acknowledgedHash === undefined);
 }
 
 export function mentionsMatch(acknowledged, mentions) {

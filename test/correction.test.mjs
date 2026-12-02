@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { challenge } from '../challenger.mjs';
-import { groundedAction, deadlineDate, relatedMentions } from '../grounded-action.mjs';
+import { groundedAction, deadlineDate, laterContext, relatedMentions } from '../grounded-action.mjs';
 import { traceGuard } from '../traceguard.mjs';
 import { createServer } from '../server.mjs';
 import { fixtureEvidence, clearChallenger } from '../evaluation/scripted-approval.mjs';
@@ -179,4 +179,63 @@ test('a same-excerpt changed source withdraws the stored approval before groundi
   assert.equal(revised.code, 422);
   assert.equal((await post(first.id, {})).code, 409);
   assert.equal(writes(), 0);
+});
+
+test('complete later notes require acknowledgement even when both challengers return empty', async (t) => {
+  const quote = 'Priya will send the deck by Friday.';
+  for (const ending of [
+    'Actually, scrap that.',
+    'She cannot do it anymore, so it is off.',
+    'Ravi will handle it instead.',
+    'That slide presentation is cancelled.',
+    'Hold off on that until the client signs.',
+  ]) {
+    await t.test(ending, async (caseTest) => {
+      const { post, writes } = await serve(caseTest, clearChallenger);
+      const input = fixtureEvidence(quote, quote + '\n' + ending);
+      const expected = [{ quote: ending, start: quote.length + 1, end: input.notes.length }];
+      const action = groundedAction(input.notes, input).action;
+      assert.deepEqual(laterContext(input.notes, action).statements, expected);
+      const review = await post('approve', { ...input, laterContextHash: undefined });
+      assert.equal(review.code, 409);
+      assert.deepEqual(review.laterContext.statements, expected);
+      assert.equal(writes(), 0);
+      const approved = await post('approve', { ...input, laterContextHash: review.laterContext.hash });
+      assert.equal(approved.code, 200);
+      assert.equal(approved.policy.find(({ id }) => id === 'later-context').passed, true);
+      const receipt = await post(approved.id, {});
+      assert.equal(receipt.code, 201);
+      assert.equal(receipt.laterContextHash, review.laterContext.hash);
+      assert.equal(receipt.laterContextCount, 1);
+    });
+  }
+});
+
+test('changing later wording or offsets invalidates acknowledgement, and an empty block needs none', async (t) => {
+  const { post } = await serve(t, clearChallenger);
+  const quote = 'Priya will send the deck by Friday.';
+  const earlier = fixtureEvidence(quote, quote + '\nA new date was discussed.');
+  for (const suffix of ['\nThe committee discussed dates.', '\n\nA new date was discussed.']) {
+    const revised = fixtureEvidence(quote, quote + suffix);
+    const review = await post('approve', { ...revised, laterContextHash: earlier.laterContextHash });
+    assert.equal(review.code, 409);
+    assert.notEqual(review.laterContext.hash, earlier.laterContextHash);
+  }
+  const input = fixtureEvidence(quote);
+  const approval = await post('approve', { ...input, laterContextHash: undefined });
+  assert.equal(approval.code, 200);
+  const receipt = await post(approval.id, {});
+  assert.equal(receipt.laterContextCount, 0);
+  assert.equal(receipt.laterContextHash, input.laterContextHash);
+});
+
+test('later context has no extraction count cap and excludes statements before the action', () => {
+  const quote = 'Priya will send the deck by Friday.';
+  const after = Array.from({ length: 160 }, () => 'There was a brief pause.');
+  const notes = ['The meeting started.', quote, ...after].join('\n');
+  const action = groundedAction(notes, fixtureEvidence(quote, notes)).action;
+  const block = laterContext(notes, action);
+  assert.equal(block.count, after.length);
+  assert.deepEqual(block.statements.map(({ quote: statement }) => statement), after);
+  for (const { start, end, quote: statement } of block.statements) assert.equal(notes.slice(start, end), statement);
 });

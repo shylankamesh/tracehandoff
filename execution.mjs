@@ -1,7 +1,7 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { sourceHash as hash, statusEvidence, taskKey, traceGuard } from './traceguard.mjs';
 import { relatedActions } from './public/history.js';
-import { groundedAction, relatedMentions, mentionsMatch } from './grounded-action.mjs';
+import { groundedAction, laterContext, laterContextMatches, relatedMentions, mentionsMatch } from './grounded-action.mjs';
 
 const approvalLifetime = 30 * 60 * 1000;
 
@@ -208,6 +208,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
       meetingDate,
       identity,
       acknowledged,
+      laterContextHash,
       confirmed,
     } = req.body || {};
     if (
@@ -239,10 +240,11 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
           action,
         });
     const mentions = relatedMentions(notes, action);
-    if (confirmed !== true || !mentionsMatch(acknowledged, mentions)) {
+    const later = laterContext(notes, action);
+    if (confirmed !== true || !mentionsMatch(acknowledged, mentions) || !laterContextMatches(laterContextHash, later)) {
       return res
         .status(409)
-        .json({ error: 'Review the exact evidence and acknowledge every related mention.', mentions });
+        .json({ error: 'Review the exact evidence, related mentions and later notes before approval.', mentions, laterContext: later });
     }
     const pending = pendingForSource.get(repository, sourceHash, quote);
     if (pending)
@@ -276,6 +278,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         current.version === saved.version &&
         saved.operator === req.operator &&
         !expired(saved) &&
+        saved.laterContextHash === later.hash &&
         JSON.stringify(saved.grounding) === JSON.stringify(grounding) &&
         !pendingHolds.all(current.id).length
       ) {
@@ -382,6 +385,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
           previousDetails.operator === req.operator &&
           current.status === 'approved' &&
           !expired(previousDetails) &&
+          previousDetails.laterContextHash === later.hash &&
           JSON.stringify(previousDetails.grounding) === JSON.stringify(grounding)
         ) {
           return {
@@ -412,6 +416,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         holds: [],
         challenge,
         acknowledged,
+        laterContextHash,
         confirmed,
       };
       const policy = traceGuard(policyInput);
@@ -443,6 +448,8 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         operator: req.operator,
         challenge,
         acknowledged,
+        laterContextHash: later.hash,
+        laterContextCount: later.count,
         relatedMentions: mentions,
         holdResolutions: holdDetails(id),
         identity: identity || { intent: 'new' },
@@ -683,6 +690,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
         confirmed: details.confirmed,
         challenge: details.challenge,
         acknowledged: details.acknowledged,
+        laterContextHash: details.laterContextHash,
         holds: current ? pendingHolds.all(current.id) : undefined,
         status: current?.status,
         version: current?.version,
