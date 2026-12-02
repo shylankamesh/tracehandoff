@@ -67,6 +67,7 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
     return integration.authorize(req,res,() => Promise.resolve(integration[handler](req,res)).catch(next));
   };
   app.post('/api/execution/approve', express.json({limit:'80kb'}), guard, executionRoute('approve'));
+  app.post('/api/execution/:id/revoke', guard, executionRoute('revoke'));
   app.post('/api/execution/:id', guard, executionRoute('execute'));
   app.post('/api/extract', express.json({limit:'80kb'}), guard, async (req,res) => {
     const notes = req.body?.notes;

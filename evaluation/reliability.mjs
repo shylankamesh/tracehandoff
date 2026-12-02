@@ -5,15 +5,24 @@ import {meetings} from './meetings.mjs';
 
 const live = process.argv.includes('--live');
 const provider = live ? await geminiModel({}) : null;
-const totals = () => ({correct:0,unsupported:0,missed:0});
+const totals = () => ({correct:0,unsupported:0,missed:0,titleMismatches:0});
 const baseline = totals(), verified = totals(), cases = [];
 const key = ({kind,quote,owner,due}) => JSON.stringify([kind,quote,owner || '',due || '']);
+const titleKey = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
 function measure(items, expected) {
-  const remaining = new Set(expected.map(key));
+  const remaining = new Map(expected.map((item) => [key(item),
+    new Set([item.title,item.quote,...(item.aliases || [])].map(titleKey))]));
   let correct = 0;
-  for (const item of items) if (remaining.delete(key(item))) correct++;
-  return {correct,unsupported:items.length - correct,missed:remaining.size};
+  let titleMismatches = 0;
+  for (const item of items) {
+    const match = key(item);
+    if (remaining.get(match)?.has(titleKey(item.title))) {
+      correct++;
+      remaining.delete(match);
+    } else if (remaining.has(match)) titleMismatches++;
+  }
+  return {correct,unsupported:items.length - correct,missed:remaining.size,titleMismatches};
 }
 
 for (const {name,sentences,expected,proposed} of meetings) {
@@ -36,9 +45,9 @@ for (const {name,sentences,expected,proposed} of meetings) {
   cases.push({name,baseline:raw,verified:gated,duration,reasons:report.rejected.map((entry) => entry.reason)});
 }
 
-function metric({correct,unsupported,missed}) {
-  return {correct,unsupported,missed,precision:correct / (correct + unsupported || 1),
-    recall:correct / (correct + missed || 1)};
+function metric({correct,unsupported,missed,titleMismatches}) {
+  return {correct,unsupported,missed,titleMismatches,precision:correct / (correct + unsupported || 1),
+    recall:correct / (correct + missed || 1),f1:2 * correct / (2 * correct + unsupported + missed || 1)};
 }
 const result = {mode:provider?.name || 'scripted regression',meetings:cases.length,
   baseline:metric(baseline),verified:metric(verified),cases};

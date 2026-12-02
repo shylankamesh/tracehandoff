@@ -12,8 +12,8 @@ import {relatedActions,statusChanges,snapshotMeeting,readHistory,writeHistory} f
 test('explicit evidence distinguishes the assignee from another name in the excerpt', () => {
   const notes = 'Priya will send the draft to Ravi by Friday.';
   const {accepted:[item]} = verify(notes,[{kind:'action',title:'Send draft',quote:notes,owner:'Ravi',due:'Friday'}]);
-  assert.equal(item.owner,'');
-  assert.deepEqual(item.verification.fields.owner,{status:'contradicted',quote:'Priya'});
+  assert.equal(item.owner,'Priya');
+  assert.deepEqual(item.verification.fields.owner,{status:'contradicted',quote:'Priya',proposed:'Ravi'});
   assert.equal(item.verification.fields.deadline.quote,'Friday');
 });
 
@@ -21,6 +21,16 @@ test('ambiguous repeated excerpts require more context', () => {
   const quote = 'Mina will book the lab.';
   const {rejected} = verify(quote + '\n' + quote,[{kind:'action',title:'Book lab',quote}]);
   assert.equal(rejected[0].reason,'ambiguous-quote');
+});
+
+test('a real quote cannot authorize an invented title and only one compatible repetition survives', () => {
+  const quote = 'Priya will prepare the budget report by Friday.';
+  const notes = 'If the treasurer approves, ' + quote + '\n' + quote;
+  const {accepted:[item],rejected} = verify(notes,[{kind:'action',title:'Approve the ₹10 lakh budget',quote,owner:'Priya',due:'Friday'}]);
+  assert.equal(rejected.length,0);
+  assert.equal(item.title,quote);
+  assert.equal(item.start,notes.lastIndexOf(quote));
+  assert.equal(item.verification.claim.replaced,true);
 });
 
 test('saved handoffs round-trip and surface a possible reassignment without overwriting evidence', async () => {
@@ -37,6 +47,9 @@ test('saved handoffs round-trip and surface a possible reassignment without over
   assert.equal(change.status,'suspended');
   assert.equal(change.past.quote,notes);
   assert.equal(statusChanges('If necessary, accessibility checklist is suspended.',saved).length,0);
+  const oldLogin = {kind:'action',title:'Ravi will build the login module.',owner:'Ravi'};
+  const newLogin = {title:'Priya will take over authentication development.',owner:'Priya'};
+  assert.equal(relatedActions(newLogin,[{items:[oldLogin]}])[0].past,oldLogin);
   assert.equal(saved[0].sourceHash,createHash('sha256').update(notes).digest('hex'));
 });
 
@@ -72,5 +85,26 @@ test('GitHub execution requires operator approval, rejects ambiguous evidence an
   assert.deepEqual(replay,result);
   assert.equal(result.issueUrl,'https://github.com/example/team/issues/42');
   assert.equal(calls[0].body.title,quote);
+  assert.equal(calls.length,1);
+
+  const nextQuote = 'Ravi will review the budget report by Friday.';
+  const pending = await (await post('approve',{notes:nextQuote,quote:nextQuote})).json();
+  assert.equal((await post(pending.id + '/revoke',{},'incorrect')).status,401);
+  assert.equal((await post(pending.id + '/revoke',{})).status,200);
+  assert.equal((await post(pending.id,{})).status,409);
+  assert.equal((await post('approve',{notes:nextQuote,quote:nextQuote})).status,409);
+  assert.equal(calls.length,1);
+
+  const newQuote = 'Mina will finish the report by Friday.';
+  const expiring = await (await post('approve',{notes:newQuote,quote:newQuote})).json();
+  const {DatabaseSync} = await import('node:sqlite');
+  const db = new DatabaseSync(env.EXECUTION_DB);
+  db.prepare("UPDATE approvals SET details = json_set(details, '$.expiresAt', ?) WHERE id = ?")
+    .run('2000-01-01T00:00:00.000Z',expiring.id);
+  db.close();
+  assert.equal((await post(expiring.id,{})).status,410);
+  const renewed = await (await post('approve',{notes:newQuote,quote:newQuote})).json();
+  assert.notEqual(renewed.id,expiring.id);
+  assert.equal((await post(expiring.id,{})).status,404);
   assert.equal(calls.length,1);
 });

@@ -69,15 +69,17 @@ flowchart LR
     SQLite --> GitHub[GitHub issue]
 ```
 
-`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares the same scripted proposals before and after verification across six synthetic meetings. The Reliability lab shows both precision and recall, including missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals.
+`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares identical proposals before and after verification across 30 synthetic meetings. The evaluator checks title wording against annotated alternatives and reports precision, recall, F1 and missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals. Alternative model paraphrases may fail the strict wording metric.
 
-The verifier checks exact excerpts, sentence context and supported owner/deadline patterns. Reviewers still assess whether a title accurately describes the evidence. History lives in the browser and suggests possible matches by wording. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
+The verifier checks exact excerpts, sentence context and explicit owner/deadline patterns. The accepted title uses the source statement. If repeated text occurs in both tentative and confirmed contexts, only a unique compatible occurrence can pass. History lives in the browser and suggests possible matches using words and a small map of equivalent terms. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
 
 ## Optional GitHub execution
 
 Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to an Issues-write credential for that repository, `WORKSPACE_KEY` to a random operator key of at least 24 characters, and `EXECUTION_DB` to a SQLite file on a durable writable disk. Use one deployment with one shared database. Keep both secrets in the server environment.
 
 The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.
+
+Pending approvals expire after 30 minutes. Operators can revoke an approval before execution. Renewing an expired approval issues a new ID. GitHub writes require a uniquely matched source excerpt, even when the review interface can resolve a repeated quote by context.
 
 ## Upstream components
 

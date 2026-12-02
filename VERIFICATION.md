@@ -1,5 +1,11 @@
 # Tracehandoff V2 verification
 
+## Title grounding and approval lifecycle
+
+The current suite has 25 passing tests. The title regression starts with a valid source quote and an invented budget approval. The verifier replaces the claim with the notes' actual budget-report commitment. The repetition test retains the confirmed occurrence and rejects two equally compatible occurrences. The execution test covers expiry, renewal, revocation and receipt replay using a simulated GitHub response.
+
+The 30-meeting scripted benchmark now scores titles as well as evidence, category, assignee and deadline. With the same scripted proposals, precision moved from 83.3% to 97.1%, recall from 90.9% to 100%, and F1 from 87.0% to 98.5%. Unsupported or incomplete items fell from six to one. There are 23 straightforward synthetic controls and seven targeted cases. These results do not estimate production accuracy.
+
 ## Commitment workspace
 
 The current workspace passes 24 automated tests. The new cases cover explicit assignee evidence, repeated excerpts, browser-history serialization and a simulated GitHub API covering operator authentication, server approval and receipt replay.

@@ -37,11 +37,11 @@ function double(answers) {
   }};
 }
 
-test('verifier grounds quotes, rejects tentative and mislabelled items, and clears unsupported metadata', () => {
+test('verifier grounds quotes, rejects tentative and mislabelled items, and corrects contradicted metadata', () => {
   const {accepted,rejected,cleared} = verify(notes,[...proposals,proposals[0],{kind:'todo'}]);
-  assert.deepEqual(accepted.map((item) => item.title),['Workshop stays on campus','Book the lab']);
+  assert.deepEqual(accepted.map((item) => item.title),[proposals[0].quote,proposals[1].quote]);
   assert.equal(accepted[1].owner,'Mina');
-  assert.equal(accepted[1].due,'');
+  assert.equal(accepted[1].due,'Friday');
   assert.equal(cleared,1);
   assert.equal(notes.slice(accepted[1].start,accepted[1].end),accepted[1].quote);
   assert.deepEqual(rejected.map((entry) => entry.reason),
@@ -77,9 +77,9 @@ test('agent repairs rejected evidence once, records withdrawals and cross-checks
   assert.equal(model.calls[1].schema,repairSchema);
   assert.deepEqual(JSON.parse(model.calls[1].user).items.map((item) => item.title),['Draft checklist','Email the sponsors']);
   assert.deepEqual(report.items.map((item) => [item.kind,item.title,item.origin]),[
-    ['decision','Workshop stays on campus','Model proposal'],
-    ['action','Book the lab','Model proposal'],
-    ['action','Draft checklist','Model proposal · evidence repaired'],
+    ['decision',proposals[0].quote,'Model proposal'],
+    ['action',proposals[1].quote,'Model proposal'],
+    ['action','Arjun agreed to draft the attendee checklist.','Model proposal · evidence repaired'],
     ['question','Who is bringing the spare batteries?','Rule cross-check'],
     ['action','Print the posters','Rule cross-check']]);
   for (const item of report.items) assert.equal(notes.slice(item.start,item.end),item.quote);
@@ -201,9 +201,9 @@ test('frontend shows the agent trace, restores a tentative rejection and opens f
   assert.ok(get('followups').disabled);
   window.document.querySelectorAll('.card input')[1].click();
   await get('followups').onclick();
-  assert.deepEqual(sent.items,[{kind:'action',title:'Book the lab',owner:'Mina',due:''}]);
+  assert.deepEqual(sent.items,[{kind:'action',title:proposals[1].quote,owner:'Mina',due:'Friday'}]);
   assert.match(get('followup-list').textContent,/To: Mina/);
-  assert.match(get('followup-list').textContent,/When is “Book the lab” due\?/);
+  assert.match(get('followup-list').textContent,/Which calendar date is that\?/);
   get('notes').value = 'Changed';
   get('notes').dispatchEvent(new window.Event('input'));
   assert.ok(get('trace').hidden);

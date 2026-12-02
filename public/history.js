@@ -1,7 +1,18 @@
 const storageKey = 'tracehandoff-history-v1';
-const stop = new Set('a an the by for to on in of and will agreed complete today tomorrow'.split(' '));
-const words = (title, owner) => new Set((title.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
-  .filter((word) => !stop.has(word) && !owner.toLowerCase().split(/\s+/).includes(word)));
+const stop = new Set(('a an the by for to on in of and will agreed take over module work today tomorrow ' +
+  'monday tuesday wednesday thursday friday saturday sunday').split(' '));
+const concepts = [
+  [/\b(?:sign[ -]?in|log[ -]?in|authentication|auth)\b/g,'authentication'],
+  [/\b(?:build|develop|development|implement|implementation)\b/g,'implementation'],
+  [/\b(?:deploy|deployment|rollout|roll out|ship|release)\b/g,'deployment'],
+  [/\b(?:audit|validate|validation|verify|verification)\b/g,'verification']
+];
+const words = (title, owner) => {
+  const canonical = concepts.reduce((text,[pattern,word]) => text.replace(pattern,word),title.toLowerCase());
+  const excluded = new Set(owner.toLowerCase().split(/\s+/));
+  return new Set((canonical.match(/[\p{L}\p{N}]+/gu) || [])
+    .filter((word) => !stop.has(word) && !excluded.has(word)));
+};
 
 export function relatedActions(item, history) {
   const current = words(item.title,item.owner || '');

@@ -70,8 +70,9 @@ function renderBenchmark() {
   for (const [label,key] of [['Before verification','baseline'],['After verification','verified']]) {
     const result = benchmark[key];
     const card = element('article');
-    card.append(element('h3',label),element('p','Precision ' + percent(result.precision) + ' · Recall ' + percent(result.recall)),
-      element('p',result.correct + ' correct · ' + result.unsupported + ' unsupported · ' + result.missed + ' missed','meta'));
+    card.append(element('h3',label),element('p','Precision ' + percent(result.precision) + ' · Recall ' + percent(result.recall) + ' · F1 ' + percent(result.f1)),
+      element('p',result.correct + ' correct · ' + result.unsupported + ' unsupported · ' + result.missed + ' missed','meta'),
+      element('p',result.titleMismatches + ' title mismatches with matching evidence and fields','meta'));
     get('benchmark-metrics').append(card);
   }
   for (const entry of benchmark.cases) {
@@ -110,6 +111,8 @@ function render(focus) {
     }
     const quote = element('blockquote',item.quote);
     card.append(quote);
+    if (item.verification?.claim?.replaced) card.append(element('p','Proposal wording replaced with the source statement.','meta'));
+    if (item.verification?.occurrence) card.append(element('p','Repeated quote resolved using the surrounding sentence.','meta'));
     for (const [field, evidence] of Object.entries(item.verification?.fields || {})) {
       if (evidence.status === 'supported') continue;
       const detail = evidence.quote ? ' · Source identifies ' + evidence.quote : '';
@@ -272,6 +275,7 @@ function openIssue(item) {
   get('issue-key').value = '';
   get('issue-approve').disabled = false;
   get('issue-create').disabled = true;
+  get('issue-revoke').disabled = true;
   get('issue-dialog').showModal();
 }
 
@@ -291,12 +295,13 @@ get('issue-approve').onclick = async () => {
   const button = get('issue-approve');
   button.disabled = true;
   try {
-    const {id,action} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote});
+    const {id,action,state} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote});
     if (session !== issueSession) return;
     session.id = id;
     get('issue-evidence').textContent = action.quote;
     get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
     get('issue-create').disabled = false;
+    get('issue-revoke').disabled = state !== 'approved';
   } catch (error) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
@@ -325,10 +330,26 @@ get('issue-create').onclick = async () => {
     };
     get('issue-result').replaceChildren(issue,save);
     get('issue-status').textContent = 'Issue created. Audit receipt available.';
+    get('issue-revoke').disabled = true;
   } catch (error) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
     button.disabled = false;
+  }
+};
+
+get('issue-revoke').onclick = async () => {
+  const session = issueSession;
+  if (!session?.id) return;
+  try {
+    await issueRequest(session.id + '/revoke',{});
+    if (session !== issueSession) return;
+    session.id = null;
+    get('issue-create').disabled = true;
+    get('issue-revoke').disabled = true;
+    get('issue-status').textContent = 'Pending approval revoked.';
+  } catch (error) {
+    if (session === issueSession) get('issue-status').textContent = error.message;
   }
 };
 
@@ -355,7 +376,8 @@ function renderTrace() {
       const restore = element('button','Review anyway','subtle');
       restore.onclick = () => {
         rejected = rejected.filter((other) => other !== entry);
-        proposals.push({kind:entry.kind,title:entry.title,originalTitle:entry.title,quote:entry.quote,start:entry.start,
+        const title = entry.quote.slice(0,180);
+        proposals.push({kind:entry.kind,title,originalTitle:title,quote:entry.quote,start:entry.start,
           end:entry.end,owner:'',due:'',origin:'Restored by reviewer',state:'pending'});
         proposals.sort((a,b) => a.start - b.start);
         render();

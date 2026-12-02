@@ -5,6 +5,7 @@ const draft = action('Send the draft','Priya will send the draft to Ravi by Frid
 const lab = action('Book the lab','Mina will book the lab by Friday.','Mina','Friday');
 const posters = action('Print the posters','Arjun will print the posters tomorrow.','Arjun','tomorrow');
 const venue = decision('Meet on campus','We decided to meet on campus.');
+const budget = action('Prepare the budget report','Priya will prepare the budget report by Friday.','Priya','Friday');
 
 export const meetings = [
   {name:'Conditional launch',sentences:['Release check-in.','If legal approves, Maya will ship on Friday.',checklist.quote,
@@ -23,5 +24,43 @@ export const meetings = [
     'The room request can proceed independently.',posters.quote],expected:[lab,posters],proposed:[lab,posters]},
   {name:'No new commitment',sentences:['The sponsor asked about next week.',
     'Maybe we could order a second kit.','The venue has not been decided.','The call ended at ten.'],expected:[],
-    proposed:[action('Order a second kit','Maybe we could order a second kit.','','')]}
+    proposed:[action('Order a second kit','Maybe we could order a second kit.','','')]},
+  {name:'Unsupported budget approval',sentences:['The treasurer discussed historical spending.',budget.quote,
+    'No spending was approved.','The next committee meeting is in the afternoon.'],expected:[budget],
+    proposed:[{...budget,title:'Approve the ₹10 lakh budget'}]}
 ];
+
+// Independently written synthetic meetings. These cases contain one explicit
+// action among context and speculation. Titles and source excerpts are annotated together.
+const additional = [
+  ['Robotics calibration','The arm was recalibrated after the lab move.','Mina','record the joint calibration','Friday','Maybe a second sensor would help.'],
+  ['Workshop intake','Three students asked about prerequisites.','Ravi','publish the intake form','today','The capacity may change.'],
+  ['Seminar delivery','The keynote recording is in the old shared drive.','Priya','send the seminar recording','tomorrow','The backup recording might be incomplete.'],
+  ['Campus network','A switch failed during yesterday’s class.','Arjun','inventory the network switches','Monday','Perhaps the old cable was damaged.'],
+  ['Study group','The group finished the first two chapters.','Leah','draft the practice worksheet','Thursday','No decision was made about the exam venue.'],
+  ['Exhibition setup','The gallery opens at noon on Saturday.','Nina','label the display stands','Friday','The paint still feels wet.'],
+  ['Peer mentoring','Attendance improved during the lunch session.','Omar','share the mentor pairings','today','Two mentors might be away next week.'],
+  ['Open day signage','Visitors entered through the side gate.','Isha','update the campus map','Wednesday','The visitor count is still being estimated.'],
+  ['Accessibility walkthrough','The team tested the high contrast option.','Ravi','send the accessibility checklist','today','Maybe the instructions need larger print.'],
+  ['Literature club','The group discussed two possible books.','Maya','prepare the reading guide','next week','No decision was made about the second book.'],
+  ['Weather station','The outdoor thermometer had a flat battery.','Will','replace the battery cover','Thursday','The humidity reading may be unreliable.'],
+  ['Community garden','The irrigation timer worked this morning.','Nadia','mark the seedling rows','Saturday','The compost might arrive late.'],
+  ['Photo competition','Several entries came from the first year class.','Dev','compile the photo entries','Friday','The judging room is still being checked.'],
+  ['Instrument checkout','The borrowing log has two duplicate entries.','Asha','reconcile the instrument ledger','Monday','Yesterday’s return count is provisional.'],
+  ['Survey review','The sample leaned toward final year students.','Sam','summarize the survey responses','Tuesday','The demographic breakdown might change.'],
+  ['Cafeteria volunteering','The coordinator described the morning rush.','Nina','send the volunteer roster','tomorrow','A second counter may open.'],
+  ['Workshop equipment','The soldering irons are at the main bench.','Isha','test the spare multimeters','Friday','The storage labels are faded.'],
+  ['Debate practice','The afternoon session covered opening arguments.','Omar','collect the practice feedback','today','Some judges may return next month.'],
+  ['Library induction','The scanner was moved by the return desk.','Maya','revise the library handout','Wednesday','The old map is still in circulation.'],
+  ['Transport planning','The bus passed the north gate at eight.','Arjun','confirm the bus pickup route','Thursday','Maybe the evening return will change.'],
+  ['Field trip documents','The team reviewed the consent form layout.','Priya','archive the signed forms','Friday','The estimated attendance is provisional.'],
+  ['Rehearsal notes','The sound check finished early.','Leah','send the microphone checklist','tomorrow','A replacement mixer may arrive.'],
+  ['Accounts review','The group discussed the receipts from last term.','Nadia','reconcile the travel receipts','Monday','No spending increase was approved.']
+];
+
+for (const [name,context,owner,task,due,background] of additional) {
+  const title = task[0].toUpperCase() + task.slice(1);
+  const item = action(title,owner + ' will ' + task + ' by ' + due + '.',owner,due);
+  meetings.push({name,sentences:[context,background,item.quote,'The team will review the handoff at the next meeting.'],
+    expected:[item],proposed:[item]});
+}

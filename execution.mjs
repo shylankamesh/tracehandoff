@@ -3,6 +3,7 @@ import {verify} from './verify.mjs';
 import {extractLocally} from './local-extract.mjs';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
+const approvalLifetime = 30 * 60 * 1000;
 
 export async function configureExecution(env, request = fetch) {
   const {ISSUE_REPOSITORY:repository, ISSUE_TOKEN:token, WORKSPACE_KEY:key, EXECUTION_DB:path} = env;
@@ -17,6 +18,8 @@ export async function configureExecution(env, request = fetch) {
   const insert = db.prepare('INSERT OR IGNORE INTO approvals VALUES (?, ?, ?, ?, NULL)');
   const readFingerprint = db.prepare('SELECT * FROM approvals WHERE fingerprint = ?');
   const claim = db.prepare("UPDATE approvals SET state = 'creating' WHERE id = ? AND state = 'approved'");
+  const revokeApproval = db.prepare("UPDATE approvals SET state = 'revoked' WHERE id = ? AND state = 'approved'");
+  const refresh = db.prepare("UPDATE approvals SET id = ?, details = ? WHERE id = ? AND state = 'approved'");
   const record = db.prepare("UPDATE approvals SET state = 'executed', receipt = ? WHERE id = ?");
   const expectedKey = Buffer.from(hash(key),'hex');
 
@@ -36,15 +39,35 @@ export async function configureExecution(env, request = fetch) {
     const action = extractLocally(notes).items.find((item) => item.kind === 'action' &&
       item.quote === quote && item.origin !== 'Classifier suggestion');
     const verified = action && verify(notes,[action]).accepted[0];
-    if (!verified?.owner || !verified.due || !verified.title) {
+    if (!verified?.owner || !verified.due || !verified.title || verified.verification.occurrence) {
       return res.status(422).json({error:'Issue creation needs an explicit action, owner, and deadline in one unique excerpt.'});
     }
     const sourceHash = hash(notes);
     const fingerprint = hash(JSON.stringify([repository,sourceHash,verified.start,verified.end]));
-    const details = {repository,sourceHash,approvedAt:new Date().toISOString(),action:verified};
+    const now = Date.now();
+    const details = {repository,sourceHash,approvedAt:new Date(now).toISOString(),
+      expiresAt:new Date(now + approvalLifetime).toISOString(),action:verified};
     insert.run(randomUUID(),fingerprint,JSON.stringify(details),'approved');
-    const row = readFingerprint.get(fingerprint);
+    let row = readFingerprint.get(fingerprint);
+    if (row.state === 'revoked') return res.status(409).json({error:'This source approval was revoked.'});
+    if (row.state === 'approved' && expired(JSON.parse(row.details))) {
+      refresh.run(randomUUID(),JSON.stringify(details),row.id);
+      row = readFingerprint.get(fingerprint);
+    }
     return res.json({id:row.id,state:row.state,...JSON.parse(row.details)});
+  }
+
+  function expired(details) {
+    const end = Date.parse(details.expiresAt || '') || Date.parse(details.approvedAt || '') + approvalLifetime;
+    return !(end > Date.now());
+  }
+
+  function revoke(req,res) {
+    if (!read.get(req.params.id)) return res.status(404).json({error:'Approval was not found.'});
+    if (!revokeApproval.run(req.params.id).changes) {
+      return res.status(409).json({error:'Only a pending approval can be revoked.'});
+    }
+    return res.json({state:'revoked'});
   }
 
   async function execute(req,res) {
@@ -53,6 +76,10 @@ export async function configureExecution(env, request = fetch) {
     if (row.receipt) return res.json(JSON.parse(row.receipt));
     const details = JSON.parse(row.details);
     if (details.repository !== repository) return res.status(409).json({error:'The configured repository has changed.'});
+    if (row.state === 'revoked') return res.status(409).json({error:'This approval was revoked.'});
+    if (row.state === 'approved' && expired(details)) {
+      return res.status(410).json({error:'Approval expired. Review the commitment and approve it again.'});
+    }
     if (!claim.run(row.id).changes) {
       return res.status(409).json({error:'This approval is already in progress or requires reconciliation in GitHub.'});
     }
@@ -81,5 +108,5 @@ export async function configureExecution(env, request = fetch) {
     }
   }
 
-  return {repository,authorize,approve,execute};
+  return {repository,authorize,approve,execute,revoke};
 }
