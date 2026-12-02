@@ -148,6 +148,7 @@ function renderTrace() {
   get('trace-rejected').replaceChildren(...rejected.map((entry) => {
     const card = element('div','','denied');
     card.append(element('h4','Rejected: ' + entry.title),element('p',entry.reasonText),element('blockquote',entry.quote));
+    if (entry.modelQuote) card.append(element('p','Model excerpt: “' + entry.modelQuote + '”'));
     if (entry.reason === 'tentative' && current() && source.slice(entry.start,entry.end) === entry.quote) {
       const restore = element('button','Review anyway','subtle');
       restore.onclick = () => {

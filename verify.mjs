@@ -8,9 +8,10 @@ export const reasons = {
   withdrawn: 'The model withdrew this proposal when asked for exact evidence.',
   duplicate: 'Another proposal already uses this evidence.',
   'label-conflict': 'The notes label this line as a different type.',
-  tentative: 'The evidence is tentative or conditional, not a commitment.'
+  tentative: 'The surrounding notes describe a tentative or conditional commitment.'
 };
 const kinds = ['decision','action','question'];
+const sentenceSegmenter = new Intl.Segmenter('en', {granularity:'sentence'});
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const wholeWord = (needle, text) => new RegExp('(?<![\\w])' + escape(needle) + '(?![\\w])').test(text);
 
@@ -24,6 +25,7 @@ function locate(notes, quote) {
 
 export function verify(notes, proposals, taken = new Set()) {
   const accepted = [], rejected = [];
+  const sentences = sentenceSegmenter.segment(notes);
   let cleared = 0;
   const reject = (item, reason, extra = {}) => rejected.push({
     kind:kinds.includes(item?.kind) ? item.kind : 'action',
@@ -39,12 +41,20 @@ export function verify(notes, proposals, taken = new Set()) {
     if (!found) { reject(item,'quote-not-found'); continue; }
     const {start,quote} = found, end = start + quote.length;
     if (taken.has(quote)) { reject(item,'duplicate'); continue; }
-    const match = labelled.exec(quote);
+    const first = sentences.containing(start + quote.length - quote.trimStart().length);
+    const last = sentences.containing(start + quote.trimEnd().length - 1);
+    const contextStart = first.index;
+    const contextEnd = last.index + last.segment.length;
+    const context = notes.slice(contextStart,contextEnd);
+    const match = labelled.exec(context.trim()) || labelled.exec(quote);
     const explicit = match && labelKind(match[1]);
     if (explicit && explicit !== item.kind) { reject(item,'label-conflict'); continue; }
-    const text = match ? match[2].split('|')[0] : quote;
+    const text = match ? match[2].split('|')[0] : context.trim();
     if (item.kind !== 'question' && (uncertain.test(text) || conditional.test(text))) {
-      reject({...item,quote},'tentative',{start,end}); continue;
+      const evidence = context.trimEnd();
+      reject(item,'tentative',{quote:evidence,start:contextStart,end:contextStart + evidence.length,
+        ...(evidence.trim() !== quote.trim() ? {modelQuote:quote} : {})});
+      continue;
     }
     const rule = item.kind === 'action' ? metadata(quote) : {owner:'',due:''};
     const keep = (value, ruleValue) => {

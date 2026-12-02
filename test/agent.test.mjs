@@ -48,6 +48,24 @@ test('verifier grounds quotes, rejects tentative and mislabelled items, and clea
   assert.equal(notes.slice(rejected[1].start,rejected[1].end),rejected[1].quote);
 });
 
+test('agent rejects excerpts that omit conditions and keeps the next independent commitment', async () => {
+  const text = 'If legal approves, Maya will ship on Friday. Ravi will send the checklist today.\n' +
+    'Nina will book the lab tomorrow unless the venue changes.';
+  const action = (owner, quote) => ({kind:'action',title:quote,quote,owner,due:''});
+  const report = await runAgent(text,double([{items:[
+    action('Maya','Maya will ship on Friday.'),
+    action('Ravi','Ravi will send the checklist today.'),
+    action('Nina','Nina will book the lab tomorrow')
+  ]}]));
+  assert.deepEqual(report.items.map(({owner}) => owner),['Ravi']);
+  assert.deepEqual(report.rejected.map(({reason}) => reason),['tentative','tentative']);
+  const [maya,nina] = report.rejected;
+  assert.equal(maya.modelQuote,'Maya will ship on Friday.');
+  assert.equal(maya.quote,'If legal approves, Maya will ship on Friday.');
+  assert.equal(nina.quote,'Nina will book the lab tomorrow unless the venue changes.');
+  for (const {start,end,quote} of report.rejected) assert.equal(text.slice(start,end),quote);
+});
+
 test('agent repairs rejected evidence once, records withdrawals and cross-checks with the rule engine', async () => {
   const model = double([{items:proposals},{repairs:[
     {index:0,quote:'Arjun agreed to draft the attendee checklist.'},{index:1,quote:''}]}]);

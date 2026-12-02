@@ -4,6 +4,12 @@ Record against the deployed Cloud Run URL with Gemini running. Aim for under thr
 
 ## Recording script
 
+Use this short example to explain the context check: “If legal approves, Maya will ship on Friday. Ravi will send the checklist today.” Approve and export Ravi’s task. If Gemini leaves Maya out, show the regression test below to demonstrate what happens when a model proposes Maya’s task using an exact excerpt that drops the condition. Identify the scripted response when showing the test.
+
+```sh
+node --test --test-name-pattern="excerpts that omit conditions" test/agent.test.mjs
+```
+
 - **0:00–0:20. The problem.** “AI note-takers invent commitments. A model writes ‘the team agreed’ when the notes say ‘maybe’, and nobody checks. Tracehandoff is an extraction agent that has to prove every claim from your exact words.”
 - **0:20–0:55. The agent run.** Click Load messy notes (typo-filled notes from a team call), then Extract handoff. Open the agent trace and read the four steps aloud: propose, verify, repair, cross-check. Say how many items the model proposed and how many the verifier rejected.
 - **0:55–1:25. Proof, not trust.** Click Show in notes on two accepted items so the exact source text is selected, typos and all. Point out line 7 (“Vikram might look into it”), which the agent left out because nobody committed to it. If a run shows a rejection or an item marked “evidence repaired”, show it. Do not claim the verifier caught a mistake unless this run shows one: in our test runs Gemini's quotes all matched. Say instead that the check is a guarantee that holds whichever model is used, and show the failing cases in `test/agent.test.mjs`.
