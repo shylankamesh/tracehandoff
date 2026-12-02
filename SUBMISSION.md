@@ -1,7 +1,5 @@
 # TraceHandoff Devpost submission package
 
-## Project copy
-
 **Project name**  
 TraceHandoff — Evidence-Gated AI Execution
 
@@ -9,32 +7,33 @@ TraceHandoff — Evidence-Gated AI Execution
 No evidence. No action.
 
 **Inspiration**  
-A student team can leave a meeting with “if legal approves, Maya will ship Friday” in the notes and “Maya will ship Friday” in its task tracker. TraceHandoff helps teams check the commitment before anyone acts on it.
+Suppose a meeting note says, “If legal approves, Maya will ship Friday.” A task tracker might only receive “Maya will ship Friday.” We built TraceHandoff to keep the evidence and the conditions attached all the way from meeting to action.
 
 **What it does**  
-Gemini proposes actions, decisions and open questions. TraceHandoff highlights each source excerpt, checks the category, owner and deadline, and shows the reviewer which policies passed. The reviewer can inspect related commitments from earlier meetings and approve grounded work. In a configured GitHub sandbox, TraceGuard checks evidence integrity, the approval version and the destination server-side before creating an issue with the source excerpt and an execution receipt.
+Gemini proposes meeting actions, decisions and open questions. TraceHandoff checks the evidence, shows reviewers the exact source excerpt, and records their decisions. A reviewer can link new meeting evidence to an existing commitment. TraceGuard keeps the task identity stable, increments its version, and rejects attempts to execute an earlier approval. In a configured workspace, the authorized version can create a GitHub issue and return an audit receipt.
 
 **How we built it**  
-The Node.js application runs on Google Cloud Run and uses Gemini through the Google Gen AI SDK. The model returns structured proposals and can attempt one bounded repair. Server-side policy checks gate GitHub execution. SQLite stores execution claims and receipts. An offline browser build supports local extraction and review.
+The Node.js service on Google Cloud Run validates Gemini's structured output, allows one repair, and falls back to local rules when the model cannot finish. Server-side policy and a SQLite transaction gate GitHub creation. SQLite records approvals, execution claims and receipts. A separate public simulation lets judges inspect each decision without credentials.
 
 **What we verified**  
-The 28 automated tests include blocked policy cases and execution recovery. A live sandbox exercise created a real GitHub issue and returned the same receipt after restarting the application against the same SQLite file. In a paired Gemini evaluation, TraceHandoff raised F1 from 38.3% to 91.5% on 32 completed synthetic meetings across the first attempt and one retry. Two meetings timed out twice. The scripted evaluation covers all 34 meetings. See the verification report for the exact rubric, counts and artifact upload outcome.
+The sandbox created one real issue with the source evidence. An application restart preserved the receipt, and a later read-only workflow verified the existing issue. In a 34-meeting Gemini trial, 18 meetings completed on the first pass and 23 completed after bounded retries. On those 23 paired results, semantically adjudicated F1 went from 86.7% to 91.8%. The strict title rubric gave 13.3% to 91.8%. The case data, timing and omitted requests are public.
 
 **What’s next**  
-Run the consented student team pilot, measure performance on real notes, and test storage durability across Cloud Run instances.
+Run the consent-first student team pilot, assess real-meeting accuracy, and verify durable storage across cloud instance replacement.
 
 **Built with**  
 JavaScript, Node.js, Express, Google Cloud Run, Gemini, Google Gen AI SDK, Ajv, Helmet, SQLite, Wink and esbuild.
 
 **Disclosure**  
-AI coding assistants assisted with design, implementation, tests and documentation. Upstream credits and licenses are in the repository.
+AI coding assistants assisted with design, implementation and testing. Source and upstream licenses are in the repository.
 
-## Links and outstanding items
+## Submission readiness
 
-- [Public candidate source](https://github.com/shylankamesh/tracehandoff/tree/traceguard-candidate)
-- [Cloud Run candidate preview](https://traceguard-preview---tracehandoff-6qnzh7osla-el.a.run.app/)
-- [Verification report](VERIFICATION.md)
-- [Three-minute recording script](DEMO.md)
+- [Public release candidate source and credits](https://github.com/shylankamesh/tracehandoff/tree/traceguard-final)
+- [Final candidate preview](https://traceguard-final---tracehandoff-6qnzh7osla-el.a.run.app/)
+- [Public execution evidence](public/execution-evidence.json)
+- [Verification report and limits](VERIFICATION.md)
+- [Three-minute script](DEMO.md)
 - [Official rules](https://zyrelyx-global-ai-hackathon.devpost.com/rules)
 
-The published deadline is 7 December 2026 at 10:30 a.m. IST. Record the walkthrough, add its video URL, and check the video, source and preview in a signed-out browser. Confirm each team member’s eligibility against the official rules before submitting. The sandbox issue requires sign-in, so show its source excerpt in the walkthrough.
+The published deadline is 7 December 2026 at 10:30 a.m. IST. Record and attach the final walkthrough, confirm team eligibility, and check all links from a signed-out session. Entry submission still needs approval.

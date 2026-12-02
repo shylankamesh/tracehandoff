@@ -1,6 +1,7 @@
 import {readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting} from './history.js';
 import {benchmark} from './benchmark-results.js';
 import {guidedDemo} from './guided-demo.js';
+import {judgeSteps} from './judge-evidence.js';
 
 const staticMode = typeof TRACEHANDOFF_STATIC !== 'undefined' && TRACEHANDOFF_STATIC;
 const get = (id) => document.getElementById(id);
@@ -277,6 +278,11 @@ function openIssue(item) {
   get('issue-evidence').textContent = item.quote;
   get('issue-status').textContent = '';
   get('issue-result').replaceChildren();
+  get('issue-identity').hidden = true;
+  get('issue-manual-link').open = false;
+  get('issue-manual-link').hidden = false;
+  get('issue-match-id').value = '';
+  get('issue-known-match').replaceChildren();
   showPolicies([]);
   get('issue-lifecycle').hidden = true;
   get('issue-recovery').hidden = true;
@@ -295,7 +301,7 @@ async function issueRequest(path, body) {
     body:JSON.stringify(body)
   });
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error || 'Issue request failed.'),{policy:data.policy,status:response.status});
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Issue request failed.'),{data,policy:data.policy,status:response.status});
   return data;
 }
 
@@ -306,15 +312,29 @@ function showPolicies(checks = []) {
     element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation)));
 }
 
-async function showTimeline(session) {
-  if (!session.commitmentId) return;
-  const result = await fetch('/api/execution/commitments/' + session.commitmentId,{
+function lookupCommitment(id) {
+  return fetch('/api/execution/commitments/' + encodeURIComponent(id),{
     headers:{'X-Workspace-Key':get('issue-key').value}
   });
+}
+
+function candidateCard({id,version,quote,status}) {
+  const card = element('article','', 'card');
+  const link = element('button','Use this commitment','subtle');
+  link.type = 'button';
+  link.onclick = () => approveIssue({intent:'link',id,version});
+  card.append(element('blockquote',quote),element('p','Version ' + version + ' · ' + status,'meta'),link);
+  return card;
+}
+
+async function showTimeline(session) {
+  if (!session.commitmentId) return;
+  const result = await lookupCommitment(session.commitmentId);
   if (!result.ok || session !== issueSession) return;
   const commitment = await result.json();
   if (session !== issueSession) return;
   session.version = commitment.version;
+  get('issue-commitment-id').textContent = 'Commitment ID · ' + commitment.id;
   get('issue-events').replaceChildren(...commitment.events.map((event) => {
     const row = element('li','Version ' + event.version + ' · ' + event.status);
     if (event.evidence.quote) row.append(element('blockquote',event.evidence.quote));
@@ -343,27 +363,71 @@ get('issue-record-status').onclick = async () => {
   }
 };
 
-get('issue-approve').onclick = async () => {
+async function approveIssue(identity) {
   const session = issueSession;
-  if (notes.value !== session.notes || !approved().includes(session.item)) return;
+  if (!session || session.approving || notes.value !== session.notes || !approved().includes(session.item)) return;
+  session.approving = true;
   const button = get('issue-approve');
+  const identityPanel = get('issue-identity');
+  identityPanel.disabled = true;
   button.disabled = true;
   try {
-    const {id,action,state,policy,commitmentId} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote});
+    const {id,action,state,policy,commitmentId,receipt} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote,identity});
     if (session !== issueSession) return;
     session.id = id;
     session.commitmentId = commitmentId;
-    get('issue-evidence').textContent = action.quote;
-    showPolicies(policy);
-    get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
-    get('issue-create').disabled = false;
-    get('issue-revoke').disabled = state !== 'approved';
+    identityPanel.hidden = true;
+    get('issue-manual-link').hidden = true;
+    if (receipt) showReceipt(receipt,true);
+    else {
+      get('issue-evidence').textContent = action.quote;
+      showPolicies(policy);
+      get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
+      get('issue-create').disabled = false;
+      get('issue-revoke').disabled = state !== 'approved';
+    }
     await showTimeline(session).catch(() => {});
   } catch (error) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
     showPolicies(error.policy);
     button.disabled = false;
+    const candidates = error.data?.candidates;
+    identityPanel.hidden = !candidates?.length;
+    if (candidates?.length) {
+      const list = get('issue-candidates');
+      list.replaceChildren(...candidates.map(candidateCard));
+      const distinct = get('issue-distinct');
+      distinct.hidden = candidates.length !== error.data.candidateCount;
+      distinct.onclick = () => approveIssue({intent:'distinct',revision:error.data.revision});
+    } else if (identity) {
+      get('issue-status').textContent += ' Select Approve evidence to refresh the possible matches.';
+    }
+  } finally {
+    session.approving = false;
+    if (session === issueSession) identityPanel.disabled = false;
+  }
+}
+get('issue-approve').onclick = () => approveIssue();
+get('issue-find').onclick = async () => {
+  const session = issueSession;
+  const id = get('issue-match-id').value.trim();
+  if (!/^(?:[a-f0-9-]{36}|[a-f0-9]{64})$/i.test(id)) {
+    get('issue-status').textContent = 'Enter the commitment ID shown in the earlier timeline.';
+    return;
+  }
+  const match = get('issue-known-match');
+  match.replaceChildren();
+  try {
+    const result = await lookupCommitment(id);
+    const commitment = await result.json();
+    if (session !== issueSession) return;
+    if (!result.ok) throw new Error(commitment.error);
+    const earlier = commitment.events.findLast(({status,evidence}) => status === 'approved' && evidence.quote);
+    if (!earlier) throw new Error('This commitment has no approved source excerpt.');
+    match.append(candidateCard({...commitment,quote:earlier.evidence.quote}));
+  } catch (error) {
+    if (session === issueSession) get('issue-status').textContent = error.message;
   }
 };
 
@@ -387,7 +451,7 @@ get('issue-create').onclick = async () => {
   }
 };
 
-function showReceipt(receipt) {
+function showReceipt(receipt,replayed = false) {
   const issue = element('a','Open GitHub issue');
   issue.href = receipt.issueUrl;
   const save = element('button','Download audit receipt','subtle');
@@ -401,7 +465,8 @@ function showReceipt(receipt) {
   };
   get('issue-result').replaceChildren(issue,save);
   showPolicies(receipt.policy);
-  get('issue-status').textContent = receipt.reconciled ? 'GitHub issue verified. Audit receipt recovered.' : 'Issue created. Audit receipt available.';
+  get('issue-status').textContent = replayed ? 'Existing issue and receipt reused.' :
+    receipt.reconciled ? 'GitHub issue verified. Audit receipt recovered.' : 'Issue created. Audit receipt available.';
   get('issue-revoke').disabled = get('issue-create').disabled = true;
   get('issue-recovery').hidden = true;
 }
@@ -544,6 +609,38 @@ get('guided-demo').onclick = () => {
   get('demo-guide').hidden = false;
   get('trace').open = true;
   get('workspace').focus();
+};
+
+let judgeIndex = 0;
+const judgeNext = get('judge-next'), judgeReset = get('judge-reset'), judgeOutput = get('judge-output');
+judgeNext.onclick = () => {
+  const step = judgeSteps[judgeIndex++];
+  const card = element('article','', 'card');
+  card.append(element('h3',step.title),element('p',step.summary));
+  if (step.quote) card.append(element('blockquote',step.quote));
+  if (step.policy?.length) {
+    const policies = element('details');
+    policies.open = true;
+    policies.append(element('summary','TraceGuard policy decisions'));
+    const checks = element('ul');
+    checks.append(...step.policy.map(({passed,explanation}) =>
+      element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation)));
+    policies.append(checks);
+    card.append(policies);
+  }
+  if (step.receipt) card.append(element('code','Simulation receipt · ' + step.receipt));
+  judgeOutput.replaceChildren(card);
+  judgeReset.hidden = false;
+  judgeNext.disabled = judgeIndex === judgeSteps.length;
+  judgeNext.textContent = judgeSteps[judgeIndex]?.label || 'Simulation complete';
+};
+judgeReset.onclick = () => {
+  judgeIndex = 0;
+  judgeOutput.replaceChildren();
+  judgeNext.disabled = false;
+  judgeNext.textContent = judgeSteps[0].label;
+  judgeReset.hidden = true;
+  judgeNext.focus();
 };
 
 extract.onclick = async () => {

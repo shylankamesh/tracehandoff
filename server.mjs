@@ -16,7 +16,8 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
   if (env.K_SERVICE) app.set('trust proxy',1);
   const gemini = !agentModel && geminiConfigured(env);
   let llm = agentModel || (gemini ? null : model ? ollamaModel({model,host,request}) : null);
-  const ready = gemini ? geminiModel({model:env.GEMINI_MODEL || undefined}).then((value) => { llm = value; }).catch((error) => console.error('Model setup failed:',String(error?.message).slice(0,400))) : Promise.resolve();
+  const ready = gemini ? geminiModel({model:env.GEMINI_MODEL || undefined}).then((value) => { llm = value; })
+    .catch((error) => console.error('Model setup failed:',error?.name || 'Error')) : Promise.resolve();
   const label = () => llm?.label || (gemini ? 'Gemini' : 'Model');
   let running = 0, day = '', used = 0;
   const hits = new Map();
@@ -39,7 +40,10 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
   }}));
   app.use((_req,res,next) => { res.set('Cache-Control','no-store'); next(); });
   app.get('/api/status', async (_req,res) => {
-    if (gemini || agentModel) return res.json({model:true,available:true,provider:label(),name:llm?.name || env.GEMINI_MODEL || 'gemini'});
+    if (gemini || agentModel) {
+      await ready;
+      return res.json({model:true,available:Boolean(llm),provider:label(),name:llm?.name || env.GEMINI_MODEL || 'gemini'});
+    }
     let available = false;
     if (model) {
       try {
@@ -87,7 +91,7 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
       }
       return res.json(await runAgent(notes,llm));
     } catch (error) {
-      console.error('Model run failed:',error?.name,String(error?.message).slice(0,400));
+      console.error('Model run failed:',error?.name || 'Error',typeof error?.status === 'number' ? error.status : '');
       const fallback = extractLocally(notes);
       return res.json({...fallback,status:label() + ' did not return usable output. ' + fallback.status});
     }

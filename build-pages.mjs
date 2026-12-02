@@ -11,6 +11,7 @@ await Promise.all([
   writeFile('docs/index.html',html),
   writeFile('docs/.nojekyll',''),
   copyFile('public/style.css','docs/style.css'),
+  copyFile('public/execution-evidence.json','docs/execution-evidence.json'),
   copyFile('node_modules/wink-naive-bayes-text-classifier/LICENSE','docs/WINK-LICENSE.txt'),
   copyFile('node_modules/wink-helpers/LICENSE','docs/WINK-HELPERS-LICENSE.txt'),
   build({entryPoints:['public/app.js'],outfile:'docs/app.js',bundle:true,format:'esm',minify:true,

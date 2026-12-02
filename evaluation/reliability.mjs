@@ -8,7 +8,8 @@ const option = (name) => process.argv.includes(name) ? process.argv[process.argv
 const from = option('--from');
 const live = process.argv.includes('--live') && !from;
 const provider = live ? await geminiModel({}) : null;
-const adjudications = option('--review') ? JSON.parse(await readFile(option('--review'),'utf8')) : {};
+const original = from ? JSON.parse(await readFile(from,'utf8')) : null;
+const adjudications = option('--review') ? JSON.parse(await readFile(option('--review'),'utf8')) : original?.adjudications || {};
 const totals = () => ({correct:0,unsupported:0,missed:0,titleMismatches:0});
 const cases = [], omitted = [], reviewQueue = new Map();
 const key = ({kind,quote,owner,due}) => JSON.stringify([kind,quote,owner || '',due || '']);
@@ -72,7 +73,6 @@ async function evaluate({name,sentences,expected,proposed}) {
 }
 
 const concurrency = live ? 2 : 1;
-const original = from ? JSON.parse(await readFile(from,'utf8')) : null;
 const started = performance.now();
 const rows = original ? [...original.cases,...original.omitted] : [];
 for (let i = 0; !from && i < meetings.length; i += concurrency) {

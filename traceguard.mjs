@@ -5,7 +5,7 @@ import {verify} from './verify.mjs';
 export const sourceHash = (notes) => createHash('sha256').update(notes).digest('hex');
 const policy = (id, passed, explanation) => ({id,passed:Boolean(passed),explanation});
 
-function taskKey({title,owner,due}) {
+export function taskKey({title,owner,due}) {
   let words = title.toLowerCase();
   const subject = owner.toLowerCase();
   if (subject && words.startsWith(subject + ' ')) words = words.slice(subject.length);

@@ -1,5 +1,6 @@
 import {randomUUID, timingSafeEqual} from 'node:crypto';
-import {sourceHash as hash, statusEvidence, traceGuard} from './traceguard.mjs';
+import {sourceHash as hash, statusEvidence, taskKey, traceGuard} from './traceguard.mjs';
+import {relatedActions} from './public/history.js';
 
 const approvalLifetime = 30 * 60 * 1000;
 
@@ -19,7 +20,19 @@ export async function configureExecution(env, request = fetch) {
   CREATE TABLE IF NOT EXISTS commitment_events (
     commitment_id TEXT NOT NULL, version INTEGER NOT NULL, status TEXT NOT NULL,
     evidence TEXT NOT NULL, occurred_at TEXT NOT NULL, PRIMARY KEY (commitment_id,version)
-  )`);
+  );
+  CREATE TABLE IF NOT EXISTS commitment_identities (
+    id TEXT PRIMARY KEY REFERENCES commitments(id), repository TEXT NOT NULL,
+    task TEXT NOT NULL, action TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS commitment_terms (
+    commitment_id TEXT NOT NULL, task TEXT NOT NULL, PRIMARY KEY (commitment_id,task)
+  );
+  CREATE TABLE IF NOT EXISTS executed_evidence_links (
+    fingerprint TEXT PRIMARY KEY, commitment_id TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS commitment_identities_repository ON commitment_identities(repository);
+  CREATE INDEX IF NOT EXISTS approvals_commitment ON approvals(json_extract(details,'$.commitmentId'),state)`);
   const read = db.prepare('SELECT * FROM approvals WHERE id = ?');
   const insert = db.prepare('INSERT OR IGNORE INTO approvals VALUES (?, ?, ?, ?, NULL)');
   const readFingerprint = db.prepare('SELECT * FROM approvals WHERE fingerprint = ?');
@@ -28,6 +41,22 @@ export async function configureExecution(env, request = fetch) {
   const refresh = db.prepare("UPDATE approvals SET id = ?, details = ? WHERE id = ? AND state = 'approved'");
   const record = db.prepare("UPDATE approvals SET state = 'executed', receipt = ? WHERE id = ?");
   const readCommitment = db.prepare('SELECT * FROM commitments WHERE id = ?');
+  const readIdentity = db.prepare(`SELECT c.*, i.action FROM commitments c
+    JOIN commitment_identities i USING (id) WHERE c.id = ? AND i.repository = ?`);
+  const listIdentities = db.prepare(`SELECT c.*, i.task, i.action FROM commitments c
+    JOIN commitment_identities i USING (id) WHERE i.repository = ? ORDER BY c.id`);
+  const listTerms = db.prepare(`SELECT commitment_id AS id,t.task FROM commitment_terms t
+    JOIN commitment_identities i ON i.id = t.commitment_id WHERE i.repository = ?`);
+  const addTerm = db.prepare('INSERT OR IGNORE INTO commitment_terms VALUES (?, ?)');
+  const addExecutionLink = db.prepare('INSERT INTO executed_evidence_links VALUES (?, ?)');
+  const readExecutionLink = db.prepare('SELECT commitment_id FROM executed_evidence_links WHERE fingerprint = ?');
+  const addIdentity = db.prepare('INSERT INTO commitment_identities VALUES (?, ?, ?, ?)');
+  const updateIdentity = db.prepare('UPDATE commitment_identities SET task = ?, action = ? WHERE id = ?');
+  const legacy = db.prepare(`SELECT c.id,a.details FROM commitments c JOIN approvals a ON c.id = a.fingerprint
+    WHERE NOT EXISTS (SELECT 1 FROM commitment_identities i WHERE i.id = c.id)
+      AND json_extract(a.details,'$.repository') = ?`);
+  const byCommitmentAndState = db.prepare(`SELECT * FROM approvals
+    WHERE json_extract(details,'$.commitmentId') = ? AND state = ? LIMIT 1`);
   const insertCommitment = db.prepare("INSERT OR IGNORE INTO commitments VALUES (?,1,'approved')");
   const transition = db.prepare('UPDATE commitments SET version = version + 1, status = ? WHERE id = ?');
   const events = db.prepare('SELECT version,status,evidence,occurred_at AS occurredAt FROM commitment_events WHERE commitment_id = ? ORDER BY version');
@@ -50,6 +79,27 @@ export async function configureExecution(env, request = fetch) {
     addEvent.run(id,version,status,JSON.stringify(evidence),new Date().toISOString());
   }
 
+  atomic(() => {
+    for (const {id,details} of legacy.all(repository)) {
+      const {action} = JSON.parse(details);
+      addIdentity.run(id,repository,taskKey(action),JSON.stringify(action));
+    }
+    db.exec('INSERT OR IGNORE INTO commitment_terms SELECT id,task FROM commitment_identities');
+  });
+
+  function matchCommitments(action) {
+    const task = taskKey(action);
+    const entries = listIdentities.all(repository).map(({action:json,...entry}) => ({...entry,action:JSON.parse(json)}));
+    const terms = listTerms.all(repository);
+    const history = terms.map(({id,task}) => ({id,items:[{kind:'action',title:task}]}));
+    const related = new Set(relatedActions({title:task},history).map(({meeting}) => meeting.id));
+    for (const term of terms) if (term.task === task) related.add(term.id);
+    const matches = entries.filter(({id}) => related.has(id));
+    const revision = hash(JSON.stringify(matches.map(({id,version}) => [id,version])));
+    return {revision,candidates:matches.slice(0,8).map(({id,version,status,action:{quote,owner,due}}) =>
+      ({id,version,status,quote,owner,due})),candidateCount:matches.length};
+  }
+
   function authorize(req,res,next) {
     const supplied = req.get('X-Workspace-Key') || '';
     if (!timingSafeEqual(Buffer.from(hash(supplied),'hex'), expectedKey)) {
@@ -59,7 +109,7 @@ export async function configureExecution(env, request = fetch) {
   }
 
   function approve(req,res) {
-    const {notes,quote} = req.body || {};
+    const {notes,quote,identity} = req.body || {};
     if (typeof notes !== 'string' || notes.length > 12000 || typeof quote !== 'string') {
       return res.status(400).json({error:'Supply the exact excerpt and its source notes.'});
     }
@@ -69,26 +119,69 @@ export async function configureExecution(env, request = fetch) {
     if (!outcome.allowed) return res.status(422).json({error:'TraceGuard blocked this evidence.',policy:outcome.checks});
     const verified = outcome.action;
     const fingerprint = hash(JSON.stringify([repository,sourceHash,verified.start,verified.end]));
-    const commitmentId = fingerprint;
     const now = Date.now();
     const details = {repository,sourceHash,approvedAt:new Date(now).toISOString(),
-      expiresAt:new Date(now + approvalLifetime).toISOString(),action:verified,commitmentId,version:1,notes};
-    const row = atomic(() => {
-      if (insertCommitment.run(commitmentId).changes) {
-        appendEvent(commitmentId,1,'approved',{sourceHash,quote,start:verified.start,end:verified.end});
-      }
-      const current = readCommitment.get(commitmentId);
-      if (!['approved','executed'].includes(current.status)) return null;
-      insert.run(randomUUID(),fingerprint,JSON.stringify(details),'approved');
+      expiresAt:new Date(now + approvalLifetime).toISOString(),action:verified,notes};
+    const outcomeRow = atomic(() => {
+      const existingLink = readExecutionLink.get(fingerprint);
+      if (existingLink) return {row:byCommitmentAndState.get(existingLink.commitment_id,'executed'),linkedReceipt:true};
       const saved = readFingerprint.get(fingerprint);
-      const existing = JSON.parse(saved.details);
-      if (saved.state === 'approved' && (expired(existing) || !existing.commitmentId)) {
-        refresh.run(randomUUID(),JSON.stringify(details),saved.id);
+      if (saved) {
+        const existing = JSON.parse(saved.details);
+        const commitment = readIdentity.get(existing.commitmentId || saved.fingerprint,repository);
+        if (saved.receipt) return {row:saved};
+        if (saved.state === 'revoked') return {error:'This source approval was revoked.'};
+        if (!commitment) {
+          // Approvals predating the original commitment table must be reviewed again on the current source.
+          if (existing.commitmentId || saved.state !== 'approved') return {error:'The stored approval cannot be renewed.'};
+        } else {
+          if (commitment.status !== 'approved' || commitment.version !== (existing.version || 1)) {
+            return {error:'This evidence belongs to an earlier or inactive version.'};
+          }
+          if (saved.state === 'approved' && (expired(existing) || !existing.commitmentId)) {
+            refresh.run(randomUUID(),JSON.stringify({...details,commitmentId:commitment.id,version:commitment.version}),saved.id);
+          }
+          return {row:readFingerprint.get(fingerprint)};
+        }
       }
-      return readFingerprint.get(fingerprint);
+      const choices = matchCommitments(verified);
+      let current;
+      if (identity?.intent === 'link') {
+        if (typeof identity.id !== 'string' || !Number.isInteger(identity.version)) return {error:'Supply the reviewed commitment ID and version.'};
+        current = readIdentity.get(identity.id,repository);
+        if (!current || current.version !== identity.version) return {error:'The selected commitment changed. Review its latest version.'};
+        const executed = byCommitmentAndState.get(current.id,'executed');
+        if (executed) {
+          if (!saved) addExecutionLink.run(fingerprint,current.id);
+          return {row:executed,linkedReceipt:true};
+        }
+        if (!['approved','suspended','superseded'].includes(current.status) || byCommitmentAndState.get(current.id,'creating')) {
+          return {error:'The selected commitment has an unresolved write or is closed.'};
+        }
+      } else if (choices.candidateCount && !(identity?.intent === 'distinct' && identity.revision === choices.revision)) {
+        return {error:'Confirm whether this is an existing commitment or distinct work.',...choices};
+      }
+      const commitmentId = current?.id || randomUUID();
+      const version = current ? current.version + 1 : 1;
+      if (current) {
+        transition.run('approved',commitmentId);
+        updateIdentity.run(taskKey(verified),JSON.stringify(verified),commitmentId);
+      } else {
+        insertCommitment.run(commitmentId);
+        addIdentity.run(commitmentId,repository,taskKey(verified),JSON.stringify(verified));
+      }
+      addTerm.run(commitmentId,taskKey(verified));
+      appendEvent(commitmentId,version,'approved',{sourceHash,quote,start:verified.start,end:verified.end,
+        ...(current ? {supersedes:current.version} : {})});
+      const payload = JSON.stringify({...details,commitmentId,version});
+      if (saved) refresh.run(randomUUID(),payload,saved.id);
+      else insert.run(randomUUID(),fingerprint,payload,'approved');
+      return {row:readFingerprint.get(fingerprint)};
     });
-    if (!row) return res.status(409).json({error:'This commitment is no longer eligible for approval.'});
-    if (row.state === 'revoked') return res.status(409).json({error:'This source approval was revoked.'});
+    const {row,linkedReceipt,...conflict} = outcomeRow;
+    if (!row) return res.status(409).json(conflict);
+    if (linkedReceipt) return res.json({id:row.id,state:row.state,commitmentId:JSON.parse(row.details).commitmentId,
+      receipt:JSON.parse(row.receipt)});
     const {notes:privateNotes,...publicDetails} = JSON.parse(row.details);
     return res.json({id:row.id,state:row.state,...publicDetails,policy:outcome.checks});
   }
@@ -99,7 +192,8 @@ export async function configureExecution(env, request = fetch) {
   }
 
   function revoke(req,res) {
-    if (!read.get(req.params.id)) return res.status(404).json({error:'Approval was not found.'});
+    const row = read.get(req.params.id);
+    if (!row || JSON.parse(row.details).repository !== repository) return res.status(404).json({error:'Approval was not found.'});
     if (!revokeApproval.run(req.params.id).changes) {
       return res.status(409).json({error:'Only a pending approval can be revoked.'});
     }
@@ -114,11 +208,10 @@ export async function configureExecution(env, request = fetch) {
     const evidence = statusEvidence(status,notes,quote);
     if (!evidence) return res.status(422).json({error:'The exact excerpt must explicitly establish the new status.'});
     const result = atomic(() => {
-      const row = readCommitment.get(req.params.id);
-      const approval = row && readFingerprint.get(row.id);
-      if (!approval || JSON.parse(approval.details).repository !== repository) return 404;
+      const row = readIdentity.get(req.params.id,repository);
+      if (!row) return 404;
       if (row.version !== version || !['approved','suspended','executed'].includes(row.status) ||
-          approval.state === 'creating') return 409;
+          byCommitmentAndState.get(row.id,'creating')) return 409;
       transition.run(status,row.id);
       appendEvent(row.id,row.version + 1,status,evidence);
       return readCommitment.get(row.id);
@@ -129,8 +222,7 @@ export async function configureExecution(env, request = fetch) {
 
   function timeline(req,res) {
     const commitment = readCommitment.get(req.params.id);
-    const approval = commitment && readFingerprint.get(commitment.id);
-    if (!approval || JSON.parse(approval.details).repository !== repository) {
+    if (!commitment || !readIdentity.get(req.params.id,repository)) {
       return res.status(404).json({error:'Commitment was not found.'});
     }
     return res.json({...commitment,events:events.all(commitment.id).map(({evidence,...event}) => ({...event,evidence:JSON.parse(evidence)}))});
@@ -167,8 +259,9 @@ export async function configureExecution(env, request = fetch) {
     if (!Number.isSafeInteger(number) || number < 1) return res.status(400).json({error:'Supply a GitHub issue number.'});
     const row = read.get(req.params.id);
     if (!row) return res.status(404).json({error:'Approval was not found.'});
-    if (row.receipt) return res.json(JSON.parse(row.receipt));
     const details = JSON.parse(row.details);
+    if (details.repository !== repository) return res.status(409).json({error:'The configured repository has changed.'});
+    if (row.receipt) return res.json(JSON.parse(row.receipt));
     if (row.state !== 'creating' || !details.commitmentId || details.repository !== repository) {
       return res.status(409).json({error:'This approval does not have a reconcilable execution claim.'});
     }
@@ -190,9 +283,9 @@ export async function configureExecution(env, request = fetch) {
   async function execute(req,res) {
     const row = read.get(req.params.id);
     if (!row) return res.status(404).json({error:'Approval was not found.'});
-    if (row.receipt) return res.json(JSON.parse(row.receipt));
     const details = JSON.parse(row.details);
     if (details.repository !== repository) return res.status(409).json({error:'The configured repository has changed.'});
+    if (row.receipt) return res.json(JSON.parse(row.receipt));
     if (row.state === 'revoked') return res.status(409).json({error:'This approval was revoked.'});
     if (row.state === 'approved' && expired(details)) {
       return res.status(410).json({error:'Approval expired. Review the commitment and approve it again.'});

@@ -53,8 +53,8 @@ gcloud projects add-iam-policy-binding PROJECT_ID --member "serviceAccount:PROJE
 
 Open the service URL in a signed-out browser window, run the messy notes, and confirm the trace appears. Use that URL as the live demo link. The GitHub Pages site stays as the offline build.
 
-## TraceGuard candidate deployment
+## TraceGuard final preview
 
-Run the tests and generate the browser assets before deploying. For review on the existing Cloud Run service, use a new revision with `--no-traffic --tag traceguard-preview`. Leave the production traffic assignment in place.
+Run the tests and generate the browser assets before deploying. For review on the existing Cloud Run service, use `--no-traffic --tag traceguard-final` on a distinct revision. Check that the service's nonzero traffic allocations still point to their original revisions. The public revision does not have `ISSUE_REPOSITORY`, `ISSUE_TOKEN`, `WORKSPACE_KEY` or `EXECUTION_DB`. Its execution walkthrough is a sandbox-free simulation.
 
-For a write-enabled sandbox, set the repository, operator key, Issues-write credential and persistent SQLite path described in the README. Use a deployment where the SQLite file survives restarts. The Cloud Run instance filesystem is ephemeral. Verify the exact destination before enabling GitHub writes. If an issue create times out, check the configured repository for the approval marker, then use **Reconcile a lost GitHub response** with that issue number.
+For a separately authorized write-enabled deployment, use the repository, operator key, Issues-write credential and SQLite path described in the README. The Cloud Run instance filesystem is ephemeral. Use one process with a durable filesystem whose locking semantics SQLite supports, or implement and test a shared transactional backing store before enabling multiple writers. If an issue create times out, use **Reconcile a lost GitHub response** with the matching issue number. The claim is held while the outcome is unknown.

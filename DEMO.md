@@ -1,27 +1,23 @@
 # TraceHandoff judge walkthrough
 
-Use the tagged Cloud Run candidate. [Open the preview](https://traceguard-preview---tracehandoff-6qnzh7osla-el.a.run.app/)
+Open the [final candidate preview](https://traceguard-final---tracehandoff-6qnzh7osla-el.a.run.app/). Keep the browser at 100% zoom. The public preview uses synthetic fixtures for the execution walkthrough and can call Gemini separately for extraction.
 
-## 90-second walkthrough
+## 90-second judge walkthrough
 
-- **0:00–0:20** Select **Run guided demo** and point out the scripted label. Find the conditional shipment, budget report and open question in the notes.
-- **0:20–0:45** Open the trace. Show the source qualifier that blocked the shipment and the category check that recovered the question.
-- **0:45–1:05** Approve Priya’s budget-report action and preview the handoff. Show the exact source wording and its policy status.
-- **1:05–1:30** Select **Extract handoff** with the same notes. Show the provider in the trace. If the service reports a fallback, say so and keep the scripted path visible.
+1. Select **Run guided demo**. Point to the conditional shipment and approved alternative in the source notes.
+2. Open **TraceGuard execution demo**. Select **Check conditional task**, then **Find the same work in a second meeting**. Compare the two excerpts.
+3. Select **Confirm match and try the old approval**. Read the blocked version policy. Then select **Execute the new version and replay**. Show the same simulated receipt.
+4. Open the separate **Download verified GitHub execution evidence** link to see what the real sandbox run established.
 
 ## Three-minute recording
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00–0:20 | The notes and a conditional commitment | “A meeting assistant can turn ‘if legal approves’ into a task. TraceHandoff checks what the notes support before an action can leave the workspace.” |
-| 0:20–0:55 | Guided demo, trace and source highlight | “Gemini can propose an item. TraceHandoff checks its evidence, category, owner and deadline, then asks a human to approve.” |
-| 0:55–1:25 | Commitment history and two source excerpts | “When an owner or deadline changes, the reviewer can inspect both excerpts. An approval for a superseded version cannot execute.” |
-| 1:25–2:05 | TraceGuard review and the existing sandbox issue | “A test run created this GitHub issue with the exact source excerpt. After restarting the server against the same SQLite file, retrying the approval returned the same receipt.” Keep GitHub open separately from the public preview, whose writes are disabled. |
-| 2:05–2:35 | Reliability Lab and verification report | “Across 32 completed synthetic meetings, F1 went from 38.3% to 91.5% using paired Gemini responses. We got 24 results on the first attempt and eight on retry. Two timed out twice.” |
-| 2:35–3:00 | Architecture and one live extraction | “Gemini proposes. Server policies check the evidence and destination. A human authorizes the write. We’ve measured synthetic meetings and persistence across a process restart.” |
+| 0:00–0:25 | Landing page and the conditional source sentence | “If legal approves” can disappear when a summary turns into a task. TraceHandoff requires source evidence and approval before a task can leave the workspace. |
+| 0:25–0:55 | Guided extraction, highlighted evidence and policy block | Gemini proposes commitments. The verifier checks exact evidence, owner, deadline and category. This conditional shipment cannot execute. |
+| 0:55–1:35 | Cross-meeting match, version conflict and simulated receipt | The operator confirms two excerpts describe one commitment. Version 2 keeps that identity and invalidates the old approval. In this simulation, a second execution request returns the original receipt. |
+| 1:35–2:05 | Separate public execution evidence and architecture | The private sandbox exercise created a real issue with its source excerpt and replayed the receipt after a restart. A later read-only workflow verified the same issue and produced the sanitized artifact. |
+| 2:05–2:35 | Reliability table and attempt counts | On 23 completed synthetic meetings, semantically adjudicated F1 rose from 86.7% to 91.8%. Strict wording gives a wider gap. State the first-pass and eventual coverage, 18 of 34 and 23 of 34. |
+| 2:35–3:00 | Live extraction or fallback, then the submission link | Show the actual provider name in the trace if confirmed. If Gemini times out, show the labelled rule-based fallback. Mention that the pilot materials are ready and cloud database durability is still being evaluated. |
 
-Sign in before opening the private sandbox issue for the recording. Show the synthetic issue and source excerpt while keeping account menus out of frame. [Sandbox issue](https://github.com/shylankamesh/tracehandoff-execution-sandbox/issues/1) · [Verification report](VERIFICATION.md)
-
-## Student team pilot
-
-Ask two student teams to independently label commitments from consented, anonymized meeting notes. Have each team compare its normal handoff with a TraceHandoff review. Record time to handoff, missed commitments and wrong owner or deadline assignments. Collect one point of friction per team and remove the retained test excerpts once the review is complete.
+Record with synthetic notes only. The public evidence link can be opened without access to the private sandbox. Use the private issue only if you want to show it in the recording. Sign out and check the final video, preview, evidence download and source links before submission. [Verification](VERIFICATION.md) · [Pilot protocol](PILOT.md)

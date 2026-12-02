@@ -1,6 +1,6 @@
-# Tracehandoff
+# TraceHandoff — Evidence-Gated AI Execution
 
-Tracehandoff helps teams review what they committed to and how those commitments change. Gemini proposes decisions, actions and questions. A deterministic verifier checks source excerpts and explicit assignment details. Reviewers approve the handoff and can save it alongside earlier meetings.
+**No evidence. No action.** TraceHandoff helps teams review what they committed to and how those commitments change. Gemini proposes decisions, actions and questions. A verifier checks source excerpts and explicit assignment details. Reviewers approve the handoff. TraceGuard authorizes external execution only when the current commitment version and its evidence pass server-side policy.
 
 ## How the agent works
 
@@ -39,7 +39,7 @@ In agent mode meeting notes are sent to the server and to the configured model. 
 
 ## Cost and abuse controls
 
-Each client is limited to `RATE_LIMIT` requests per ten minutes (default 30). The server makes at most `DAILY_MODEL_RUNS` model-backed runs per day (default 400) and then answers with the local classifier. Requests are capped at 12,000 characters, four run at once, and each model call times out after 30 seconds. A failed, malformed or timed-out model response falls back to the local classifier with a notice. Counters are held in memory per server instance.
+Each client is limited to `RATE_LIMIT` requests per ten minutes (default 30). `DAILY_MODEL_RUNS` caps logical model-backed requests per instance per day (default 400). A request can make multiple upstream calls. Notes are capped at 12,000 characters and four requests run concurrently per instance. Gemini uses an 18-second initial timeout and at most one jittered 12-second retry on transient failures. Repair has one 10-second attempt. Unusable extraction falls back to the local classifier with a notice. Numerical rate statuses are logged without model response text.
 
 ## Offline build
 
@@ -65,15 +65,16 @@ flowchart LR
     Rules --> Verify
     Verify --> Review
     Review --> History
-    Review -->|operator approval| TraceGuard
-    TraceGuard --> SQLite[(Version, approval, execution claim)]
-    SQLite --> GitHub[GitHub issue]
+    Review -->|operator approval| Identity[Resolve stable commitment ID]
+    Identity --> TraceGuard
+    TraceGuard --> SQLite[(Evidence fingerprints, versions, approval, execution claim)]
+    SQLite -->|claim one write| GitHub[GitHub issue]
     GitHub --> Receipt
 ```
 
-`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares identical proposals before and after verification across 33 synthetic meetings. The evaluator checks title wording against annotated alternatives and reports precision, recall, F1 and missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals. Alternative model paraphrases may fail the strict wording metric.
+`npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across process replacement. `node evaluation/reliability.mjs` runs 34 synthetic meetings. Add `--live` with Gemini configured. The public live evidence includes strict and semantically adjudicated results, failed requests, and elapsed time. [Verification report](VERIFICATION.md) · [Case data and title-review decisions](evaluation/live-evidence.json)
 
-Select **Run guided demo** to load a reproducible verifier trace using synthetic notes and scripted model proposals. It shows a conditional task rejected, an invented title replaced with evidence, and a question recovered after the proposed decision category was rejected. Review and export work in the same workspace. Regenerate the fixture with `node evaluation/guided-demo.mjs`.
+Select **Run guided demo** to load the scripted extraction. Then open **TraceGuard execution demo** to inspect conditional blocking, cross-meeting identity review, a superseded approval and receipt replay. The execution demo uses captured responses from the real server with a mock GitHub adapter. `node evaluation/judge-execution.mjs` regenerates it. The real historical issue evidence is available separately. [Sanitized execution evidence](public/execution-evidence.json)
 
 The verifier checks exact excerpts, sentence context and explicit owner/deadline patterns. The accepted title uses the source statement. If repeated text occurs in both tentative and confirmed contexts, only a unique compatible occurrence can pass. History lives in the browser and suggests possible matches using words and a small map of equivalent terms. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
 
@@ -85,7 +86,7 @@ The operator reviews an approved action, authenticates, and asks the server to v
 
 TraceGuard returns one decision per policy on approval and execution. An atomic SQLite transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace.
 
-The commitment timeline records approval, execution and operator-confirmed changes to suspended, cancelled, completed or superseded status. A status change requires explicit source wording and the current version. The operator decides which commitment that evidence refers to. Browser meeting history still uses lexical matching and optional human confirmation. SQLite persistence requires a durable disk, and a shared cloud workspace has yet to be provisioned.
+Each commitment receives a stable UUID. The evidence fingerprint still binds the decision to one document hash and exact offsets. Compatible wording across meetings is used to suggest a match. The operator must confirm a candidate or confirm distinct work. A confirmed update increments the server version atomically, so a prior approval cannot claim a write. An existing execution returns its original receipt. Legacy IDs are retained and indexed on startup. Matching is lexical and can miss unfamiliar paraphrases, so the operator still owns the identity decision. SQLite was tested across separate server processes on durable local disk. Cloud Run instance replacement with durable state remains unverified.
 
 Pending approvals expire after 30 minutes. Operators can revoke an approval before execution. Renewing an expired approval issues a new ID. GitHub writes require a uniquely matched source excerpt, even when the review interface can resolve a repeated quote by context.
 

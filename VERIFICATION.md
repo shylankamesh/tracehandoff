@@ -1,5 +1,49 @@
 # TraceHandoff verification
 
+## Final release candidate
+
+### Gemini operations and quality
+
+The final provider run sent 34 synthetic meetings to Gemini 3.8 Flash on 2 December 2026 with concurrency two. Both scored paths used each completed meeting's identical initial model response. First-pass completion was **18/34 (52.9%)**. One bounded retry recovered **5 of 16** retrying meetings, yielding **23/34 (67.6%)** eventual completion. Eleven meetings ended in HTTP 504 on both attempts. The earlier candidate recorded `AbortError` and later completed 32 of 34 with a separate retry batch. These were different trials, so we cannot attribute the change in coverage to the new retry policy. The response logs identify gateway timeouts on this trial without isolating the upstream cause.
+
+| Latency measure | Time |
+| --- | ---: |
+| Median, including failed meetings and retry backoff | 7.782 s |
+| p95, including failed meetings and retry backoff | 24.798 s |
+| Median among completed meetings | 5.002 s |
+| Whole benchmark, concurrency two | 294.692 s |
+
+The elapsed time starts with the first call for each meeting and includes the verification path, any repair and retry waits. It excludes the time before a meeting is scheduled. Provider failures count in the operational table. The quality table covers only the 23 completed pairs.
+
+| Title rubric | Path | Precision | Recall | F1 | Correct / reference | Unsupported or incomplete |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Strict | Raw Gemini | 12.5% | 14.3% | 13.3% | 4/28 | 28 |
+| Strict | TraceHandoff | 84.8% | 100% | 91.8% | 28/28 | 5 |
+| Semantically adjudicated | Raw Gemini | 81.3% | 92.9% | 86.7% | 26/28 | 6 |
+| Semantically adjudicated | TraceHandoff | 84.8% | 100% | 91.8% | 28/28 | 5 |
+
+Strict scoring requires normalized reference-title or excerpt wording alongside exact evidence, category, owner and deadline fields. The semantic rubric also accepts pre-annotated titles and reviewed equivalents. A separate, path-blinded assistant review assessed 19 previously unannotated title mismatches against their evidence. Seventeen were equivalent, one ambiguous, and one omitted the decision. For example, “Meeting location” omitted “on campus,” so it stayed incomplete. Both rubrics still require exact matching on the core fields. There was no independent human rater. Data is synthetic and supports a paired behavior comparison, with no field-accuracy claim. [Raw proposals, timings and adjudication record](evaluation/live-evidence.json)
+
+Reproduce the scoring without calling Gemini:
+
+```sh
+node evaluation/reliability.mjs --from evaluation/live-evidence.json
+```
+
+The scripted 34-meeting regression scored 77.4% to 98.9% F1 under strict wording and 81.7% to 98.9% when annotated paraphrases were accepted. All seven policy-denial fixtures blocked execution.
+
+### Identity, execution and persistence
+
+- A new commitment ID is independent of the evidence fingerprint. A cross-meeting candidate needs operator confirmation. Linking revised evidence increments the server-side version and invalidates earlier pending approvals. Linking an already-executed task reuses its receipt. Matching uses words and a small synonym map, so unfamiliar paraphrases can require explicit operator identification.
+- The original GitHub Actions run created one synthetic issue and passed the same-receipt assertion after an application restart. Its final list check failed before uploading. A second run used read-only direct issue verification with bounded polling and passed, uploading a sanitized artifact. The public JSON states what each run established. [Public execution evidence](public/execution-evidence.json) · [Read-only rerun, private sandbox](https://github.com/shylankamesh/tracehandoff-execution-sandbox/actions/runs/46917341592)
+- The process-replacement test stopped one server process and started another against the same durable local SQLite file. It verified the stable ID and versions, stale approval rejection, existing receipt equality, and persistence and reconciliation of an in-flight claim using a mock adapter. Durable Cloud Run instance replacement remains unverified. The public judge preview keeps external issue writes disabled.
+
+### Release checks
+
+`npm test` passed all 31 tests. Chromium passed the guided demo, policy stages, receipt evidence download and viewport check at 1280 and 390 CSS pixels. The local desktop browser also approved new evidence, reviewed a cross-meeting match and issued one mock request. `npm run build:pages` succeeded and produces the offline viewer. [Judge script](DEMO.md) · [Devpost copy](SUBMISSION.md) · [Student team pilot protocol](PILOT.md)
+
+## Previous candidate
+
 ## TraceGuard candidate
 
 The scripted evaluation covers 34 synthetic meetings. It includes multi-speaker notes and an annotated paraphrase control. F1 was 81.7% before verification and 98.9% after. Unsupported or incomplete outputs moved from 10 to one, and all 45 reference items were recovered after verification. Pre-annotated paraphrases count as valid. Other differently worded titles remain mismatches pending human review and may be valid. Latency fields measure the live model and verification when the runner is invoked with `--live`. Scripted timings represent local computation only.
