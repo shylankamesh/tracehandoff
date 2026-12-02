@@ -1,3 +1,6 @@
+import {readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting} from './history.js';
+import {benchmark} from './benchmark-results.js';
+
 const staticMode = typeof TRACEHANDOFF_STATIC !== 'undefined' && TRACEHANDOFF_STATIC;
 const get = (id) => document.getElementById(id);
 const notes = get('notes'), results = get('results'), extract = get('extract');
@@ -22,6 +25,8 @@ const proseSample = [
   'We need to print the posters before the open day.'
 ].join('\n');
 let proposals = [], rejected = [], trace = [], source = '', busy = false;
+let issueRepository = null, issueSession = null;
+let history = readHistory({getItem:(key) => localStorage.getItem(key)});
 const current = () => source === notes.value;
 const approved = () => current() ? proposals.filter((item) => item.state === 'accepted') : [];
 function visible() {
@@ -43,6 +48,7 @@ function sync() {
   get('review-tools').hidden = !proposals.length;
   get('accept-visible').disabled = !visible().some((item) => item.state === 'pending');
   get('deselect').disabled = !approved().length;
+  get('save-meeting').disabled = busy || !accepted;
   if (proposals.length) {
     const rejected = proposals.filter((item) => item.state === 'rejected').length;
     get('summary').textContent = approved().length + ' accepted · ' + rejected + ' rejected · ' +
@@ -55,6 +61,26 @@ function element(tag, value, className) {
   if (value) node.textContent = value;
   if (className) node.className = className;
   return node;
+}
+
+function renderBenchmark() {
+  const percent = (value) => Math.round(value * 100) + '%';
+  get('benchmark-summary').textContent = benchmark.meetings + ' synthetic meetings · ' + benchmark.mode +
+    ' · Both paths start with the same proposals.';
+  for (const [label,key] of [['Before verification','baseline'],['After verification','verified']]) {
+    const result = benchmark[key];
+    const card = element('article');
+    card.append(element('h3',label),element('p','Precision ' + percent(result.precision) + ' · Recall ' + percent(result.recall)),
+      element('p',result.correct + ' correct · ' + result.unsupported + ' unsupported · ' + result.missed + ' missed','meta'));
+    get('benchmark-metrics').append(card);
+  }
+  for (const entry of benchmark.cases) {
+    const card = element('article');
+    card.append(element('h3',entry.name),
+      element('p','Unsupported proposals ' + entry.baseline.unsupported + ' before, ' + entry.verified.unsupported + ' after. ' +
+        entry.verified.missed + ' expected items missed after verification.'));
+    get('benchmark-cases').append(card);
+  }
 }
 
 function render(focus) {
@@ -84,6 +110,11 @@ function render(focus) {
     }
     const quote = element('blockquote',item.quote);
     card.append(quote);
+    for (const [field, evidence] of Object.entries(item.verification?.fields || {})) {
+      if (evidence.status === 'supported') continue;
+      const detail = evidence.quote ? ' · Source identifies ' + evidence.quote : '';
+      card.append(element('p',field + ' ' + evidence.status + detail,'meta'));
+    }
     const possibleConflict = proposals.filter((other) => other !== item && item.kind === 'action' &&
       other.kind === 'action' && other.originalTitle.toLowerCase() === item.originalTitle.toLowerCase() &&
       ((item.due && other.due && item.due.toLowerCase() !== other.due.toLowerCase()) ||
@@ -127,13 +158,184 @@ function render(focus) {
       notes.setSelectionRange(item.start,item.end);
     };
     actions.append(edit,reject,locate);
+    if (issueRepository && item.kind === 'action' && item.state === 'accepted' && item.owner && item.due) {
+      const issue = element('button','Prepare GitHub issue','subtle');
+      issue.onclick = () => openIssue(item);
+      actions.append(issue);
+    }
     card.append(actions);
     results.append(card);
     if (focus?.[0] === item) ({accept:checkbox,edit,reject}[focus[1]]).focus({preventScroll:true});
   }
   renderTrace();
+  renderHistory();
   sync();
 }
+
+function renderHistory() {
+  const list = get('history-list');
+  list.replaceChildren();
+  if (!history.length) list.append(element('p','No saved handoffs yet.','meta'));
+  for (const meeting of history) {
+    const details = element('details');
+    details.append(element('summary',[meeting.title,meeting.date,meeting.items.length + ' saved'].filter(Boolean).join(' · ')));
+    for (const item of meeting.items) {
+      const card = element('article');
+      card.append(element('h3',item.title),element('p',[item.owner,item.due].filter(Boolean).join(' · '),'meta'),
+        element('blockquote',item.quote));
+      for (const change of item.changes || []) {
+        card.append(element('p',change.status + ' · ' + change.meeting,'meta'),element('blockquote',change.quote));
+      }
+      details.append(card);
+    }
+    const remove = element('button','Remove saved handoff','quiet');
+    remove.onclick = () => {
+      try {
+        const remaining = history.filter((entry) => entry.id !== meeting.id);
+        writeHistory(localStorage,remaining);
+        history = remaining;
+        renderHistory();
+        get('history-status').textContent = 'Saved handoff removed.';
+      } catch { get('history-status').textContent = 'Browser storage could not be updated.'; }
+    };
+    details.append(remove);
+    list.append(details);
+  }
+  const matches = get('history-matches');
+  matches.replaceChildren();
+  if (!current()) return;
+  for (const item of proposals.filter(({kind,state}) => kind === 'action' && state !== 'rejected')) {
+    const related = relatedActions(item,history).filter(({past}) =>
+      past.quote !== item.quote && ((past.owner && item.owner && past.owner !== item.owner) ||
+        (past.due && item.due && past.due !== item.due))).slice(0,3);
+    for (const {meeting,past} of related) {
+      const details = element('details');
+      details.append(element('summary','Possible change · ' + item.title),
+        element('p','Earlier · ' + meeting.title + (meeting.date ? ' · ' + meeting.date : ''),'meta'),
+        element('blockquote',past.quote),element('p','Current meeting','meta'),element('blockquote',item.quote));
+      matches.append(details);
+    }
+  }
+  if (!source) return;
+  for (const {meeting,past,quote,status:changeStatus} of statusChanges(source,history)) {
+    if (past.changes?.some((change) => change.quote === quote)) continue;
+    const details = element('details');
+    details.append(element('summary','Possible status change · ' + past.title),element('blockquote',past.quote),
+      element('p',changeStatus,'meta'),element('blockquote',quote));
+    const record = element('button','Record status change','subtle');
+    record.onclick = () => {
+      if (!current()) return;
+      const change = {status:changeStatus,quote,meeting:get('meeting-title').value.trim() || 'Meeting handoff',
+        date:get('meeting-date').value,approvedAt:new Date().toISOString()};
+      const entries = history.map((entry) => entry !== meeting ? entry : {...entry,
+        items:entry.items.map((item) => item !== past ? item : {...item,changes:[...(item.changes || []),change]})});
+      try {
+        writeHistory(localStorage,entries);
+        history = entries;
+        get('history-status').textContent = 'Status change saved with its source excerpt.';
+        renderHistory();
+      } catch { get('history-status').textContent = 'Browser storage could not be updated.'; }
+    };
+    details.append(record);
+    matches.append(details);
+  }
+}
+
+get('save-meeting').onclick = async () => {
+  const items = approved();
+  if (!items.length) return;
+  const title = get('meeting-title').value.trim() || 'Meeting handoff';
+  const date = get('meeting-date').value;
+  const message = get('history-status');
+  get('save-meeting').disabled = true;
+  try {
+    const notesSnapshot = notes.value;
+    const snapshot = await snapshotMeeting(notesSnapshot,items,title,date);
+    const same = history.some((entry) => entry.sourceHash === snapshot.sourceHash &&
+      entry.title === title && entry.date === date && JSON.stringify(entry.items) === JSON.stringify(snapshot.items));
+    if (same) { message.textContent = 'This handoff is already saved.'; return; }
+    const entries = [snapshot,...history];
+    writeHistory(localStorage,entries);
+    history = entries;
+    message.textContent = 'Approved handoff saved on this browser.';
+    renderHistory();
+  } catch { message.textContent = 'Could not save the handoff in this browser.'; }
+  finally { sync(); }
+};
+
+function openIssue(item) {
+  issueSession = {item,notes:notes.value,id:null};
+  get('issue-target').textContent = 'Repository · ' + issueRepository;
+  get('issue-evidence').textContent = item.quote;
+  get('issue-status').textContent = '';
+  get('issue-result').replaceChildren();
+  get('issue-key').value = '';
+  get('issue-approve').disabled = false;
+  get('issue-create').disabled = true;
+  get('issue-dialog').showModal();
+}
+
+async function issueRequest(path, body) {
+  const response = await fetch('/api/execution/' + path,{
+    method:'POST',headers:{'Content-Type':'application/json','X-Workspace-Key':get('issue-key').value},
+    body:JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Issue request failed.');
+  return data;
+}
+
+get('issue-approve').onclick = async () => {
+  const session = issueSession;
+  if (notes.value !== session.notes || !approved().includes(session.item)) return;
+  const button = get('issue-approve');
+  button.disabled = true;
+  try {
+    const {id,action} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote});
+    if (session !== issueSession) return;
+    session.id = id;
+    get('issue-evidence').textContent = action.quote;
+    get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
+    get('issue-create').disabled = false;
+  } catch (error) {
+    if (session !== issueSession) return;
+    get('issue-status').textContent = error.message;
+    button.disabled = false;
+  }
+};
+
+get('issue-create').onclick = async () => {
+  const session = issueSession;
+  if (!session?.id || notes.value !== session.notes || !approved().includes(session.item)) return;
+  const button = get('issue-create');
+  button.disabled = true;
+  try {
+    const receipt = await issueRequest(session.id,{});
+    if (session !== issueSession) return;
+    const issue = element('a','Open GitHub issue');
+    issue.href = receipt.issueUrl;
+    const save = element('button','Download audit receipt','subtle');
+    save.onclick = () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));
+      const link = element('a');
+      link.href = url;
+      link.download = 'tracehandoff-' + receipt.id + '.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url),1000);
+    };
+    get('issue-result').replaceChildren(issue,save);
+    get('issue-status').textContent = 'Issue created. Audit receipt available.';
+  } catch (error) {
+    if (session !== issueSession) return;
+    get('issue-status').textContent = error.message;
+    button.disabled = false;
+  }
+};
+
+get('issue-dialog').addEventListener('close',() => {
+  issueSession = null;
+  get('issue-key').value = '';
+});
 
 function renderTrace() {
   const box = get('trace');
@@ -364,4 +566,9 @@ if (!staticMode) fetch('/api/status').then((response) => response.json()).then((
   get('mode').textContent = provider && provider !== 'Ollama' ? provider + ' agent (' + name + ') · Notes are sent to the model' : available ? 'Ollama available · Notes sent to configured service' :
     model ? 'Ollama configured · Availability unverified or unavailable' : 'Server classifier';
 }).catch(() => { get('mode').textContent = 'Service status unavailable'; });
+if (!staticMode) fetch('/api/execution/status').then((response) => response.json()).then(({repository}) => {
+  if (repository) { issueRepository = repository; if (proposals.length) render(); }
+}).catch(() => {});
+renderHistory();
+renderBenchmark();
 sync();

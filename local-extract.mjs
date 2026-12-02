@@ -1,7 +1,7 @@
 import {classifyLine} from './classifier.mjs';
 
 export const labelled = /^(?:[-*]\s*)?(?:(?:final|confirmed)\s+)?(Action(?: item)?|Decision|(?:Open\s+)?Question):\s*(.+)$/i;
-export const uncertain = /\b(?:maybe|perhaps|might|should probably|could consider|will consider|no decision|did not (?:agree|decide)|(?:has|have) not been decided|not yet|will not|won['’]t|was not approved|never agreed|rejected|cancelled|canceled|proposed|suggested|tentative|pending approval)\b|^let['’]s\b/i;
+export const uncertain = /\b(?:maybe|perhaps|might|should probably|could consider|will consider|no decision|did not (?:agree|decide)|(?:has|have) not been decided|not yet|will not|won['’]t|was not approved|never agreed|rejected|cancelled|canceled|proposed|suggested|tentative|pending approval|waiting for approval|awaiting approval)\b|^let['’]s\b/i;
 export const conditional = /\b(?:if|unless|provided that|subject to|depending on)\b/i;
 const names = /^([A-Z][a-z]+(?:[-'’][A-Z]?[a-z]+)?(?: [A-Z][a-z]+){0,2}) (?:will|agreed to|volunteered to|is responsible for|owns)\b/;
 const month = '(?:January|February|March|April|May|June|July|August|September|October|November|December)';

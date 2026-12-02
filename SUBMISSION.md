@@ -4,6 +4,8 @@ The Gemini deployment is live and was tested on 2 December 2026. Run the demo on
 
 ## Ready-to-paste project copy
 
+**Workspace update.** Tracehandoff checks explicit owner and deadline evidence, compares approved commitments across saved meetings, and shows the source excerpts behind changes. The Reliability lab compares identical scripted proposals across six synthetic meetings and reports unsupported results and misses. A configured GitHub workspace can turn an explicitly verified commitment into an issue after operator approval and store a downloadable receipt. Say whether issue creation is enabled on the instance shown in your demo.
+
 **Project name:** Tracehandoff
 
 **Tagline:** The meeting agent that has to prove every claim from your exact words.

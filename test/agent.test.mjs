@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
+import {build} from 'esbuild';
 import {runAgent, proposalSchema, repairSchema} from '../agent.mjs';
 import {verify} from '../verify.mjs';
 import {draftFollowups} from '../followup-agent.mjs';
@@ -180,7 +181,8 @@ test('frontend shows the agent trace, restores a tentative rejection and opens f
     return Response.json(report);
   };
   window.HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
-  window.eval(await load('app.js'));
+  const {outputFiles} = await build({entryPoints:['public/app.js'],bundle:true,write:false,format:'iife'});
+  window.eval(outputFiles[0].text);
   await new Promise((resolve) => setTimeout(resolve,20));
   assert.match(get('mode').textContent,/Gemini agent \(gemini-test\)/);
   assert.ok(get('trace').hidden);

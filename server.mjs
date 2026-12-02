@@ -6,11 +6,12 @@ import {runAgent} from './agent.mjs';
 import {draftFollowups} from './followup-agent.mjs';
 import {templateFollowups} from './followups.mjs';
 import {geminiModel, ollamaModel, geminiConfigured} from './providers.mjs';
+import {configureExecution} from './execution.mjs';
 
 // Provider order: an injected model (tests), Gemini when Google credentials are
 // configured, Ollama when a model name is given, otherwise the local classifier.
 export function createServer({model = process.env.OLLAMA_MODEL, host = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
-  request, agentModel, env = process.env, perClient = Number(env.RATE_LIMIT || 30), dailyModelRuns = Number(env.DAILY_MODEL_RUNS || 400)} = {}) {
+  request, agentModel, issueRequest, env = process.env, perClient = Number(env.RATE_LIMIT || 30), dailyModelRuns = Number(env.DAILY_MODEL_RUNS || 400)} = {}) {
   const app = express();
   if (env.K_SERVICE) app.set('trust proxy',1);
   const gemini = !agentModel && geminiConfigured(env);
@@ -55,6 +56,18 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
     if (running >= 4) return res.status(429).json({error:'Extraction is busy. Try again shortly.'});
     return next();
   };
+  const execution = configureExecution(env,issueRequest).catch(() => {
+    console.error('Issue execution storage could not be opened.');
+    return null;
+  });
+  app.get('/api/execution/status', async (_req,res) => res.json({repository:(await execution)?.repository || null}));
+  const executionRoute = (handler) => async (req,res,next) => {
+    const integration = await execution;
+    if (!integration) return res.status(503).json({error:'GitHub execution is unavailable in this workspace.'});
+    return integration.authorize(req,res,() => Promise.resolve(integration[handler](req,res)).catch(next));
+  };
+  app.post('/api/execution/approve', express.json({limit:'80kb'}), guard, executionRoute('approve'));
+  app.post('/api/execution/:id', guard, executionRoute('execute'));
   app.post('/api/extract', express.json({limit:'80kb'}), guard, async (req,res) => {
     const notes = req.body?.notes;
     if (typeof notes !== 'string' || !notes.trim() || notes.length > 12000) {

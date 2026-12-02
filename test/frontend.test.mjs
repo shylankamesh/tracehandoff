@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {build} from 'esbuild';
 import {JSDOM} from 'jsdom';
 import {extract} from '../extract.mjs';
 
@@ -19,7 +20,8 @@ test('frontend loads notes, reviews proposals, exports only selected items and i
   window.URL.createObjectURL = (value) => { blob = value; return 'blob:test'; };
   window.URL.revokeObjectURL = () => {};
   window.HTMLAnchorElement.prototype.click = () => {};
-  window.eval(await load('app.js'));
+  const {outputFiles} = await build({entryPoints:['public/app.js'],bundle:true,write:false,format:'iife'});
+  window.eval(outputFiles[0].text);
   assert.ok(get('extract').disabled);
   get('sample').click();
   await get('extract').onclick();

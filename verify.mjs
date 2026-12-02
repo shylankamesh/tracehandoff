@@ -5,6 +5,7 @@ import {labelled, uncertain, conditional, labelKind, metadata} from './local-ext
 export const reasons = {
   invalid: 'The proposal was malformed.',
   'quote-not-found': 'The quoted evidence does not appear in the notes.',
+  'ambiguous-quote': 'The excerpt occurs more than once. Include a longer, unique excerpt.',
   withdrawn: 'The model withdrew this proposal when asked for exact evidence.',
   duplicate: 'Another proposal already uses this evidence.',
   'label-conflict': 'The notes label this line as a different type.',
@@ -12,8 +13,6 @@ export const reasons = {
 };
 const kinds = ['decision','action','question'];
 const sentenceSegmenter = new Intl.Segmenter('en', {granularity:'sentence'});
-const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const wholeWord = (needle, text) => new RegExp('(?<![\\w])' + escape(needle) + '(?![\\w])').test(text);
 
 function locate(notes, quote) {
   let start = notes.indexOf(quote);
@@ -40,6 +39,7 @@ export function verify(notes, proposals, taken = new Set()) {
     const found = locate(notes,item.quote);
     if (!found) { reject(item,'quote-not-found'); continue; }
     const {start,quote} = found, end = start + quote.length;
+    if (notes.indexOf(quote,start + 1) >= 0) { reject(item,'ambiguous-quote'); continue; }
     if (taken.has(quote)) { reject(item,'duplicate'); continue; }
     const first = sentences.containing(start + quote.length - quote.trimStart().length);
     const last = sentences.containing(start + quote.trimEnd().length - 1);
@@ -57,16 +57,28 @@ export function verify(notes, proposals, taken = new Set()) {
       continue;
     }
     const rule = item.kind === 'action' ? metadata(quote) : {owner:'',due:''};
-    const keep = (value, ruleValue) => {
-      if (item.kind !== 'action' || typeof value !== 'string' || !value.trim()) return '';
+    const fields = {};
+    const keep = (field, value, ruleValue) => {
+      if (item.kind !== 'action') return '';
+      if (typeof value !== 'string' || !value.trim()) {
+        fields[field] = {status:'uncertain',reason:'No value proposed.'};
+        return '';
+      }
       const clean = value.trim().slice(0,80);
-      if (clean === ruleValue || wholeWord(clean,quote)) return clean;
+      if (ruleValue && clean.toLowerCase() === ruleValue.toLowerCase()) {
+        const index = quote.indexOf(ruleValue);
+        fields[field] = {status:'supported',quote:ruleValue,start:start + index,end:start + index + ruleValue.length};
+        return ruleValue;
+      }
+      fields[field] = ruleValue ? {status:'contradicted',quote:ruleValue} :
+        {status:'uncertain',reason:'The excerpt does not explicitly establish this field.'};
       cleared++;
       return '';
     };
     taken.add(quote);
     accepted.push({kind:item.kind,title:item.title.trim().slice(0,180),quote,start,end,
-      owner:keep(item.owner,rule.owner),due:keep(item.due,rule.due),origin:item.origin || 'Model proposal'});
+      owner:keep('owner',item.owner,rule.owner),due:keep('deadline',item.due,rule.due),
+      verification:{source:'exact',interpretation:'requires review',fields},origin:item.origin || 'Model proposal'});
   }
   return {accepted,rejected,cleared};
 }

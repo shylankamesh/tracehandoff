@@ -56,7 +56,7 @@ export async function runAgent(notes, model, {maxRepairs = 8} = {}) {
   trace.push({step:'Verify',detail:'Checked ' + plural(proposed.items.length,'quote') + ' for exact wording and surrounding context. ' +
     accepted.length + ' passed, ' + rejected.length + ' rejected' + (cleared ? ', ' + plural(cleared,'unsupported owner or deadline value') + ' cleared' : '') + '.'});
 
-  const missing = rejected.filter((entry) => entry.reason === 'quote-not-found').slice(0,maxRepairs);
+  const missing = rejected.filter((entry) => ['quote-not-found','ambiguous-quote'].includes(entry.reason)).slice(0,maxRepairs);
   let repaired = 0;
   if (missing.length) {
     try {
@@ -87,9 +87,9 @@ export async function runAgent(notes, model, {maxRepairs = 8} = {}) {
   for (const entry of rejected) delete entry.done;
 
   const tentative = rejected.filter((entry) => entry.reason === 'tentative');
-  const added = extractLocally(notes).items.filter((rule) =>
-    !accepted.some((kept) => overlaps(kept,rule)) && !tentative.some((entry) => overlaps(entry,rule)))
-    .map((rule) => ({...rule,origin:'Rule cross-check'}));
+  const rules = extractLocally(notes).items.filter((rule) =>
+    !accepted.some((kept) => overlaps(kept,rule)) && !tentative.some((entry) => overlaps(entry,rule)));
+  const added = verify(notes,rules.map((rule) => ({...rule,origin:'Rule cross-check'})),taken).accepted;
   accepted.push(...added);
   trace.push({step:'Cross-check',detail:added.length ?
     'Rule engine found ' + plural(added.length,'explicit item') + ' the model missed.' :

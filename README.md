@@ -1,6 +1,6 @@
 # Tracehandoff
 
-Tracehandoff is an extraction agent that cannot put words in your team's mouth. A language model reads meeting notes and proposes decisions, actions and open questions. A deterministic verifier rejects every proposal it cannot find in the exact wording of the notes, the model gets one bounded chance to repair its evidence, and a person approves what is shared.
+Tracehandoff helps teams review what they committed to and how those commitments change. Gemini proposes decisions, actions and questions. A deterministic verifier checks source excerpts and explicit assignment details. Reviewers approve the handoff and can save it alongside earlier meetings.
 
 ## How the agent works
 
@@ -57,7 +57,27 @@ Each client is limited to `RATE_LIMIT` requests per ten minutes (default 30). Th
 
 ## Verification and limits
 
-`npm test` runs 19 tests. They cover the verifier, the repair loop, draft checks, the Gemini adapter's request shape, server limits and fallback, and the interface in jsdom. Model behaviour in these tests comes from test doubles. See [VERIFICATION.md](VERIFICATION.md) for the classifier evaluation and for what has not been tested, including results from a live model.
+```mermaid
+flowchart LR
+    Notes --> Propose --> Verify
+    Verify -->|missing or ambiguous quote| Repair
+    Repair --> Verify
+    Rules --> Verify
+    Verify --> Review
+    Review --> History
+    Review -->|operator approval| SQLite[(Approval and receipt)]
+    SQLite --> GitHub[GitHub issue]
+```
+
+`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares the same scripted proposals before and after verification across six synthetic meetings. The Reliability lab shows both precision and recall, including missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals.
+
+The verifier checks exact excerpts, sentence context and supported owner/deadline patterns. Reviewers still assess whether a title accurately describes the evidence. History lives in the browser and suggests possible matches by wording. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
+
+## Optional GitHub execution
+
+Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to an Issues-write credential for that repository, `WORKSPACE_KEY` to a random operator key of at least 24 characters, and `EXECUTION_DB` to a SQLite file on a durable writable disk. Use one deployment with one shared database. Keep both secrets in the server environment.
+
+The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.
 
 ## Upstream components
 

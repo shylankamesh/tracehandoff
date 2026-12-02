@@ -11,6 +11,15 @@ h1 { font-size:clamp(2.55rem,5.7vw,5.7rem); letter-spacing:-.075em; line-height:
 h1 em { color:var(--lime); font-style:normal } .intro p { color:#e0e9e2; max-width:48ch; font-size:1.025rem } .cta { display:inline-block; margin-top:22px; text-decoration:none }
 .hero-example { padding:20px; border:1px solid #71897d; background:#ffffff0d; border-radius:18px; overflow-wrap:anywhere } .hero-example h2 { margin:10px 0 0 } .hero-example blockquote { color:#f1f6f2; border-color:#a9d582 } .hero-example .example-label { margin-top:8px; font-size:.86rem }
 .workspace { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:20px; align-items:start; scroll-margin-top:18px }
+.history { margin-top:20px; scroll-margin-top:18px }
+.history-body { padding:16px 18px; display:grid; gap:12px }
+.history-body details { border-top:1px solid var(--line); padding:12px 0 }
+.history-body summary { cursor:pointer; font-weight:650 }
+.history-body article { padding:12px; background:#f6f8f4; border-radius:8px; margin:8px 0; overflow-wrap:anywhere }
+.history-body blockquote { margin:8px 0 }
+#issue-dialog > * { margin-bottom:12px }
+.benchmark-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:10px }
+.benchmark-metrics article { margin:0 }
 .panel { background:white; border:1px solid var(--line); border-radius:20px; min-width:0; box-shadow:0 7px 28px #253b2810 }
 .panel-head,.panel-foot,.review-tools { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:16px 18px }
 .panel-head,.review-tools { border-bottom:1px solid var(--line) } .panel-foot { border-top:1px solid var(--line) }

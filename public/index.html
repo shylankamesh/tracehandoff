@@ -4,12 +4,12 @@
 <title>Tracehandoff | Meeting review</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
 <body>
 <a class="skip-link" href="#workspace">Skip to workspace</a>
-<header><a class="brand" href="#"><span class="mark" aria-hidden="true">◫</span> Tracehandoff</a>
-<nav aria-label="Main"><a href="#workspace">Workspace</a><a href="#how">How it works</a><a href="#privacy">Privacy</a></nav></header>
+<header id="top"><a class="brand" href="#top"><span class="mark" aria-hidden="true">◫</span> Tracehandoff</a>
+<nav aria-label="Main"><a href="#workspace">Workspace</a><a href="#history">Commitment history</a><a href="#reliability">Reliability lab</a></nav></header>
 <main>
 <section class="intro">
-<div><h1>Turn meeting notes<br> into a <em>clear handoff.</em></h1>
-<p>An AI agent reads your meeting notes and proposes decisions, actions and open questions. A verifier rejects anything it cannot find in your exact words, and your team approves what gets shared.</p>
+<div><h1>Turn meeting notes<br> into <em>verified commitments.</em></h1>
+<p>Review the evidence behind each commitment, compare changes across meetings, and approve what goes into the handoff.</p>
 <a class="primary cta" href="#workspace">Open workspace</a></div>
 <div class="hero-example"><span class="kind" data-kind="action">Action item</span><h2>Book the electronics lab</h2>
 <p class="meta">Mina · Friday</p><blockquote>“Action: Book the electronics lab | Owner: Mina | Due: Friday”</blockquote>
@@ -32,13 +32,27 @@
 <div class="controls"><button id="followups" class="subtle" disabled>Draft follow-ups</button><button id="preview" class="subtle" disabled>Preview</button><button id="download" class="primary" disabled>Download</button></div></div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 </section></div>
+<section class="panel history" id="history" aria-labelledby="history-title">
+<div class="panel-head"><div><h2 id="history-title">Commitment history</h2><p>Save approved items and their excerpts on this browser.</p></div>
+<div class="controls"><button id="save-meeting" class="subtle" disabled>Save approved handoff</button></div></div>
+<div class="history-body"><p id="history-status" role="status"></p><div id="history-matches"></div><div id="history-list"></div></div>
+</section>
+<section class="panel history" id="reliability" aria-labelledby="reliability-title">
+<div class="panel-head"><div><h2 id="reliability-title">Reliability lab</h2><p id="benchmark-summary"></p></div></div>
+<div class="history-body"><div id="benchmark-metrics" class="benchmark-metrics"></div><details><summary>See results by meeting</summary><div id="benchmark-cases"></div></details></div>
+</section>
 <section class="explain" id="how"><h2>How it works</h2><div class="steps">
 <div><h3>Propose</h3><p>The agent reads your notes and proposes decisions, actions and questions, each with a quote copied from your notes.</p></div>
 <div><h3>Verify</h3><p>A rule-based verifier checks every quote against the notes. Ungrounded or tentative proposals are rejected, and the agent gets one chance to repair its evidence.</p></div>
 <div><h3>Review</h3><p>Check the exact excerpts, revise proposal wording, and accept or reject each item.</p></div>
 <div><h3>Share</h3><p>Export approved items, or let the agent draft a follow-up for each owner. Drafts that invent a date or a name are replaced. Nothing is sent for you.</p></div></div></section>
-<section class="explain privacy" id="privacy"><h2>Privacy and processing</h2><p id="privacy-text">In agent mode your notes are sent to this app's server and on to the configured language model for extraction. They are held in memory for the request and are not stored. The offline build uses sentence rules and Wink Naive Bayes in your browser and sends nothing. No account is needed in either mode.</p></section>
+<section class="explain privacy" id="privacy"><h2>Privacy and processing</h2><p id="privacy-text">Agent mode sends notes to the configured model for extraction. Saving a handoff stores its approved items and excerpts in this browser. A configured GitHub workspace can store approved evidence on the server and publish it to its designated repository after operator approval. The offline build runs extraction in this browser.</p></section>
 </main><footer><span>Tracehandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/Derin-Godson/tracehandoff">Source code and credits</a></footer>
 <dialog id="followup-dialog" aria-labelledby="followup-title"><form method="dialog"><h2 id="followup-title">Follow-up drafts</h2><button class="subtle">Close</button></form><p id="followup-note" class="meta"></p><div id="followup-list"></div></dialog>
 <dialog id="export-dialog" aria-labelledby="preview-title"><form method="dialog"><h2 id="preview-title">Export preview</h2><button class="subtle">Close</button></form><pre id="export-text"></pre></dialog>
+<dialog id="issue-dialog" aria-labelledby="issue-title"><form method="dialog"><h2 id="issue-title">Create a GitHub issue</h2><button class="subtle">Close</button></form>
+<p id="issue-target" class="meta"></p><blockquote id="issue-evidence"></blockquote>
+<label>Workspace operator key <input id="issue-key" type="password" autocomplete="off"></label>
+<p id="issue-status" role="status"></p><div id="issue-result" class="controls"></div>
+<div class="controls"><button id="issue-approve" class="subtle">Approve evidence</button><button id="issue-create" class="primary" disabled>Create issue</button></div></dialog>
 </body></html>
