@@ -16,7 +16,7 @@ Gemini proposes meeting actions, decisions and open questions. TraceHandoff chec
 The Node.js service on Google Cloud Run validates Gemini's structured output, allows one repair, and falls back to local rules when the model cannot finish. Server-side policy and a SQLite transaction gate GitHub creation. SQLite records approvals, execution claims and receipts. A separate public simulation lets judges inspect each decision without credentials.
 
 **What we verified**  
-The sandbox created one real issue with the source evidence. An application restart preserved the receipt, and a later read-only workflow verified the existing issue. In a 34-meeting Gemini trial, 18 meetings completed on the first pass and 23 completed after bounded retries. On those 23 paired results, semantically adjudicated F1 went from 86.7% to 91.8%. The strict title rubric gave 13.3% to 91.8%. The case data, timing and omitted requests are public.
+The sandbox created one real issue with the source evidence. An application restart preserved the receipt, and a later read-only workflow verified the existing issue. In the earlier Flash trial, 23 of 34 requests completed after retry. On those 23 paired results, AI-assisted semantic scoring put F1 at 86.7% before the verifier and 91.8% after. In the new Flash-Lite trial, the preview model completed all 34 synthetic meetings on the first attempt and achieved 91.8% verified strict-title F1. Case data and failures are public.
 
 **What’s next**  
 Run the consent-first student team pilot, assess real-meeting accuracy, and verify durable storage across cloud instance replacement.
@@ -29,8 +29,8 @@ AI coding assistants assisted with design, implementation and testing. Source an
 
 ## Submission readiness
 
-- [Public release candidate source and credits](https://github.com/shylankamesh/tracehandoff/tree/traceguard-final)
-- [Final candidate preview](https://traceguard-final---tracehandoff-6qnzh7osla-el.a.run.app/)
+- [Public release candidate source and credits](https://github.com/shylankamesh/tracehandoff/tree/traceguard-release)
+- [Release preview](https://traceguard-release---tracehandoff-6qnzh7osla-el.a.run.app/)
 - [Public execution evidence](public/execution-evidence.json)
 - [Verification report and limits](VERIFICATION.md)
 - [Three-minute script](DEMO.md)

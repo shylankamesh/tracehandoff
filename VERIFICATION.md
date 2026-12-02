@@ -1,5 +1,24 @@
 # TraceHandoff verification
 
+## Release operational comparison
+
+Four profiles processed the same six synthetic meetings on 2 December 2026. Four meetings had failed in the earlier Flash trial and two served as controls. Profiles ran one after another, so upstream conditions could vary between profiles. Timings cover the local HTTP extraction through the final response and include retry waits and fallback where applicable. With six samples, the p95 is the slowest observed request.
+
+| Profile | Concurrency | Deadlines | First-pass model | Retry recovery | Eventual model | Model failures | Fallback | App completion | Median / p95 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Gemini 3.8 Flash | 1 | 18 s + 12 s | 2/6 | 1 | 3/6 | 3 | 3 | 6/6 | 18.27 / 24.54 s |
+| Gemini 3.8 Flash | 2 | 18 s + 12 s | 2/6 | 1 | 3/6 | 3 | 3 | 6/6 | 19.30 / 26.68 s |
+| Gemini 3.8 Flash | 2 | 30 s + 18 s | 1/6 | 1 | 2/6 | 4 | 4 | 6/6 | 41.15 / 43.49 s |
+| Gemini 3.5 Flash-Lite | 2 | 18 s + 12 s | 6/6 | 0 | 6/6 | 0 | 0 | 6/6 | 1.16 / 1.18 s |
+
+There were 23 HTTP 504 attempts across the Flash profiles, including both the initial and retry attempts. Flash showed the same completion count at concurrency one and two. Longer deadlines did not improve completion and substantially increased tail latency in this sample. The observations rule out concurrency above one as a requirement for these failures. The upstream cause is still unknown. App completion here means the extraction endpoint returned a usable, source-aligned result. It includes model and fallback responses, and supports no field-accuracy or production uptime claim. [Case-level operations evidence](evaluation/operations-evidence.json) · [Google model lifecycle](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions)
+
+Fallback and local-only extraction are explicitly labelled in the UI. Neither extraction mode authorizes execution. The authenticated execution route independently verifies the source, commitment version, approval state, destination and claim. A fallback regression test forces an HTTP 504, checks the response label, and confirms the conditional source is still blocked before the issue adapter is called.
+
+### Preview model selection
+
+A separate full-suite Flash-Lite trial completed **34/34 first-pass** model requests at concurrency two. It needed zero retries, and had zero model failures. Measured provider and verification latency was **1.054 s median** and **1.360 s p95**. After verification, all 45 reference commitments were recovered and eight outputs remained unsupported or incomplete under strict scoring. Verified precision was 84.9%, recall 100% and F1 91.8%. The Flash-Lite report includes strict and pre-annotated-alias scoring. It did not receive a new AI-assisted title adjudication, so those results cannot be compared directly with the earlier Flash adjudicated scores. Flash-Lite is selected for the separate public release preview. [Full Flash-Lite data](evaluation/flash-lite-evidence.json)
+
 ## Final release candidate
 
 ### Gemini operations and quality

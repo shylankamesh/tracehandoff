@@ -538,6 +538,7 @@ function renderTrace() {
 
 function invalidate() {
   get('demo-guide').hidden = true;
+  get('report-source').hidden = true;
   proposals = [];
   rejected = [];
   trace = [];
@@ -597,6 +598,11 @@ function showReport(snapshot, report) {
   render();
   if (!proposals.length) get('summary').textContent = 'No proposals found.';
   status.textContent = report.status;
+  const origin = get('report-source');
+  origin.dataset.mode = report.mode || 'local';
+  origin.textContent = {fallback:'Local fallback · review required',agent:'Model assisted · review required',
+    scripted:'Scripted example'}[report.mode] || 'Local rules · review required';
+  origin.hidden = false;
 }
 
 get('guided-demo').onclick = () => {
@@ -605,7 +611,7 @@ get('guided-demo').onclick = () => {
   get('meeting-title').value = 'Guided demo meeting';
   get('meeting-date').value = '';
   invalidate();
-  showReport(guidedDemo.notes,guidedDemo.report);
+  showReport(guidedDemo.notes,{...guidedDemo.report,mode:'scripted'});
   get('demo-guide').hidden = false;
   get('trace').open = true;
   get('workspace').focus();
@@ -646,6 +652,7 @@ judgeReset.onclick = () => {
 extract.onclick = async () => {
   if (busy || extract.disabled) return;
   get('demo-guide').hidden = true;
+  get('report-source').hidden = true;
   const snapshot = notes.value;
   busy = notes.disabled = get('sample').disabled = get('sample-prose').disabled = get('clear').disabled = true;
   proposals = [];
@@ -783,8 +790,8 @@ download.onclick = () => {
 };
 
 if (!staticMode) fetch('/api/status').then((response) => response.json()).then(({model,available,provider,name}) => {
-  get('mode').textContent = provider && provider !== 'Ollama' ? provider + ' agent (' + name + ') · Notes are sent to the model' : available ? 'Ollama available · Notes sent to configured service' :
-    model ? 'Ollama configured · Availability unverified or unavailable' : 'Server classifier';
+  get('mode').textContent = available ? (provider || 'Ollama') + (name ? ' agent (' + name + ')' : '') + ' · Notes are sent to the model' :
+    model ? (provider || 'Ollama') + ' configured · Local rules are available' : 'Server classifier';
 }).catch(() => { get('mode').textContent = 'Service status unavailable'; });
 if (!staticMode) fetch('/api/execution/status').then((response) => response.json()).then(({repository}) => {
   if (repository) { issueRepository = repository; if (proposals.length) render(); }

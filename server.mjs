@@ -19,6 +19,11 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
   const ready = gemini ? geminiModel({model:env.GEMINI_MODEL || undefined}).then((value) => { llm = value; })
     .catch((error) => console.error('Model setup failed:',error?.name || 'Error')) : Promise.resolve();
   const label = () => llm?.label || (gemini ? 'Gemini' : 'Model');
+  const local = (notes, reason, explanation = '') => {
+    const report = extractLocally(notes);
+    return {...report,mode:reason ? 'fallback' : 'local',...(reason ? {fallbackReason:reason} : {}),
+      status:explanation + report.status};
+  };
   let running = 0, day = '', used = 0;
   const hits = new Map();
   const limited = (ip) => {
@@ -84,16 +89,14 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
     running++;
     try {
       await ready;
-      if (!llm) return res.json(extractLocally(notes));
+      if (!llm) return res.json(gemini ? local(notes,'model-unavailable','Gemini could not start. ') : local(notes));
       if (!budget()) {
-        const fallback = extractLocally(notes);
-        return res.json({...fallback,status:'The shared demo reached its daily model limit. ' + fallback.status});
+        return res.json(local(notes,'model-budget','The shared demo reached its daily model limit. '));
       }
       return res.json(await runAgent(notes,llm));
     } catch (error) {
       console.error('Model run failed:',error?.name || 'Error',typeof error?.status === 'number' ? error.status : '');
-      const fallback = extractLocally(notes);
-      return res.json({...fallback,status:label() + ' did not return usable output. ' + fallback.status});
+      return res.json(local(notes,'model-failed',label() + ' did not return usable output. '));
     }
     finally { running--; }
   });

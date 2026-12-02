@@ -34,3 +34,5 @@ Reference commitments are Leo/Friday, Nadia/Wednesday and Arjun/Tuesday. The con
 | | | | | | | | | | |
 
 Compute paired time saved as usual-method seconds minus TraceHandoff seconds. Report median paired time saved, the raw counts from both methods, number of teams and cutoffs. Summarize themes from consented responses. Small samples and different meeting excerpts limit inference. The capture sheet is blank until real sessions take place.
+
+Run the two cases once as a facilitator before inviting a team. Record the method actually used, including whether TraceHandoff showed model-assisted or local fallback results. Keep fallback participants in the paired analysis and summarize the fallback count separately. A session which ends before the handoff is saved stays incomplete.

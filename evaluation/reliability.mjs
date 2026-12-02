@@ -7,7 +7,7 @@ import {traceGuard,sourceHash} from '../traceguard.mjs';
 const option = (name) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
 const from = option('--from');
 const live = process.argv.includes('--live') && !from;
-const provider = live ? await geminiModel({}) : null;
+const provider = live ? await geminiModel({model:process.env.GEMINI_MODEL}) : null;
 const original = from ? JSON.parse(await readFile(from,'utf8')) : null;
 const adjudications = option('--review') ? JSON.parse(await readFile(option('--review'),'utf8')) : original?.adjudications || {};
 const totals = () => ({correct:0,unsupported:0,missed:0,titleMismatches:0});

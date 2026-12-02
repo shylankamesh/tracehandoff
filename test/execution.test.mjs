@@ -99,7 +99,8 @@ test('GitHub execution requires operator approval, rejects ambiguous evidence an
   const env = {ISSUE_REPOSITORY:'example/team',ISSUE_TOKEN:'fixture-token',
     WORKSPACE_KEY:'test-fixture-key-32-characters',EXECUTION_DB:join(dir,'audit.sqlite')};
   const calls = [];
-  const server = createServer({env,issueRequest:async (url,options) => {
+  const agentModel = {name:'Fixture model',async generate() { throw Object.assign(new Error('Unavailable'),{status:504}); }};
+  const server = createServer({env,agentModel,issueRequest:async (url,options) => {
     calls.push({url,body:JSON.parse(options.body)});
     return new Response(JSON.stringify({number:42}),{status:201});
   }}).listen(0,'127.0.0.1');
@@ -110,9 +111,14 @@ test('GitHub execution requires operator approval, rejects ambiguous evidence an
     method:'POST',headers:{'Content-Type':'application/json','X-Workspace-Key':key},body:JSON.stringify(body)
   });
   const quote = 'Priya will send the accessibility checklist by Friday.';
+  const fallback = await fetch(new URL('../extract',endpoint),{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({notes:quote})}).then((response) => response.json());
+  assert.equal(fallback.mode,'fallback');
+  assert.equal(fallback.items[0].quote,quote);
+  assert.equal(calls.length,0);
   assert.equal((await post('approve',{notes:quote,quote},'incorrect')).status,401);
   assert.equal((await post('missing',{})).status,404);
-  assert.equal((await post('approve',{notes:'If approved, ' + quote,quote})).status,422);
+  assert.equal((await post('approve',{notes:'If approved, ' + quote,quote,mode:'fallback',approved:true})).status,422);
   assert.equal(calls.length,0);
   const approved = await (await post('approve',{notes:quote,quote,title:'Fabricated title'})).json();
   assert.equal(approved.notes,undefined);

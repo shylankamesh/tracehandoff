@@ -55,6 +55,6 @@ Open the service URL in a signed-out browser window, run the messy notes, and co
 
 ## TraceGuard final preview
 
-Run the tests and generate the browser assets before deploying. For review on the existing Cloud Run service, use `--no-traffic --tag traceguard-final` on a distinct revision. Check that the service's nonzero traffic allocations still point to their original revisions. The public revision does not have `ISSUE_REPOSITORY`, `ISSUE_TOKEN`, `WORKSPACE_KEY` or `EXECUTION_DB`. Its execution walkthrough is a sandbox-free simulation.
+Run the tests and generate the browser assets before deploying. For review on the existing Cloud Run service, use `--no-traffic --tag traceguard-release` on a distinct revision. The tag selects `gemini-3.5-flash-lite`; the earlier Flash tag can remain available. Check that the service's nonzero traffic allocations still point to their original revisions. The public revision has external issue execution disabled and presents a recorded simulation separately from the real sandbox evidence.
 
 For a separately authorized write-enabled deployment, use the repository, operator key, Issues-write credential and SQLite path described in the README. The Cloud Run instance filesystem is ephemeral. Use one process with a durable filesystem whose locking semantics SQLite supports, or implement and test a shared transactional backing store before enabling multiple writers. If an issue create times out, use **Reconcile a lost GitHub response** with the matching issue number. The claim is held while the outcome is unknown.

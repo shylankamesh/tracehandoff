@@ -20,7 +20,7 @@
 <div class="meeting"><label>Meeting title <input id="meeting-title" maxlength="120" placeholder="Optional"></label><label>Meeting date <input id="meeting-date" type="date"></label></div>
 <label class="sr-only" for="notes">Meeting notes</label><textarea id="notes" maxlength="12000" placeholder="Paste your meeting notes here…" spellcheck="false"></textarea>
 <div class="panel-foot"><span id="count">0 / 12,000</span><button id="extract" class="primary" disabled>Extract handoff</button></div></section>
-<section class="panel review" aria-labelledby="review-title"><div class="panel-head"><div><h2 id="review-title">Review handoff</h2><p id="summary">Source excerpts appear beside each proposal.</p></div></div>
+<section class="panel review" aria-labelledby="review-title"><div class="panel-head"><div><h2 id="review-title">Review handoff</h2><p id="summary">Source excerpts appear beside each proposal.</p></div><p id="report-source" class="result-origin" role="status" hidden></p></div>
 <div id="review-tools" class="review-tools" hidden>
 <div class="review-filters"><label class="search-field">Search proposals <input type="search" id="search" placeholder="Search wording or evidence"></label>
 <label>Category <select id="filter"><option value="">All categories</option><option value="decision">Decisions</option><option value="action">Action items</option><option value="question">Open questions</option></select></label>
@@ -49,7 +49,11 @@
 <section class="panel history" id="reliability" aria-labelledby="reliability-title">
 <div class="panel-head"><div><h2 id="reliability-title">Reliability lab</h2><p id="benchmark-summary"></p></div></div>
 <div class="history-body"><div id="benchmark-metrics" class="benchmark-metrics"></div><details><summary>See scripted results by meeting</summary><div id="benchmark-cases"></div></details>
-<h3>Live Gemini trial</h3><p>18 of 34 meetings completed on the first pass and 23 completed after retries. Across those 23, semantically reviewed F1 rose from 86.7% to 91.8%.</p><p><a href="https://github.com/shylankamesh/tracehandoff/blob/traceguard-final/VERIFICATION.md">See strict scoring, timings and failed requests</a></p></div>
+<h3>Operational reliability</h3><p>Preview model, Gemini 3.5 Flash-Lite · 34/34 first-pass completions, zero retries or failures, 1.05 s median and 1.36 s p95.</p>
+<p>Earlier Gemini 3.8 Flash trial · 34 synthetic meetings</p>
+<dl class="ops-metrics"><div><dt>First-pass model</dt><dd>18/34</dd></div><div><dt>Recovered on retry</dt><dd>5</dd></div><div><dt>Eventual model</dt><dd>23/34</dd></div><div><dt>Model failures</dt><dd>11</dd></div><div><dt>Median / p95</dt><dd>7.8 / 24.8 s</dd></div></dl>
+<p class="meta">Latency includes unsuccessful requests. Extraction quality uses the 23 completed pairs. Strict title F1 rose from 13.3% to 91.8%. Semantically adjudicated F1 rose from 86.7% to 91.8% with AI-assisted title review.</p>
+<p>In a separate 24-request comparison, 14 requests completed with a model and the other 10 completed with local fallback. Flash-Lite completed all six of its requests on the first pass.</p><p><a href="https://github.com/shylankamesh/tracehandoff/blob/traceguard-release/VERIFICATION.md">See scoring and operational comparisons</a></p></div>
 </section>
 <section class="explain" id="how"><h2>How it works</h2><div class="steps">
 <div><h3>Propose</h3><p>The agent reads your notes and proposes decisions, actions and questions, each with a quote copied from your notes.</p></div>
@@ -57,7 +61,7 @@
 <div><h3>Review</h3><p>Check the exact excerpts, revise proposal wording, and accept or reject each item.</p></div>
 <div><h3>Share</h3><p>Export approved items, or let the agent draft a follow-up for each owner. Drafts that invent a date or a name are replaced. Nothing is sent for you.</p></div></div></section>
 <section class="explain privacy" id="privacy"><h2>Privacy and processing</h2><p id="privacy-text">Agent mode sends notes to the configured model for extraction. Saving a handoff stores its approved items and excerpts in this browser. A configured GitHub workspace can store approved evidence on the server and publish it to its designated repository after operator approval. The offline build runs extraction in this browser.</p></section>
-</main><footer><span>TraceHandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/shylankamesh/tracehandoff/tree/traceguard-final">Candidate source and credits</a></footer>
+</main><footer><span>TraceHandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/shylankamesh/tracehandoff/tree/traceguard-release">Candidate source and credits</a></footer>
 <dialog id="followup-dialog" aria-labelledby="followup-title"><form method="dialog"><h2 id="followup-title">Follow-up drafts</h2><button class="subtle">Close</button></form><p id="followup-note" class="meta"></p><div id="followup-list"></div></dialog>
 <dialog id="export-dialog" aria-labelledby="preview-title"><form method="dialog"><h2 id="preview-title">Export preview</h2><button class="subtle">Close</button></form><pre id="export-text"></pre></dialog>
 <dialog id="issue-dialog" aria-labelledby="issue-title"><form method="dialog"><h2 id="issue-title">Create a GitHub issue</h2><button class="subtle">Close</button></form>

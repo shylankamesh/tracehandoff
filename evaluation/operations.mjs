@@ -55,7 +55,8 @@ async function compare(profile) {
   const model = rows.filter((row) => row.source === 'model').length;
   const fallback = rows.filter((row) => row.source === 'fallback').length;
   const times = rows.map((row) => row.ms);
-  return {...profile,total:rows.length,firstPass,recovered:model-firstPass,model,failed:rows.length-model,
+  const {model:modelId,...settings} = profile;
+  return {...settings,modelId,total:rows.length,firstPass,recovered:model-firstPass,model,failed:rows.length-model,
     fallback,application:model+fallback,medianMs:percentile(times,0.5),p95Ms:percentile(times,0.95),rows};
 }
 

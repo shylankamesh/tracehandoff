@@ -1,0 +1,487 @@
+{
+  "scope": "Six fixed synthetic fixtures per profile; four selected prior failures and two controls.",
+  "completedAt": "2026-12-02T16:19:33.613Z",
+  "results": [
+    {
+      "label": "Flash sequential",
+      "model": 3,
+      "concurrency": 1,
+      "timeouts": [
+        18000,
+        12000
+      ],
+      "total": 6,
+      "firstPass": 2,
+      "recovered": 1,
+      "failed": 3,
+      "fallback": 3,
+      "application": 6,
+      "medianMs": 18268,
+      "p95Ms": 24539,
+      "rows": [
+        {
+          "name": "Cancelled request",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 5336,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 5260
+            }
+          ]
+        },
+        {
+          "name": "Repeated excerpt",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 23861,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 14600
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 8633
+            }
+          ]
+        },
+        {
+          "name": "No new commitment",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 23496,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 14583
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 8515
+            }
+          ]
+        },
+        {
+          "name": "Study group",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 24539,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 15523
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 8625
+            }
+          ]
+        },
+        {
+          "name": "Photo competition",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 3251,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 3246
+            }
+          ]
+        },
+        {
+          "name": "Instrument checkout",
+          "status": 200,
+          "source": "model",
+          "firstPass": false,
+          "ms": 18268,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 14613
+            },
+            {
+              "attempt": 2,
+              "outcome": "ok",
+              "ms": 3197
+            }
+          ]
+        }
+      ],
+      "modelId": "gemini-3.8-flash"
+    },
+    {
+      "label": "Flash concurrent",
+      "model": 3,
+      "concurrency": 2,
+      "timeouts": [
+        18000,
+        12000
+      ],
+      "total": 6,
+      "firstPass": 2,
+      "recovered": 1,
+      "failed": 3,
+      "fallback": 3,
+      "application": 6,
+      "medianMs": 19299,
+      "p95Ms": 26681,
+      "rows": [
+        {
+          "name": "Cancelled request",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 25352,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 16022
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 8584
+            }
+          ]
+        },
+        {
+          "name": "Repeated excerpt",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 26681,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 16025
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 10019
+            }
+          ]
+        },
+        {
+          "name": "No new commitment",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 11831,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 11822
+            }
+          ]
+        },
+        {
+          "name": "Study group",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 24805,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 15517
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 8594
+            }
+          ]
+        },
+        {
+          "name": "Photo competition",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 3267,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 3262
+            }
+          ]
+        },
+        {
+          "name": "Instrument checkout",
+          "status": 200,
+          "source": "model",
+          "firstPass": false,
+          "ms": 19299,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 14587
+            },
+            {
+              "attempt": 2,
+              "outcome": "ok",
+              "ms": 4048
+            }
+          ]
+        }
+      ],
+      "modelId": "gemini-3.8-flash"
+    },
+    {
+      "label": "Flash longer deadline",
+      "model": 2,
+      "concurrency": 2,
+      "timeouts": [
+        30000,
+        18000
+      ],
+      "total": 6,
+      "firstPass": 1,
+      "recovered": 1,
+      "failed": 4,
+      "fallback": 4,
+      "application": 6,
+      "medianMs": 41152,
+      "p95Ms": 43491,
+      "rows": [
+        {
+          "name": "Cancelled request",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 42418,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 26557
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 15379
+            }
+          ]
+        },
+        {
+          "name": "Repeated excerpt",
+          "status": 200,
+          "source": "model",
+          "firstPass": false,
+          "ms": 34507,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 27074
+            },
+            {
+              "attempt": 2,
+              "outcome": "ok",
+              "ms": 6669
+            }
+          ]
+        },
+        {
+          "name": "No new commitment",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 9382,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 9377
+            }
+          ]
+        },
+        {
+          "name": "Study group",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 43491,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 27020
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 16015
+            }
+          ]
+        },
+        {
+          "name": "Photo competition",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 42711,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 26594
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 15507
+            }
+          ]
+        },
+        {
+          "name": "Instrument checkout",
+          "status": 200,
+          "source": "fallback",
+          "firstPass": false,
+          "ms": 41152,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "http-504",
+              "ms": 26035
+            },
+            {
+              "attempt": 2,
+              "outcome": "http-504",
+              "ms": 14680
+            }
+          ]
+        }
+      ],
+      "modelId": "gemini-3.8-flash"
+    },
+    {
+      "label": "Flash-Lite concurrent",
+      "model": 6,
+      "concurrency": 2,
+      "timeouts": [
+        18000,
+        12000
+      ],
+      "total": 6,
+      "firstPass": 6,
+      "recovered": 0,
+      "failed": 0,
+      "fallback": 0,
+      "application": 6,
+      "medianMs": 1159,
+      "p95Ms": 1177,
+      "rows": [
+        {
+          "name": "Cancelled request",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 1177,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 1168
+            }
+          ]
+        },
+        {
+          "name": "Repeated excerpt",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 1159,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 1149
+            }
+          ]
+        },
+        {
+          "name": "No new commitment",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 969,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 965
+            }
+          ]
+        },
+        {
+          "name": "Study group",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 1165,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 1158
+            }
+          ]
+        },
+        {
+          "name": "Photo competition",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 995,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 991
+            }
+          ]
+        },
+        {
+          "name": "Instrument checkout",
+          "status": 200,
+          "source": "model",
+          "firstPass": true,
+          "ms": 1171,
+          "attempts": [
+            {
+              "attempt": 1,
+              "outcome": "ok",
+              "ms": 1166
+            }
+          ]
+        }
+      ],
+      "modelId": "gemini-3.5-flash-lite"
+    }
+  ]
+}
