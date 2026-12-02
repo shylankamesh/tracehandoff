@@ -1,20 +1,24 @@
-import {readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting} from './history.js';
-import {benchmark} from './benchmark-results.js';
-import {guidedDemo} from './guided-demo.js';
-import {judgeSteps} from './judge-evidence.js';
+import { readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting } from './history.js';
+import { benchmark } from './benchmark-results.js';
+import { guidedDemo } from './guided-demo.js';
+import { judgeSteps } from './judge-evidence.js';
 
 const staticMode = typeof TRACEHANDOFF_STATIC !== 'undefined' && TRACEHANDOFF_STATIC;
 const get = (id) => document.getElementById(id);
-const notes = get('notes'), results = get('results'), extract = get('extract');
-const download = get('download'), preview = get('preview'), status = get('status');
-const kinds = {decision:'Decisions',action:'Action items',question:'Open questions'};
-const singular = {decision:'Decision',action:'Action item',question:'Open question'};
+const notes = get('notes'),
+  results = get('results'),
+  extract = get('extract');
+const download = get('download'),
+  preview = get('preview'),
+  status = get('status');
+const kinds = { decision: 'Decisions', action: 'Action items', question: 'Open questions' };
+const singular = { decision: 'Decision', action: 'Action item', question: 'Open question' };
 const sample = [
   'Decision: Keep the workshop on campus so the team can share equipment.',
   'Action: Book the electronics lab | Owner: Mina | Due: Friday',
   'Action: Draft the first-time attendee checklist',
   'Question: Can the venue provide spare batteries?',
-  'Maybe we could order a second kit if the budget allows.'
+  'Maybe we could order a second kit if the budget allows.',
 ].join('\n');
 const proseSample = [
   'Robotics club sync, Tuesday.',
@@ -24,20 +28,31 @@ const proseSample = [
   'Maybe we could order a second kit if the budget allows.',
   'Who is bringing the spare batteries?',
   'Priya suggested moving the start time to 3 pm but nothing was agreed.',
-  'We need to print the posters before the open day.'
+  'We need to print the posters before the open day.',
 ].join('\n');
-let proposals = [], rejected = [], trace = [], source = '', busy = false;
-let issueRepository = null, issueSession = null;
-let history = readHistory({getItem:(key) => localStorage.getItem(key)});
+let proposals = [],
+  rejected = [],
+  trace = [],
+  source = '',
+  busy = false;
+let issueRepository = null,
+  issueSession = null;
+let history = readHistory({ getItem: (key) => localStorage.getItem(key) });
 const current = () => source === notes.value;
-const approved = () => current() ? proposals.filter((item) => item.state === 'accepted') : [];
+const approved = () => (current() ? proposals.filter((item) => item.state === 'accepted') : []);
 function visible() {
-  const kind = get('filter').value, state = get('state-filter').value;
+  const kind = get('filter').value,
+    state = get('state-filter').value;
   const needle = get('search').value.trim().toLowerCase();
   const missing = get('missing-filter').checked;
-  return proposals.filter((item) => (!kind || item.kind === kind) && (!state || item.state === state) &&
-    (!missing || (item.kind === 'action' && (!item.owner || !item.due))) &&
-    (!needle || [item.title,item.quote,item.owner,item.due].some((text) => text?.toLowerCase().includes(needle))));
+  return proposals.filter(
+    (item) =>
+      (!kind || item.kind === kind) &&
+      (!state || item.state === state) &&
+      (!missing || (item.kind === 'action' && (!item.owner || !item.due))) &&
+      (!needle ||
+        [item.title, item.quote, item.owner, item.due].some((text) => text?.toLowerCase().includes(needle))),
+  );
 }
 
 function sync() {
@@ -54,8 +69,13 @@ function sync() {
   get('save-meeting').disabled = busy || !accepted;
   if (proposals.length) {
     const rejected = proposals.filter((item) => item.state === 'rejected').length;
-    get('summary').textContent = approved().length + ' accepted · ' + rejected + ' rejected · ' +
-      (proposals.length - approved().length - rejected) + ' to review';
+    get('summary').textContent =
+      approved().length +
+      ' accepted · ' +
+      rejected +
+      ' rejected · ' +
+      (proposals.length - approved().length - rejected) +
+      ' to review';
   }
 }
 
@@ -68,23 +88,58 @@ function element(tag, value, className) {
 
 function renderBenchmark() {
   const percent = (value) => Math.round(value * 100) + '%';
-  get('benchmark-summary').textContent = benchmark.meetings + ' synthetic meetings · ' + benchmark.mode +
+  get('benchmark-summary').textContent =
+    benchmark.meetings +
+    ' synthetic meetings · ' +
+    benchmark.mode +
     ' · Both paths start with the same proposals.';
-  if (benchmark.execution) get('benchmark-summary').textContent +=
-    ' · TraceGuard denied ' + benchmark.execution.denied + '/' + benchmark.execution.total + ' simulated execution attempts.';
-  for (const [label,key] of [['Before verification','baseline'],['After verification','verified']]) {
+  if (benchmark.execution)
+    get('benchmark-summary').textContent +=
+      ' · TraceGuard denied ' +
+      benchmark.execution.denied +
+      '/' +
+      benchmark.execution.total +
+      ' simulated execution attempts.';
+  for (const [label, key] of [
+    ['Before verification', 'baseline'],
+    ['After verification', 'verified'],
+  ]) {
     const result = benchmark[key];
     const card = element('article');
-    card.append(element('h3',label),element('p','Precision ' + percent(result.precision) + ' · Recall ' + percent(result.recall) + ' · F1 ' + percent(result.f1)),
-      element('p',result.correct + ' correct · ' + result.unsupported + ' unsupported · ' + result.missed + ' missed','meta'),
-      element('p',result.titleMismatches + ' title mismatches with matching evidence and fields','meta'));
+    card.append(
+      element('h3', label),
+      element(
+        'p',
+        'Precision ' +
+          percent(result.precision) +
+          ' · Recall ' +
+          percent(result.recall) +
+          ' · F1 ' +
+          percent(result.f1),
+      ),
+      element(
+        'p',
+        result.correct + ' correct · ' + result.unsupported + ' unsupported · ' + result.missed + ' missed',
+        'meta',
+      ),
+    );
     get('benchmark-metrics').append(card);
   }
   for (const entry of benchmark.cases) {
     const card = element('article');
-    card.append(element('h3',entry.name),
-      element('p','Unsupported proposals ' + entry.baseline.unsupported + ' before, ' + entry.verified.unsupported + ' after. ' +
-        entry.verified.missed + ' expected items missed after verification.'));
+    card.append(
+      element('h3', entry.name),
+      element(
+        'p',
+        'Unsupported proposals ' +
+          entry.baseline.unsupported +
+          ' before, ' +
+          entry.verified.unsupported +
+          ' after. ' +
+          entry.verified.missed +
+          ' expected items missed after verification.',
+      ),
+    );
     get('benchmark-cases').append(card);
   }
 }
@@ -99,82 +154,104 @@ function render(focus) {
     card.dataset.state = item.state;
     const badge = element('span', singular[item.kind], 'kind');
     badge.dataset.kind = item.kind;
-    const state = {pending:'Needs review', accepted:'Accepted', rejected:'Rejected'};
+    const state = { pending: 'Needs review', accepted: 'Accepted', rejected: 'Rejected' };
     const top = element('div', '', 'card-top');
-    top.append(badge, element('span',state[item.state] + ' · ' + (item.origin || 'Model proposal'),'badge'));
+    top.append(
+      badge,
+      element('span', state[item.state] + ' · ' + (item.origin || 'Model proposal'), 'badge'),
+    );
     const label = element('label');
     const checkbox = element('input');
     checkbox.type = 'checkbox';
     checkbox.checked = item.state === 'accepted';
     checkbox.disabled = item.state === 'rejected';
-    checkbox.onchange = () => { item.state = checkbox.checked ? 'accepted' : 'pending'; render([item,'accept']); };
-    label.append(checkbox, element('strong',item.title));
-    card.append(top,label);
+    checkbox.onchange = () => {
+      item.state = checkbox.checked ? 'accepted' : 'pending';
+      render([item, 'accept']);
+    };
+    label.append(checkbox, element('strong', item.title));
+    card.append(top, label);
     if (item.kind === 'action') {
       const due = item.due ? item.due + (relative(item.due) ? ' (relative, unresolved)' : '') : 'Unspecified';
-      card.append(element('p','Owner: ' + (item.owner || 'Unassigned') + ' · Due: ' + due,'meta'));
+      card.append(element('p', 'Owner: ' + (item.owner || 'Unassigned') + ' · Due: ' + due, 'meta'));
+      if (staticMode) card.append(element('p', 'HOLD · challenge-unavailable in offline mode', 'meta'));
     }
-    const quote = element('blockquote',item.quote);
+    const quote = element('blockquote', item.quote);
     card.append(quote);
-    if (item.verification?.category === 'requires review') card.append(element('p','Confirm the category against the source.','meta'));
-    if (item.verification?.claim?.replaced) card.append(element('p','Proposal wording replaced with the source statement.','meta'));
-    if (item.verification?.occurrence) card.append(element('p','Repeated quote resolved using the surrounding sentence.','meta'));
+    if (item.verification?.category === 'requires review')
+      card.append(element('p', 'Confirm the category against the source.', 'meta'));
+    if (item.verification?.claim?.replaced)
+      card.append(element('p', 'Proposal wording replaced with the source statement.', 'meta'));
+    if (item.verification?.occurrence)
+      card.append(element('p', 'Repeated quote resolved using the surrounding sentence.', 'meta'));
     for (const [field, evidence] of Object.entries(item.verification?.fields || {})) {
       if (evidence.status === 'supported') continue;
       const detail = evidence.quote ? ' · Source identifies ' + evidence.quote : '';
-      card.append(element('p',field + ' ' + evidence.status + detail,'meta'));
+      card.append(element('p', field + ' ' + evidence.status + detail, 'meta'));
     }
-    const possibleConflict = proposals.filter((other) => other !== item && item.kind === 'action' &&
-      other.kind === 'action' && other.originalTitle.toLowerCase() === item.originalTitle.toLowerCase() &&
-      ((item.due && other.due && item.due.toLowerCase() !== other.due.toLowerCase()) ||
-      (item.owner && other.owner && item.owner.toLowerCase() !== other.owner.toLowerCase())));
+    const possibleConflict = proposals.filter(
+      (other) =>
+        other !== item &&
+        item.kind === 'action' &&
+        other.kind === 'action' &&
+        other.originalTitle.toLowerCase() === item.originalTitle.toLowerCase() &&
+        ((item.due && other.due && item.due.toLowerCase() !== other.due.toLowerCase()) ||
+          (item.owner && other.owner && item.owner.toLowerCase() !== other.owner.toLowerCase())),
+    );
     if (possibleConflict.length) {
-      const details = element('details','','conflict');
-      details.append(element('summary','Possible assignment conflict'));
-      for (const other of possibleConflict) details.append(element('blockquote',other.quote));
+      const details = element('details', '', 'conflict');
+      details.append(element('summary', 'Possible assignment conflict'));
+      for (const other of possibleConflict) details.append(element('blockquote', other.quote));
       card.append(details);
     }
-    const actions = element('div','','controls');
-    const edit = element('button','Edit wording','subtle');
-    const reject = element('button',item.state === 'rejected' ? 'Restore for review' : 'Reject','quiet');
+    const actions = element('div', '', 'controls');
+    const edit = element('button', 'Edit wording', 'subtle');
+    const reject = element('button', item.state === 'rejected' ? 'Restore for review' : 'Reject', 'quiet');
     edit.disabled = item.state === 'rejected';
     edit.onclick = () => {
       const field = element('input');
       field.maxLength = 180;
       field.value = item.title;
-      field.setAttribute('aria-label','Proposal wording');
-      const save = element('button','Save wording','subtle');
-      const cancel = element('button','Cancel','quiet');
+      field.setAttribute('aria-label', 'Proposal wording');
+      const save = element('button', 'Save wording', 'subtle');
+      const cancel = element('button', 'Cancel', 'quiet');
       save.onclick = () => {
-        if (!field.value.trim()) { field.setCustomValidity('Enter proposal wording.'); field.reportValidity(); return; }
+        if (!field.value.trim()) {
+          field.setCustomValidity('Enter proposal wording.');
+          field.reportValidity();
+          return;
+        }
         item.title = field.value.trim();
         item.state = 'pending';
-        render([item,'edit']);
+        render([item, 'edit']);
       };
       field.oninput = () => field.setCustomValidity('');
-      cancel.onclick = () => render([item,'edit']);
-      actions.replaceChildren(field,save,cancel);
+      cancel.onclick = () => render([item, 'edit']);
+      actions.replaceChildren(field, save, cancel);
       field.focus();
     };
     reject.onclick = () => {
       item.state = item.state === 'rejected' ? 'pending' : 'rejected';
-      render([item,'reject']);
+      render([item, 'reject']);
     };
-    const locate = element('button','Show in notes','quiet');
+    const locate = element('button', 'Show in notes', 'quiet');
     locate.onclick = () => {
-      if (!current()) { invalidate(); return; }
+      if (!current()) {
+        invalidate();
+        return;
+      }
       notes.focus();
-      notes.setSelectionRange(item.start,item.end);
+      notes.setSelectionRange(item.start, item.end);
     };
-    actions.append(edit,reject,locate);
+    actions.append(edit, reject, locate);
     if (issueRepository && item.kind === 'action' && item.state === 'accepted' && item.owner && item.due) {
-      const issue = element('button','Prepare GitHub issue','subtle');
+      const issue = element('button', 'Prepare GitHub issue', 'subtle');
       issue.onclick = () => openIssue(item);
       actions.append(issue);
     }
     card.append(actions);
     results.append(card);
-    if (focus?.[0] === item) ({accept:checkbox,edit,reject}[focus[1]]).focus({preventScroll:true});
+    if (focus?.[0] === item) ({ accept: checkbox, edit, reject })[focus[1]].focus({ preventScroll: true });
   }
   renderTrace();
   renderHistory();
@@ -184,28 +261,41 @@ function render(focus) {
 function renderHistory() {
   const list = get('history-list');
   list.replaceChildren();
-  if (!history.length) list.append(element('p','No saved handoffs yet.','meta'));
+  if (!history.length) list.append(element('p', 'No saved handoffs yet.', 'meta'));
   for (const meeting of history) {
     const details = element('details');
-    details.append(element('summary',[meeting.title,meeting.date,meeting.items.length + ' saved'].filter(Boolean).join(' · ')));
+    details.append(
+      element(
+        'summary',
+        [meeting.title, meeting.date, meeting.items.length + ' saved'].filter(Boolean).join(' · '),
+      ),
+    );
     for (const item of meeting.items) {
       const card = element('article');
-      card.append(element('h3',item.title),element('p',[item.owner,item.due].filter(Boolean).join(' · '),'meta'),
-        element('blockquote',item.quote));
+      card.append(
+        element('h3', item.title),
+        element('p', [item.owner, item.due].filter(Boolean).join(' · '), 'meta'),
+        element('blockquote', item.quote),
+      );
       for (const change of item.changes || []) {
-        card.append(element('p',change.status + ' · ' + change.meeting,'meta'),element('blockquote',change.quote));
+        card.append(
+          element('p', change.status + ' · ' + change.meeting, 'meta'),
+          element('blockquote', change.quote),
+        );
       }
       details.append(card);
     }
-    const remove = element('button','Remove saved handoff','quiet');
+    const remove = element('button', 'Remove saved handoff', 'quiet');
     remove.onclick = () => {
       try {
         const remaining = history.filter((entry) => entry.id !== meeting.id);
-        writeHistory(localStorage,remaining);
+        writeHistory(localStorage, remaining);
         history = remaining;
         renderHistory();
         get('history-status').textContent = 'Saved handoff removed.';
-      } catch { get('history-status').textContent = 'Browser storage could not be updated.'; }
+      } catch {
+        get('history-status').textContent = 'Browser storage could not be updated.';
+      }
     };
     details.append(remove);
     list.append(details);
@@ -213,37 +303,65 @@ function renderHistory() {
   const matches = get('history-matches');
   matches.replaceChildren();
   if (!current()) return;
-  for (const item of proposals.filter(({kind,state}) => kind === 'action' && state !== 'rejected')) {
-    const related = relatedActions(item,history).filter(({past}) =>
-      past.quote !== item.quote && ((past.owner && item.owner && past.owner !== item.owner) ||
-        (past.due && item.due && past.due !== item.due))).slice(0,3);
-    for (const {meeting,past} of related) {
+  for (const item of proposals.filter(({ kind, state }) => kind === 'action' && state !== 'rejected')) {
+    const related = relatedActions(item, history)
+      .filter(
+        ({ past }) =>
+          past.quote !== item.quote &&
+          ((past.owner && item.owner && past.owner !== item.owner) ||
+            (past.due && item.due && past.due !== item.due)),
+      )
+      .slice(0, 3);
+    for (const { meeting, past } of related) {
       const details = element('details');
-      details.append(element('summary','Possible change · ' + item.title),
-        element('p','Earlier · ' + meeting.title + (meeting.date ? ' · ' + meeting.date : ''),'meta'),
-        element('blockquote',past.quote),element('p','Current meeting','meta'),element('blockquote',item.quote));
+      details.append(
+        element('summary', 'Possible change · ' + item.title),
+        element('p', 'Earlier · ' + meeting.title + (meeting.date ? ' · ' + meeting.date : ''), 'meta'),
+        element('blockquote', past.quote),
+        element('p', 'Current meeting', 'meta'),
+        element('blockquote', item.quote),
+      );
       matches.append(details);
     }
   }
   if (!source) return;
-  for (const {meeting,past,quote,status:changeStatus} of statusChanges(source,history)) {
+  for (const { meeting, past, quote, status: changeStatus } of statusChanges(source, history)) {
     if (past.changes?.some((change) => change.quote === quote)) continue;
     const details = element('details');
-    details.append(element('summary','Possible status change · ' + past.title),element('blockquote',past.quote),
-      element('p',changeStatus,'meta'),element('blockquote',quote));
-    const record = element('button','Record status change','subtle');
+    details.append(
+      element('summary', 'Possible status change · ' + past.title),
+      element('blockquote', past.quote),
+      element('p', changeStatus, 'meta'),
+      element('blockquote', quote),
+    );
+    const record = element('button', 'Record status change', 'subtle');
     record.onclick = () => {
       if (!current()) return;
-      const change = {status:changeStatus,quote,meeting:get('meeting-title').value.trim() || 'Meeting handoff',
-        date:get('meeting-date').value,approvedAt:new Date().toISOString()};
-      const entries = history.map((entry) => entry !== meeting ? entry : {...entry,
-        items:entry.items.map((item) => item !== past ? item : {...item,changes:[...(item.changes || []),change]})});
+      const change = {
+        status: changeStatus,
+        quote,
+        meeting: get('meeting-title').value.trim() || 'Meeting handoff',
+        date: get('meeting-date').value,
+        approvedAt: new Date().toISOString(),
+      };
+      const entries = history.map((entry) =>
+        entry !== meeting
+          ? entry
+          : {
+              ...entry,
+              items: entry.items.map((item) =>
+                item !== past ? item : { ...item, changes: [...(item.changes || []), change] },
+              ),
+            },
+      );
       try {
-        writeHistory(localStorage,entries);
+        writeHistory(localStorage, entries);
         history = entries;
         get('history-status').textContent = 'Status change saved with its source excerpt.';
         renderHistory();
-      } catch { get('history-status').textContent = 'Browser storage could not be updated.'; }
+      } catch {
+        get('history-status').textContent = 'Browser storage could not be updated.';
+      }
     };
     details.append(record);
     matches.append(details);
@@ -259,21 +377,32 @@ get('save-meeting').onclick = async () => {
   get('save-meeting').disabled = true;
   try {
     const notesSnapshot = notes.value;
-    const snapshot = await snapshotMeeting(notesSnapshot,items,title,date);
-    const same = history.some((entry) => entry.sourceHash === snapshot.sourceHash &&
-      entry.title === title && entry.date === date && JSON.stringify(entry.items) === JSON.stringify(snapshot.items));
-    if (same) { message.textContent = 'This handoff is already saved.'; return; }
-    const entries = [snapshot,...history];
-    writeHistory(localStorage,entries);
+    const snapshot = await snapshotMeeting(notesSnapshot, items, title, date);
+    const same = history.some(
+      (entry) =>
+        entry.sourceHash === snapshot.sourceHash &&
+        entry.title === title &&
+        entry.date === date &&
+        JSON.stringify(entry.items) === JSON.stringify(snapshot.items),
+    );
+    if (same) {
+      message.textContent = 'This handoff is already saved.';
+      return;
+    }
+    const entries = [snapshot, ...history];
+    writeHistory(localStorage, entries);
     history = entries;
     message.textContent = 'Approved handoff saved on this browser.';
     renderHistory();
-  } catch { message.textContent = 'Could not save the handoff in this browser.'; }
-  finally { sync(); }
+  } catch {
+    message.textContent = 'Could not save the handoff in this browser.';
+  } finally {
+    sync();
+  }
 };
 
 function openIssue(item) {
-  issueSession = {item,notes:notes.value,id:null};
+  issueSession = { item, notes: notes.value, id: null, mentions: [], acknowledged: new Set() };
   get('issue-target').textContent = 'Repository · ' + issueRepository;
   get('issue-evidence').textContent = item.quote;
   get('issue-status').textContent = '';
@@ -289,44 +418,181 @@ function openIssue(item) {
   get('issue-number').value = '';
   get('issue-status-evidence').value = '';
   get('issue-key').value = '';
-  get('issue-approve').disabled = false;
+  get('issue-task-span').value = item.taskSpan || '';
+  get('issue-owner-span').value = item.ownerSpan || item.owner || '';
+  get('issue-due-span').value = item.dueSpan || item.due || '';
+  get('issue-date').value = get('meeting-date').value;
+  const names = proposals.flatMap(({ owner, ownerSpan }) => [ownerSpan || owner]).filter(Boolean);
+  for (const line of notes.value.split('\n')) {
+    const label = line.match(/^([^:\n]{1,60}):/)?.[1]?.trim();
+    if (label && !['Action', 'Question', 'Decision'].includes(label)) names.push(label);
+  }
+  get('issue-participants').value = [...new Set(names)].join('\n');
+  get('issue-confirm').checked = false;
+  get('issue-mentions').hidden = true;
+  get('issue-mention-list').replaceChildren();
+  get('issue-challenger').replaceChildren();
+  get('issue-holds').replaceChildren();
+  updateIssueApproval();
   get('issue-create').disabled = true;
   get('issue-revoke').disabled = true;
   get('issue-dialog').showModal();
 }
 
+const issueHeaders = () => ({
+  'X-Workspace-Key': get('issue-key').value,
+  'X-Operator': get('issue-operator').value,
+});
+
+function updateIssueApproval() {
+  const session = issueSession;
+  get('issue-approve').disabled =
+    !session ||
+    session.approving ||
+    !get('issue-confirm').checked ||
+    session.mentions.some(({ start }) => !session.acknowledged.has(start)) ||
+    Boolean(session.pendingHolds);
+}
+get('issue-confirm').onchange = updateIssueApproval;
+
+function displayMentions(session, mentions) {
+  session.mentions = mentions;
+  session.acknowledged.clear();
+  get('issue-mentions').hidden = !mentions.length;
+  get('issue-mention-list').replaceChildren(
+    ...mentions.map(({ quote, start }) => {
+      const label = element('label');
+      const mark = element('input');
+      mark.type = 'checkbox';
+      mark.onchange = () => {
+        if (mark.checked) session.acknowledged.add(start);
+        else session.acknowledged.delete(start);
+        updateIssueApproval();
+      };
+      label.append(mark, document.createTextNode(' ' + quote));
+      const row = element('p');
+      row.append(label);
+      return row;
+    }),
+  );
+}
+
+function displayChallenge(session, challenge) {
+  if (!challenge) return;
+  const rows = challenge.calls.flatMap(({ framing, outcome, counterEvidence = [] }) => [
+    element('p', framing + ' · ' + outcome),
+    ...counterEvidence.map(({ quote, start, end }) => {
+      const jump = element('button', 'Show in notes', 'subtle');
+      jump.onclick = () => {
+        const target = get('issue-evidence');
+        target.replaceChildren(
+          document.createTextNode(session.notes.slice(Math.max(0, start - 70), start)),
+          element('mark', quote),
+          document.createTextNode(session.notes.slice(end, end + 70)),
+        );
+      };
+      const row = element('blockquote');
+      row.append(document.createTextNode(quote + ' '), jump);
+      return row;
+    }),
+  ]);
+  get('issue-challenger').replaceChildren(element('h3', 'Challenge · ' + challenge.status), ...rows);
+}
+
+function displayHolds(session, holds = []) {
+  session.pendingHolds = holds.some(({ resolved_at }) => !resolved_at);
+  get('issue-holds').replaceChildren(
+    ...holds.map((hold) => {
+      const card = element('article', '', 'card');
+      card.append(
+        element('h3', hold.reason),
+        element('blockquote', hold.evidence.quote || 'Status request with incomplete evidence'),
+      );
+      if (hold.resolved_at) {
+        card.append(element('p', 'Resolved by ' + hold.resolved_by + ' · ' + hold.resolution.note));
+        return card;
+      }
+      const select = element('select');
+      select.setAttribute('aria-label', 'Hold resolution');
+      for (const [value, label] of [
+        ['not-applicable', 'Not applicable'],
+        ['confirmed-still-valid', 'Confirmed still valid'],
+      ]) {
+        const option = element('option', label);
+        option.value = value;
+        select.append(option);
+      }
+      const note = element('input');
+      note.maxLength = 280;
+      note.setAttribute('aria-label', 'Reason for resolving the hold');
+      const button = element('button', 'Record resolution', 'subtle');
+      button.disabled = true;
+      note.oninput = () => {
+        button.disabled = !note.value.trim();
+      };
+      button.onclick = async () => {
+        try {
+          const result = await issueRequest(
+            'commitments/' + session.commitmentId + '/holds/' + hold.id + '/resolve',
+            { resolution: select.value, note: note.value },
+          );
+          if (session === issueSession) displayHolds(session, result.holds);
+        } catch (error) {
+          get('issue-status').textContent = error.message;
+        }
+      };
+      card.append(select, note, button);
+      return card;
+    }),
+  );
+  updateIssueApproval();
+}
+
 async function issueRequest(path, body) {
-  const response = await fetch('/api/execution/' + path,{
-    method:'POST',headers:{'Content-Type':'application/json','X-Workspace-Key':get('issue-key').value},
-    body:JSON.stringify(body)
+  const response = await fetch('/api/execution/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...issueHeaders() },
+    body: JSON.stringify(body),
   });
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error || 'Issue request failed.'),{data,policy:data.policy,status:response.status});
+  if (!response.ok)
+    throw Object.assign(new Error(data.error || 'Issue request failed.'), {
+      data,
+      policy: data.policy,
+      status: response.status,
+    });
   return data;
 }
 
 function showPolicies(checks = []) {
   get('traceguard-review').hidden = !checks.length;
-  get('traceguard-review').open = checks.some(({passed}) => !passed);
-  get('traceguard-checks').replaceChildren(...checks.map(({passed,explanation,evidence}) => {
-    const row = element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation);
-    if (evidence?.quote) row.append(element('blockquote',evidence.quote));
-    return row;
-  }));
+  get('traceguard-review').open = checks.some(({ passed }) => !passed);
+  get('traceguard-checks').replaceChildren(
+    ...checks.map(({ passed, explanation, evidence }) => {
+      const row = element('li', (passed ? 'Pass · ' : 'Blocked · ') + explanation);
+      if (evidence?.quote) row.append(element('blockquote', evidence.quote));
+      return row;
+    }),
+  );
 }
 
 function lookupCommitment(id) {
-  return fetch('/api/execution/commitments/' + encodeURIComponent(id),{
-    headers:{'X-Workspace-Key':get('issue-key').value}
+  return fetch('/api/execution/commitments/' + encodeURIComponent(id), {
+    headers: issueHeaders(),
   });
 }
 
-function candidateCard({id,version,quote,status}) {
-  const card = element('article','', 'card');
-  const link = element('button','Use this commitment','subtle');
+function candidateCard({ id, version, quote, status }) {
+  const card = element('article', '', 'card');
+  const link = element('button', 'Use this commitment', 'subtle');
   link.type = 'button';
-  link.onclick = () => approveIssue({intent:'link',id,version});
-  card.append(element('blockquote',quote),element('p','Version ' + version + ' · ' + status,'meta'),link);
+  link.onclick = () =>
+    approveIssue({ intent: 'link', id, version, revision: issueSession?.identityRevision });
+  card.append(
+    element('blockquote', quote),
+    element('p', 'Version ' + version + ' · ' + status, 'meta'),
+    link,
+  );
   return card;
 }
 
@@ -337,15 +603,19 @@ async function showTimeline(session) {
   const commitment = await result.json();
   if (session !== issueSession) return;
   session.version = commitment.version;
+  displayHolds(session, commitment.holds);
   get('issue-commitment-id').textContent = 'Commitment ID · ' + commitment.id;
-  get('issue-events').replaceChildren(...commitment.events.map((event) => {
-    const row = element('li','Version ' + event.version + ' · ' + event.status);
-    if (event.evidence.quote) row.append(element('blockquote',event.evidence.quote));
-    return row;
-  }));
+  get('issue-events').replaceChildren(
+    ...commitment.events.map((event) => {
+      const row = element('li', 'Version ' + event.version + ' · ' + event.status);
+      if (event.evidence.quote) row.append(element('blockquote', event.evidence.quote));
+      return row;
+    }),
+  );
   get('issue-lifecycle').hidden = false;
-  get('issue-change').hidden = !['approved','suspended','executed'].includes(commitment.status);
-  if (commitment.status !== 'approved' && commitment.status !== 'executed') get('issue-create').disabled = true;
+  get('issue-change').hidden = !['approved', 'suspended', 'executed'].includes(commitment.status);
+  if (commitment.status !== 'approved' && commitment.status !== 'executed')
+    get('issue-create').disabled = true;
 }
 
 get('issue-record-status').onclick = async () => {
@@ -353,12 +623,17 @@ get('issue-record-status').onclick = async () => {
   if (!session?.commitmentId || !session.version) return;
   const quote = get('issue-status-evidence').value.trim();
   try {
-    await issueRequest('commitments/' + session.commitmentId + '/status',{
-      version:session.version,status:get('issue-next-status').value,confirmed:true,notes:quote,quote
+    await issueRequest('commitments/' + session.commitmentId + '/status', {
+      version: session.version,
+      status: get('issue-next-status').value,
+      confirmed: true,
+      notes: quote,
+      quote,
     });
     if (session !== issueSession) return;
     get('issue-create').disabled = true;
-    get('issue-status').textContent = 'Status recorded. Earlier approvals cannot authorize the changed commitment.';
+    get('issue-status').textContent =
+      'Status recorded. Earlier approvals cannot authorize the changed commitment.';
     get('issue-status-evidence').value = '';
     await showTimeline(session);
   } catch (error) {
@@ -368,20 +643,37 @@ get('issue-record-status').onclick = async () => {
 
 async function approveIssue(identity) {
   const session = issueSession;
-  if (!session || session.approving || notes.value !== session.notes || !approved().includes(session.item)) return;
+  if (!session || session.approving || notes.value !== session.notes || !approved().includes(session.item))
+    return;
   session.approving = true;
   const button = get('issue-approve');
   const identityPanel = get('issue-identity');
   identityPanel.disabled = true;
   button.disabled = true;
   try {
-    const {id,action,state,policy,commitmentId,receipt} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote,identity});
+    const { id, action, state, policy, commitmentId, receipt, challenge } = await issueRequest('approve', {
+      notes: session.notes,
+      quote: session.item.quote,
+      start: session.item.start,
+      identity,
+      meetingDate: get('issue-date').value,
+      taskSpan: get('issue-task-span').value.trim(),
+      ownerSpan: get('issue-owner-span').value.trim(),
+      dueSpan: get('issue-due-span').value.trim(),
+      participants: get('issue-participants')
+        .value.split('\n')
+        .map((name) => name.trim())
+        .filter(Boolean),
+      confirmed: get('issue-confirm').checked,
+      acknowledged: [...session.acknowledged],
+    });
     if (session !== issueSession) return;
     session.id = id;
     session.commitmentId = commitmentId;
+    displayChallenge(session, challenge);
     identityPanel.hidden = true;
     get('issue-manual-link').hidden = true;
-    if (receipt) showReceipt(receipt,true);
+    if (receipt) showReceipt(receipt, true);
     else {
       get('issue-evidence').textContent = action.quote;
       showPolicies(policy);
@@ -394,21 +686,28 @@ async function approveIssue(identity) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
     showPolicies(error.policy);
-    button.disabled = false;
+    if (Array.isArray(error.data?.mentions)) displayMentions(session, error.data.mentions);
+    if (error.data?.commitmentId) session.commitmentId = error.data.commitmentId;
+    displayChallenge(session, error.data?.challenge);
+    if (error.data?.holds) displayHolds(session, error.data.holds);
     const candidates = error.data?.candidates;
+    session.identityRevision = error.data?.revision || session.identityRevision;
     identityPanel.hidden = !candidates?.length;
     if (candidates?.length) {
       const list = get('issue-candidates');
       list.replaceChildren(...candidates.map(candidateCard));
       const distinct = get('issue-distinct');
       distinct.hidden = candidates.length !== error.data.candidateCount;
-      distinct.onclick = () => approveIssue({intent:'distinct',revision:error.data.revision});
+      distinct.onclick = () => approveIssue({ intent: 'distinct', revision: error.data.revision });
     } else if (identity) {
       get('issue-status').textContent += ' Select Approve evidence to refresh the possible matches.';
     }
   } finally {
     session.approving = false;
-    if (session === issueSession) identityPanel.disabled = false;
+    if (session === issueSession) {
+      identityPanel.disabled = false;
+      updateIssueApproval();
+    }
   }
 }
 get('issue-approve').onclick = () => approveIssue();
@@ -426,9 +725,11 @@ get('issue-find').onclick = async () => {
     const commitment = await result.json();
     if (session !== issueSession) return;
     if (!result.ok) throw new Error(commitment.error);
-    const earlier = commitment.events.findLast(({status,evidence}) => status === 'approved' && evidence.quote);
+    const earlier = commitment.events.findLast(
+      ({ status, evidence }) => status === 'approved' && evidence.quote,
+    );
     if (!earlier) throw new Error('This commitment has no approved source excerpt.');
-    match.append(candidateCard({...commitment,quote:earlier.evidence.quote}));
+    match.append(candidateCard({ ...commitment, quote: earlier.evidence.quote }));
   } catch (error) {
     if (session === issueSession) get('issue-status').textContent = error.message;
   }
@@ -440,7 +741,7 @@ get('issue-create').onclick = async () => {
   const button = get('issue-create');
   button.disabled = true;
   try {
-    const receipt = await issueRequest(session.id,{});
+    const receipt = await issueRequest(session.id, {});
     if (session !== issueSession) return;
     showReceipt(receipt);
     await showTimeline(session).catch(() => {});
@@ -448,28 +749,34 @@ get('issue-create').onclick = async () => {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
     showPolicies(error.policy);
-    const claimed = error.status === 502 || error.policy?.some(({id,passed}) => id === 'execution-claim' && !passed);
+    const claimed =
+      error.status === 502 || error.policy?.some(({ id, passed }) => id === 'execution-claim' && !passed);
     get('issue-recovery').hidden = !claimed;
     button.disabled = claimed;
   }
 };
 
-function showReceipt(receipt,replayed = false) {
-  const issue = element('a','Open GitHub issue');
+function showReceipt(receipt, replayed = false) {
+  const issue = element('a', 'Open GitHub issue');
   issue.href = receipt.issueUrl;
-  const save = element('button','Download audit receipt','subtle');
+  const save = element('button', 'Download audit receipt', 'subtle');
   save.onclick = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' }),
+    );
     const link = element('a');
     link.href = url;
     link.download = 'tracehandoff-' + receipt.id + '.json';
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url),1000);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  get('issue-result').replaceChildren(issue,save);
+  get('issue-result').replaceChildren(issue, save);
   showPolicies(receipt.policy);
-  get('issue-status').textContent = replayed ? 'Existing issue and receipt reused.' :
-    receipt.reconciled ? 'GitHub issue verified. Audit receipt recovered.' : 'Issue created. Audit receipt available.';
+  get('issue-status').textContent = replayed
+    ? 'Existing issue and receipt reused.'
+    : receipt.reconciled
+      ? 'GitHub issue verified. Audit receipt recovered.'
+      : 'Issue created. Audit receipt available.';
   get('issue-revoke').disabled = get('issue-create').disabled = true;
   get('issue-recovery').hidden = true;
 }
@@ -479,7 +786,7 @@ get('issue-reconcile').onclick = async () => {
   const number = get('issue-number').valueAsNumber;
   if (!session?.id || !Number.isSafeInteger(number) || number < 1) return;
   try {
-    const receipt = await issueRequest(session.id + '/reconcile',{number});
+    const receipt = await issueRequest(session.id + '/reconcile', { number });
     if (session !== issueSession) return;
     showReceipt(receipt);
     await showTimeline(session).catch(() => {});
@@ -492,7 +799,7 @@ get('issue-revoke').onclick = async () => {
   const session = issueSession;
   if (!session?.id) return;
   try {
-    await issueRequest(session.id + '/revoke',{});
+    await issueRequest(session.id + '/revoke', {});
     if (session !== issueSession) return;
     session.id = null;
     get('issue-create').disabled = true;
@@ -503,7 +810,7 @@ get('issue-revoke').onclick = async () => {
   }
 };
 
-get('issue-dialog').addEventListener('close',() => {
+get('issue-dialog').addEventListener('close', () => {
   issueSession = null;
   get('issue-key').value = '';
 });
@@ -512,31 +819,51 @@ function renderTrace() {
   const box = get('trace');
   box.hidden = !trace.length;
   if (!trace.length) return;
-  get('trace-summary').textContent = 'Agent trace · ' + proposals.length + ' for review · ' + rejected.length + ' rejected by the verifier';
-  get('trace-steps').replaceChildren(...trace.map(({step,detail}) => {
-    const row = element('li');
-    row.append(element('strong',step + '. '),detail);
-    return row;
-  }));
-  get('trace-rejected').replaceChildren(...rejected.map((entry) => {
-    const card = element('div','','denied');
-    card.append(element('h4','Rejected: ' + entry.title),element('p',entry.reasonText),element('blockquote',entry.quote));
-    if (entry.expectedKind) card.append(element('p','Category supported by the wording: ' + singular[entry.expectedKind] + '.'));
-    if (entry.modelQuote) card.append(element('p','Model excerpt: “' + entry.modelQuote + '”'));
-    if (entry.reason === 'tentative' && current() && source.slice(entry.start,entry.end) === entry.quote) {
-      const restore = element('button','Review anyway','subtle');
-      restore.onclick = () => {
-        rejected = rejected.filter((other) => other !== entry);
-        const title = entry.quote.slice(0,180);
-        proposals.push({kind:entry.kind,title,originalTitle:title,quote:entry.quote,start:entry.start,
-          end:entry.end,owner:'',due:'',origin:'Restored by reviewer',state:'pending'});
-        proposals.sort((a,b) => a.start - b.start);
-        render();
-      };
-      card.append(restore);
-    }
-    return card;
-  }));
+  get('trace-summary').textContent =
+    'Agent trace · ' + proposals.length + ' for review · ' + rejected.length + ' rejected by the verifier';
+  get('trace-steps').replaceChildren(
+    ...trace.map(({ step, detail }) => {
+      const row = element('li');
+      row.append(element('strong', step + '. '), detail);
+      return row;
+    }),
+  );
+  get('trace-rejected').replaceChildren(
+    ...rejected.map((entry) => {
+      const card = element('div', '', 'denied');
+      card.append(
+        element('h4', 'Rejected: ' + entry.title),
+        element('p', entry.reasonText),
+        element('blockquote', entry.quote),
+      );
+      if (entry.expectedKind)
+        card.append(element('p', 'Category supported by the wording: ' + singular[entry.expectedKind] + '.'));
+      if (entry.modelQuote) card.append(element('p', 'Model excerpt: “' + entry.modelQuote + '”'));
+      if (entry.reason === 'tentative' && current() && source.slice(entry.start, entry.end) === entry.quote) {
+        const restore = element('button', 'Review anyway', 'subtle');
+        restore.onclick = () => {
+          rejected = rejected.filter((other) => other !== entry);
+          const title = entry.quote.slice(0, 180);
+          proposals.push({
+            kind: entry.kind,
+            title,
+            originalTitle: title,
+            quote: entry.quote,
+            start: entry.start,
+            end: entry.end,
+            owner: '',
+            due: '',
+            origin: 'Restored by reviewer',
+            state: 'pending',
+          });
+          proposals.sort((a, b) => a.start - b.start);
+          render();
+        };
+        card.append(restore);
+      }
+      return card;
+    }),
+  );
 }
 
 function invalidate() {
@@ -551,7 +878,13 @@ function invalidate() {
   if (dialog.open) dialog.close();
   get('export-text').textContent = '';
   get('summary').textContent = 'Extract a handoff from the current notes.';
-  results.replaceChildren(element('p', notes.value.trim() ? 'Notes changed. Extract a fresh handoff.' : 'Add meeting notes to begin.', 'empty'));
+  results.replaceChildren(
+    element(
+      'p',
+      notes.value.trim() ? 'Notes changed. Extract a fresh handoff.' : 'Add meeting notes to begin.',
+      'empty',
+    ),
+  );
   status.textContent = notes.value.length > 12000 ? 'Use 12,000 characters or fewer.' : '';
   sync();
 }
@@ -591,9 +924,16 @@ get('deselect').onclick = () => {
 
 function showReport(snapshot, report) {
   source = snapshot;
-  proposals = report.items.filter((item) => Number.isInteger(item.start) &&
-    Number.isInteger(item.end) && item.start >= 0 && item.end <= snapshot.length &&
-    snapshot.slice(item.start,item.end) === item.quote).map((item) => ({...item,originalTitle:item.title,state:'pending'}));
+  proposals = report.items
+    .filter(
+      (item) =>
+        Number.isInteger(item.start) &&
+        Number.isInteger(item.end) &&
+        item.start >= 0 &&
+        item.end <= snapshot.length &&
+        snapshot.slice(item.start, item.end) === item.quote,
+    )
+    .map((item) => ({ ...item, originalTitle: item.title, state: 'pending' }));
   rejected = Array.isArray(report.rejected) ? report.rejected : [];
   trace = Array.isArray(report.trace) ? report.trace : [];
   get('filter').value = get('state-filter').value = get('search').value = '';
@@ -603,8 +943,12 @@ function showReport(snapshot, report) {
   status.textContent = report.status;
   const origin = get('report-source');
   origin.dataset.mode = report.mode || 'local';
-  origin.textContent = {fallback:'Local fallback · review required',agent:'Model assisted · review required',
-    scripted:'Scripted example'}[report.mode] || 'Local rules · review required';
+  origin.textContent =
+    {
+      fallback: 'Local fallback · review required',
+      agent: 'Model assisted · review required',
+      scripted: 'Scripted example',
+    }[report.mode] || 'Local rules · review required';
   origin.hidden = false;
 }
 
@@ -614,33 +958,37 @@ get('guided-demo').onclick = () => {
   get('meeting-title').value = 'Guided demo meeting';
   get('meeting-date').value = '';
   invalidate();
-  showReport(guidedDemo.notes,{...guidedDemo.report,mode:'scripted'});
+  showReport(guidedDemo.notes, { ...guidedDemo.report, mode: 'scripted' });
   get('demo-guide').hidden = false;
   get('trace').open = true;
   get('workspace').focus();
 };
 
 let judgeIndex = 0;
-const judgeNext = get('judge-next'), judgeReset = get('judge-reset'), judgeOutput = get('judge-output');
+const judgeNext = get('judge-next'),
+  judgeReset = get('judge-reset'),
+  judgeOutput = get('judge-output');
 judgeNext.onclick = () => {
   const step = judgeSteps[judgeIndex++];
-  const card = element('article','', 'card');
-  card.append(element('h3',step.title),element('p',step.summary));
-  if (step.quote) card.append(element('blockquote',step.quote));
+  const card = element('article', '', 'card');
+  card.append(element('h3', step.title), element('p', step.summary));
+  if (step.quote) card.append(element('blockquote', step.quote));
   if (step.policy?.length) {
     const policies = element('details');
     policies.open = true;
-    policies.append(element('summary','TraceGuard policy decisions'));
+    policies.append(element('summary', 'TraceGuard policy decisions'));
     const checks = element('ul');
-    checks.append(...step.policy.map(({passed,explanation,evidence}) => {
-      const row = element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation);
-      if (evidence?.quote) row.append(element('blockquote',evidence.quote));
-      return row;
-    }));
+    checks.append(
+      ...step.policy.map(({ passed, explanation, evidence }) => {
+        const row = element('li', (passed ? 'Pass · ' : 'Blocked · ') + explanation);
+        if (evidence?.quote) row.append(element('blockquote', evidence.quote));
+        return row;
+      }),
+    );
     policies.append(checks);
     card.append(policies);
   }
-  if (step.receipt) card.append(element('code','Simulation receipt · ' + step.receipt));
+  if (step.receipt) card.append(element('code', 'Simulation receipt · ' + step.receipt));
   judgeOutput.replaceChildren(card);
   judgeReset.hidden = false;
   judgeNext.disabled = judgeIndex === judgeSteps.length;
@@ -660,74 +1008,149 @@ extract.onclick = async () => {
   get('demo-guide').hidden = true;
   get('report-source').hidden = true;
   const snapshot = notes.value;
-  busy = notes.disabled = get('sample').disabled = get('sample-prose').disabled = get('clear').disabled = true;
+  busy =
+    notes.disabled =
+    get('sample').disabled =
+    get('sample-prose').disabled =
+    get('clear').disabled =
+      true;
   proposals = [];
   rejected = [];
   trace = [];
   renderTrace();
   source = '';
-  results.replaceChildren(element('p','Checking the notes for supporting evidence…','empty'));
+  results.replaceChildren(element('p', 'Checking the notes for supporting evidence…', 'empty'));
   status.textContent = 'Extracting…';
   sync();
   try {
     let report;
     if (staticMode) {
-      const {extractLocally} = await import('../local-extract.mjs');
+      const { extractLocally } = await import('../local-extract.mjs');
       report = extractLocally(snapshot);
     } else {
       const response = await fetch('/api/extract', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({notes:snapshot})
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: snapshot, meetingDate: get('meeting-date').value }),
       });
       report = await response.json();
       if (!response.ok) throw new Error(report.error);
     }
-    if (snapshot !== notes.value) { invalidate(); return; }
-    showReport(snapshot,report);
+    if (snapshot !== notes.value) {
+      invalidate();
+      return;
+    }
+    showReport(snapshot, report);
   } catch {
     get('summary').textContent = 'Extraction failed';
-    results.replaceChildren(element('p','Extraction failed. You can retry with the same notes.','empty'));
+    results.replaceChildren(element('p', 'Extraction failed. You can retry with the same notes.', 'empty'));
     status.textContent = 'The extraction service did not return a usable result.';
   } finally {
-    busy = notes.disabled = get('sample').disabled = get('sample-prose').disabled = get('clear').disabled = false;
+    busy =
+      notes.disabled =
+      get('sample').disabled =
+      get('sample-prose').disabled =
+      get('clear').disabled =
+        false;
     sync();
   }
 };
 
 function relative(due) {
-  return /^(?:today|tomorrow|next\b|this\b|end of\b|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$)/i.test(due);
+  return /^(?:today|tomorrow|next\b|this\b|end of\b|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$)/i.test(
+    due,
+  );
 }
 
 function escapeMarkdown(value) {
-  return value.replace(/[\r\n]+/g,' ').replace(/[&<>]/g,(char) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[char]))
-    .replace(/[\\*_{}\[\]()#+.!|~>\x60]/g,'\\$&');
+  return value
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char])
+    .replace(/[\\*_{}\[\]()#+.!|~>\x60]/g, '\\$&');
 }
 
 function exportFile() {
-  const items = approved().map(({kind,title,quote,owner,due,start,end}) => ({
-    id:kind + '-' + start + '-' + end,kind,title,evidence:quote,sourceRange:{start,end},reviewStatus:'accepted',
-    ...(kind === 'action' ? {owner:owner || null,deadline:due || null,
-      deadlineStatus:!due ? 'missing' : relative(due) ? 'relative-unresolved' : 'as-written'} : {})
+  const items = approved().map(({ kind, title, quote, owner, due, start, end }) => ({
+    id: kind + '-' + start + '-' + end,
+    kind,
+    title,
+    evidence: quote,
+    sourceRange: { start, end },
+    reviewStatus: 'accepted',
+    ...(kind === 'action'
+      ? {
+          owner: owner || null,
+          deadline: due || null,
+          deadlineStatus: !due ? 'missing' : relative(due) ? 'relative-unresolved' : 'as-written',
+        }
+      : {}),
   }));
-  if (!items.length) { if (!current()) invalidate(); return null; }
+  if (!items.length) {
+    if (!current()) invalidate();
+    return null;
+  }
   const title = get('meeting-title').value.trim() || 'Meeting handoff';
   const date = get('meeting-date').value;
   const counts = Object.keys(kinds).map((kind) => items.filter((item) => item.kind === kind).length);
-  const summary = Object.keys(kinds).map((kind,index) => counts[index] + ' ' + (counts[index] === 1 ? singular[kind] : kinds[kind]).toLowerCase()).join(', ');
+  const summary = Object.keys(kinds)
+    .map(
+      (kind, index) =>
+        counts[index] + ' ' + (counts[index] === 1 ? singular[kind] : kinds[kind]).toLowerCase(),
+    )
+    .join(', ');
   const format = get('format').value;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,55) || 'meeting-handoff';
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 55) || 'meeting-handoff';
   const name = slug + (date ? '-' + date : '') + '.' + format;
-  if (format === 'json') return {name,type:'application/json',text:JSON.stringify({schemaVersion:1,title,date:date || null,summary,items},null,2) + '\n'};
-  const sections = Object.entries(kinds).flatMap(([kind,heading]) => {
+  if (format === 'json')
+    return {
+      name,
+      type: 'application/json',
+      text: JSON.stringify({ schemaVersion: 1, title, date: date || null, summary, items }, null, 2) + '\n',
+    };
+  const sections = Object.entries(kinds).flatMap(([kind, heading]) => {
     const picked = items.filter((item) => item.kind === kind);
     if (!picked.length) return [];
-    return ['## ' + heading,'',...picked.flatMap((item) => {
-      const metadata = kind === 'action' ? ['  - Owner: ' + escapeMarkdown(item.owner || 'Unassigned'),
-        '  - Deadline: ' + escapeMarkdown(item.deadline || 'Unspecified') + (item.deadlineStatus === 'relative-unresolved' ? ' (relative, unresolved)' : '')] : [];
-      return ['- ' + escapeMarkdown(item.title),'  - Review: Accepted',...metadata,'','  > ' + escapeMarkdown(item.evidence),''];
-    })];
+    return [
+      '## ' + heading,
+      '',
+      ...picked.flatMap((item) => {
+        const metadata =
+          kind === 'action'
+            ? [
+                '  - Owner: ' + escapeMarkdown(item.owner || 'Unassigned'),
+                '  - Deadline: ' +
+                  escapeMarkdown(item.deadline || 'Unspecified') +
+                  (item.deadlineStatus === 'relative-unresolved' ? ' (relative, unresolved)' : ''),
+              ]
+            : [];
+        return [
+          '- ' + escapeMarkdown(item.title),
+          '  - Review: Accepted',
+          ...metadata,
+          '',
+          '  > ' + escapeMarkdown(item.evidence),
+          '',
+        ];
+      }),
+    ];
   });
-  return {name,type:'text/markdown',text:['# ' + escapeMarkdown(title),'',...(date ? ['Meeting date: ' + date,''] : []),
-    'Summary: ' + summary,'',...sections].join('\n')};
+  return {
+    name,
+    type: 'text/markdown',
+    text: [
+      '# ' + escapeMarkdown(title),
+      '',
+      ...(date ? ['Meeting date: ' + date, ''] : []),
+      'Summary: ' + summary,
+      '',
+      ...sections,
+    ].join('\n'),
+  };
 }
 
 preview.onclick = () => {
@@ -737,17 +1160,19 @@ preview.onclick = () => {
   get('export-dialog').showModal();
 };
 get('followups').onclick = async () => {
-  const items = approved().map(({kind,title,owner,due}) => ({kind,title,owner,due}));
+  const items = approved().map(({ kind, title, owner, due }) => ({ kind, title, owner, due }));
   if (!items.length || busy) return;
   const meeting = get('meeting-title').value.trim();
   get('followups').disabled = true;
   status.textContent = 'Drafting follow-ups from approved items…';
   let report;
   try {
-    if (staticMode) report = (await import('../followups.mjs')).templateFollowups(items,meeting);
+    if (staticMode) report = (await import('../followups.mjs')).templateFollowups(items, meeting);
     else {
       const response = await fetch('/api/followups', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items,meeting})
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, meeting }),
       });
       report = await response.json();
       if (!response.ok) throw new Error(report.error);
@@ -758,27 +1183,46 @@ get('followups').onclick = async () => {
     return;
   }
   const list = get('followup-list');
-  list.replaceChildren(...report.messages.map((message) => {
-    const card = element('article');
-    const heading = element('h3','To: ' + message.to);
-    heading.append(element('span',message.source === 'model' ? 'Drafted by the agent · checks passed' :
-      message.reason ? 'Agent draft replaced · standard wording' : 'Standard wording','badge'));
-    const copy = element('button','Copy','subtle');
-    copy.onclick = () => { navigator.clipboard?.writeText(message.text); copy.textContent = 'Copied'; };
-    card.append(heading);
-    if (message.reason) card.append(element('p',message.reason,'meta'));
-    card.append(element('pre',message.text),copy);
-    return card;
-  }));
+  list.replaceChildren(
+    ...report.messages.map((message) => {
+      const card = element('article');
+      const heading = element('h3', 'To: ' + message.to);
+      heading.append(
+        element(
+          'span',
+          message.source === 'model'
+            ? 'Drafted by the agent · checks passed'
+            : message.reason
+              ? 'Agent draft replaced · standard wording'
+              : 'Standard wording',
+          'badge',
+        ),
+      );
+      const copy = element('button', 'Copy', 'subtle');
+      copy.onclick = () => {
+        navigator.clipboard?.writeText(message.text);
+        copy.textContent = 'Copied';
+      };
+      card.append(heading);
+      if (message.reason) card.append(element('p', message.reason, 'meta'));
+      card.append(element('pre', message.text), copy);
+      return card;
+    }),
+  );
   if (report.gaps.length) {
     const card = element('article');
     const gaps = element('ul');
-    gaps.append(...report.gaps.map((gap) => element('li',gap)));
-    card.append(element('h3','Questions to resolve'),gaps);
+    gaps.append(...report.gaps.map((gap) => element('li', gap)));
+    card.append(element('h3', 'Questions to resolve'), gaps);
     list.append(card);
   }
-  get('followup-note').textContent = 'Drafted from ' + items.length + ' approved item' + (items.length === 1 ? '' : 's') +
-    '. Nothing is sent for you. ' + report.trace.map(({detail}) => detail).join(' ');
+  get('followup-note').textContent =
+    'Drafted from ' +
+    items.length +
+    ' approved item' +
+    (items.length === 1 ? '' : 's') +
+    '. Nothing is sent for you. ' +
+    report.trace.map(({ detail }) => detail).join(' ');
   status.textContent = 'Follow-up drafts ready.';
   get('followup-dialog').showModal();
   sync();
@@ -786,22 +1230,38 @@ get('followups').onclick = async () => {
 download.onclick = () => {
   const file = exportFile();
   if (!file) return;
-  const url = URL.createObjectURL(new Blob([file.text],{type:file.type}));
+  const url = URL.createObjectURL(new Blob([file.text], { type: file.type }));
   const link = element('a');
   link.href = url;
   link.download = file.name;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   status.textContent = 'Export prepared: ' + file.name;
 };
 
-if (!staticMode) fetch('/api/status').then((response) => response.json()).then(({model,available,provider,name}) => {
-  get('mode').textContent = available ? (provider || 'Ollama') + (name ? ' agent (' + name + ')' : '') + ' · Notes are sent to the model' :
-    model ? (provider || 'Ollama') + ' configured · Local rules are available' : 'Server classifier';
-}).catch(() => { get('mode').textContent = 'Service status unavailable'; });
-if (!staticMode) fetch('/api/execution/status').then((response) => response.json()).then(({repository}) => {
-  if (repository) { issueRepository = repository; if (proposals.length) render(); }
-}).catch(() => {});
+if (!staticMode)
+  fetch('/api/status')
+    .then((response) => response.json())
+    .then(({ model, available, provider, name }) => {
+      get('mode').textContent = available
+        ? (provider || 'Ollama') + (name ? ' agent (' + name + ')' : '') + ' · Notes are sent to the model'
+        : model
+          ? (provider || 'Ollama') + ' configured · Local rules are available'
+          : 'Server classifier';
+    })
+    .catch(() => {
+      get('mode').textContent = 'Service status unavailable';
+    });
+if (!staticMode)
+  fetch('/api/execution/status')
+    .then((response) => response.json())
+    .then(({ repository }) => {
+      if (repository) {
+        issueRepository = repository;
+        if (proposals.length) render();
+      }
+    })
+    .catch(() => {});
 renderHistory();
 renderBenchmark();
 sync();

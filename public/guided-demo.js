@@ -10,6 +10,9 @@ export const guidedDemo = {
         "end": 92,
         "owner": "Priya",
         "due": "Friday",
+        "taskSpan": "",
+        "ownerSpan": "Priya",
+        "dueSpan": "Friday",
         "verification": {
           "source": "exact",
           "interpretation": "requires review",
@@ -27,6 +30,9 @@ export const guidedDemo = {
               "end": 91
             }
           },
+          "certainty": "explicit wording",
+          "currentValidity": "requires a full-source policy check",
+          "executionEligibility": "requires server authorization",
           "category": "supported",
           "claim": {
             "status": "source wording",
@@ -47,6 +53,9 @@ export const guidedDemo = {
           "source": "exact",
           "interpretation": "requires review",
           "fields": {},
+          "certainty": "explicit wording",
+          "currentValidity": "requires a full-source policy check",
+          "executionEligibility": "requires server authorization",
           "category": "supported",
           "claim": {
             "status": "source wording"

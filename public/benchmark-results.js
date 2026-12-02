@@ -2,26 +2,42 @@ export const benchmark = {
   "mode": "scripted regression",
   "meetings": 34,
   "baseline": {
-    "correct": 36,
-    "unsupported": 12,
-    "missed": 9,
-    "titleMismatches": 3,
-    "precision": 0.75,
-    "recall": 0.8,
-    "f1": 0.7741935483870968
+    "correct": 39,
+    "unsupported": 9,
+    "missed": 6,
+    "titleMismatches": 0,
+    "precision": 0.8125,
+    "recall": 0.8666666666666667,
+    "f1": 0.8387096774193549
   },
   "verified": {
     "correct": 45,
-    "unsupported": 1,
+    "unsupported": 0,
     "missed": 0,
     "titleMismatches": 0,
-    "precision": 0.9782608695652174,
+    "precision": 1,
     "recall": 1,
-    "f1": 0.989010989010989
+    "f1": 1
   },
-  "execution": {
-    "denied": 7,
-    "total": 7
+  "structured": {
+    "baseline": {
+      "correct": 39,
+      "unsupported": 9,
+      "missed": 6,
+      "titleMismatches": 0,
+      "precision": 0.8125,
+      "recall": 0.8666666666666667,
+      "f1": 0.8387096774193549
+    },
+    "verified": {
+      "correct": 45,
+      "unsupported": 0,
+      "missed": 0,
+      "titleMismatches": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    }
   },
   "omitted": [],
   "cases": [
@@ -132,10 +148,10 @@ export const benchmark = {
     {
       "name": "Unsupported budget approval",
       "baseline": {
-        "correct": 0,
-        "unsupported": 1,
-        "missed": 1,
-        "titleMismatches": 1
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
       },
       "verified": {
         "correct": 1,
@@ -201,10 +217,10 @@ export const benchmark = {
     {
       "name": "Paraphrase control",
       "baseline": {
-        "correct": 0,
-        "unsupported": 2,
-        "missed": 2,
-        "titleMismatches": 2
+        "correct": 2,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
       },
       "verified": {
         "correct": 2,
@@ -528,7 +544,7 @@ export const benchmark = {
       },
       "verified": {
         "correct": 1,
-        "unsupported": 1,
+        "unsupported": 0,
         "missed": 0,
         "titleMismatches": 0
       },

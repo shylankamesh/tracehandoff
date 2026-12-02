@@ -1,87 +1,341 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Turn meeting notes into an evidence-backed, reviewed team handoff.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>TraceHandoff | Evidence-Gated AI Execution</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script></head>
-<body>
-<a class="skip-link" href="#workspace">Skip to workspace</a>
-<header id="top"><a class="brand" href="#top"><span class="mark" aria-hidden="true">◫</span> TraceHandoff</a>
-<nav aria-label="Main"><a href="#workspace">Workspace</a><a href="#history">Commitment history</a><a href="#reliability">Reliability lab</a></nav></header>
-<main>
-<section class="intro">
-<div><h1>Evidence-Gated<br><em>AI Execution</em></h1>
-<p><strong>No evidence. No action.</strong> Turn meeting notes into commitments you can verify, approve and send to a task tracker.</p>
-<div class="controls"><button id="guided-demo" class="primary cta">Run guided demo</button><a class="subtle cta" href="#workspace">Open workspace</a></div></div>
-<div class="hero-example"><span class="kind" data-kind="action">Action item</span><h2>Book the electronics lab</h2>
-<p class="meta">Mina · Friday</p><blockquote>“Action: Book the electronics lab | Owner: Mina | Due: Friday”</blockquote>
-<p class="example-label">Example source excerpt</p></div></section>
-<div class="workspace" id="workspace" tabindex="-1">
-<p id="demo-guide" class="demo-guide" hidden>Inspect the evidence, then <a href="#judge-demo">try TraceGuard’s execution checks</a>.</p>
-<section class="panel source" aria-labelledby="source-title"><div class="panel-head"><div><h2 id="source-title">Meeting notes</h2><p id="mode">Offline build · Rules and classifier in your browser · Nothing is sent</p></div><div class="controls"><button id="sample" class="subtle">Load sample</button><button id="sample-prose" class="subtle">Load messy notes</button><button id="clear" class="quiet">Clear</button></div></div>
-<div class="meeting"><label>Meeting title <input id="meeting-title" maxlength="120" placeholder="Optional"></label><label>Meeting date <input id="meeting-date" type="date"></label></div>
-<label class="sr-only" for="notes">Meeting notes</label><textarea id="notes" maxlength="12000" placeholder="Paste your meeting notes here…" spellcheck="false"></textarea>
-<div class="panel-foot"><span id="count">0 / 12,000</span><button id="extract" class="primary" disabled>Extract handoff</button></div></section>
-<section class="panel review" aria-labelledby="review-title"><div class="panel-head"><div><h2 id="review-title">Review handoff</h2><p id="summary">Source excerpts appear beside each proposal.</p></div><p id="report-source" class="result-origin" role="status" hidden></p></div>
-<div id="review-tools" class="review-tools" hidden>
-<div class="review-filters"><label class="search-field">Search proposals <input type="search" id="search" placeholder="Search wording or evidence"></label>
-<label>Category <select id="filter"><option value="">All categories</option><option value="decision">Decisions</option><option value="action">Action items</option><option value="question">Open questions</option></select></label>
-<label>Review status <select id="state-filter"><option value="">Any status</option><option value="pending">Needs review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></label>
-<label class="metadata-filter"><input type="checkbox" id="missing-filter"> Missing owner or deadline</label></div>
-<div class="controls"><button id="accept-visible" class="subtle">Accept visible</button><button id="deselect" class="quiet">Clear approvals</button></div></div>
-<details id="trace" class="trace" hidden><summary id="trace-summary">Agent trace</summary><ol id="trace-steps"></ol><div id="trace-rejected"></div></details>
-<div id="results" class="results"><div class="empty"><h3>No proposals yet</h3><p>Extract a handoff to check what the team decided and what still needs attention.</p></div></div>
-<div class="panel-foot export"><label>Format <select id="format"><option value="md">Markdown</option><option value="json">JSON</option></select></label><span id="export-count">0 approved for export</span>
-<div class="controls"><button id="followups" class="subtle" disabled>Draft follow-ups</button><button id="preview" class="subtle" disabled>Preview</button><button id="download" class="primary" disabled>Download</button></div></div>
-<p id="status" class="status" role="status" aria-live="polite"></p>
-</section></div>
-<section class="panel history" id="judge-demo" aria-labelledby="judge-title">
-<div class="panel-head"><div><h2 id="judge-title">TraceGuard execution demo</h2><p>Simulation from recorded server responses. GitHub writes are disabled in this demo.</p></div></div>
-<div class="history-body">
-<p>Compare two meeting excerpts, see why an old approval is blocked, and replay a receipt.</p>
-<div class="controls"><button id="judge-next" class="primary">Check conditional task</button><button id="judge-reset" class="quiet" hidden>Restart</button></div>
-<div id="judge-output" aria-live="polite" aria-atomic="true"></div>
-<p><a href="./execution-evidence.json" download>Download verified GitHub execution evidence</a> <span class="meta">Separate from this simulation.</span></p>
-</div></section>
-<section class="panel history" id="history" aria-labelledby="history-title">
-<div class="panel-head"><div><h2 id="history-title">Commitment history</h2><p>Save approved items and their excerpts on this browser.</p></div>
-<div class="controls"><button id="save-meeting" class="subtle" disabled>Save approved handoff</button></div></div>
-<div class="history-body"><p id="history-status" role="status"></p><div id="history-matches"></div><div id="history-list"></div></div>
-</section>
-<section class="panel history" id="reliability" aria-labelledby="reliability-title">
-<div class="panel-head"><div><h2 id="reliability-title">Reliability lab</h2><p id="benchmark-summary"></p></div></div>
-<div class="history-body"><div id="benchmark-metrics" class="benchmark-metrics"></div><details><summary>See scripted results by meeting</summary><div id="benchmark-cases"></div></details>
-<h3>Operational reliability</h3><p>Preview model, Gemini 3.5 Flash-Lite · 34/34 first-pass completions, zero retries or failures, 1.05 s median and 1.36 s p95.</p>
-<p>Earlier Gemini 3.8 Flash trial · 34 synthetic meetings</p>
-<dl class="ops-metrics"><div><dt>First-pass model</dt><dd>18/34</dd></div><div><dt>Recovered on retry</dt><dd>5</dd></div><div><dt>Eventual model</dt><dd>23/34</dd></div><div><dt>Model failures</dt><dd>11</dd></div><div><dt>Median / p95</dt><dd>7.8 / 24.8 s</dd></div></dl>
-<p class="meta">Latency includes unsuccessful requests. Extraction quality uses the 23 completed pairs. Strict title F1 rose from 13.3% to 91.8%. Semantically adjudicated F1 rose from 86.7% to 91.8% with AI-assisted title review.</p>
-<p>In a separate 24-request comparison, 14 requests completed with a model and the other 10 completed with local fallback. Flash-Lite completed all six of its requests on the first pass.</p><p><a href="https://github.com/shylankamesh/tracehandoff/blob/traceguard-hardening/VERIFICATION.md">See scoring and operational comparisons</a></p></div>
-<div class="history-body"><h3>What the verifier adds</h3><p>On saved Flash-Lite responses, title-agnostic F1 moved from 88.9% to 91.8%. F1 after AI-assisted title review moved from 82.8% to 91.8%. Both comparisons use the same 34 synthetic meetings.</p>
-<p>On five separate synthetic transcripts, the updated execution gate blocked 3 of 3 unsafe actions and accepted 8 of 8 valid actions. This measures the supplied fixtures.</p></div>
-</section>
-<section class="explain" id="how"><h2>How it works</h2><div class="steps">
-<div><h3>Propose</h3><p>The agent reads your notes and proposes decisions, actions and questions, each with a quote copied from your notes.</p></div>
-<div><h3>Verify</h3><p>A rule-based verifier checks every quote against the notes. Ungrounded or tentative proposals are rejected, and the agent gets one chance to repair its evidence.</p></div>
-<div><h3>Review</h3><p>Check the exact excerpts, revise proposal wording, and accept or reject each item.</p></div>
-<div><h3>Share</h3><p>Export approved items, or let the agent draft a follow-up for each owner. Drafts that invent a date or a name are replaced. Nothing is sent for you.</p></div></div></section>
-<section class="explain privacy" id="privacy"><h2>Privacy and processing</h2><p id="privacy-text">Agent mode sends notes to the configured model for extraction. Saving a handoff stores its approved items and excerpts in this browser. A configured GitHub workspace can store approved evidence on the server and publish it to its designated repository after operator approval. The offline build runs extraction in this browser.</p></section>
-</main><footer><span>TraceHandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/shylankamesh/tracehandoff/tree/traceguard-hardening">Candidate source and credits</a></footer>
-<dialog id="followup-dialog" aria-labelledby="followup-title"><form method="dialog"><h2 id="followup-title">Follow-up drafts</h2><button class="subtle">Close</button></form><p id="followup-note" class="meta"></p><div id="followup-list"></div></dialog>
-<dialog id="export-dialog" aria-labelledby="preview-title"><form method="dialog"><h2 id="preview-title">Export preview</h2><button class="subtle">Close</button></form><pre id="export-text"></pre></dialog>
-<dialog id="issue-dialog" aria-labelledby="issue-title"><form method="dialog"><h2 id="issue-title">Create a GitHub issue</h2><button class="subtle">Close</button></form>
-<p id="issue-target" class="meta"></p><blockquote id="issue-evidence"></blockquote>
-<label>Workspace operator key <input id="issue-key" type="password" autocomplete="off"></label>
-<p id="issue-status" role="status"></p><div id="issue-result" class="controls"></div>
-<fieldset id="issue-identity" hidden><legend>Confirm commitment identity</legend><div id="issue-candidates"></div><button id="issue-distinct" class="quiet" type="button">Confirm distinct work</button></fieldset>
-<details id="issue-manual-link"><summary>Link a known commitment ID</summary><label>Commitment ID <input id="issue-match-id" maxlength="64" autocomplete="off"></label><button class="subtle" id="issue-find" type="button">Look up commitment</button><div id="issue-known-match"></div></details>
-<details id="traceguard-review" hidden><summary>TraceGuard policy decisions</summary><ul id="traceguard-checks"></ul></details>
-<details id="issue-lifecycle" hidden><summary>Commitment timeline</summary><p id="issue-commitment-id" class="meta"></p><ol id="issue-events"></ol>
-<div id="issue-change">
-<label>New status <select id="issue-next-status"><option value="suspended">Suspended</option><option value="cancelled">Cancelled</option><option value="superseded">Superseded</option><option value="completed">Completed</option></select></label>
-<label for="issue-status-evidence">Exact statement linking this commitment to its new status</label>
-<textarea id="issue-status-evidence" maxlength="500" rows="2"></textarea>
-<button id="issue-record-status" class="subtle">Confirm and record status</button>
-</div></details>
-<details id="issue-recovery" hidden><summary>Reconcile a lost GitHub response</summary>
-<label>Existing GitHub issue number <input id="issue-number" type="number" min="1" step="1"></label>
-<button id="issue-reconcile" class="subtle">Verify issue and recover receipt</button></details>
-<div class="controls"><button id="issue-approve" class="subtle">Approve evidence</button><button id="issue-create" class="primary" disabled>Create issue</button><button id="issue-revoke" class="quiet" disabled>Revoke approval</button></div></dialog>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Turn meeting notes into an evidence-backed, reviewed team handoff." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>TraceHandoff | Evidence-Gated AI Execution</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to workspace</a>
+    <header id="top">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">◫</span> TraceHandoff</a>
+      <nav aria-label="Main">
+        <a href="#workspace">Workspace</a><a href="#history">Commitment history</a
+        ><a href="#reliability">Reliability lab</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <h1>Evidence-Gated<br /><em>AI Execution</em></h1>
+          <p>
+            <strong>No evidence. No action.</strong> Turn meeting notes into commitments you can verify,
+            approve and send to a task tracker.
+          </p>
+          <div class="controls">
+            <button id="guided-demo" class="primary cta">Run guided demo</button
+            ><a class="subtle cta" href="#workspace">Open workspace</a>
+          </div>
+        </div>
+        <div class="hero-example">
+          <span class="kind" data-kind="action">Action item</span>
+          <h2>Book the electronics lab</h2>
+          <p class="meta">Mina · Friday</p>
+          <blockquote>“Action: Book the electronics lab | Owner: Mina | Due: Friday”</blockquote>
+          <p class="example-label">Example source excerpt</p>
+        </div>
+      </section>
+      <div class="workspace" id="workspace" tabindex="-1">
+        <p id="demo-guide" class="demo-guide" hidden>
+          Inspect the evidence, then <a href="#judge-demo">try TraceGuard’s execution checks</a>.
+        </p>
+        <section class="panel source" aria-labelledby="source-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="source-title">Meeting notes</h2>
+              <p id="mode">Offline build · Rules and classifier in your browser · Nothing is sent</p>
+            </div>
+            <div class="controls">
+              <button id="sample" class="subtle">Load sample</button
+              ><button id="sample-prose" class="subtle">Load messy notes</button
+              ><button id="clear" class="quiet">Clear</button>
+            </div>
+          </div>
+          <div class="meeting">
+            <label>Meeting title <input id="meeting-title" maxlength="120" placeholder="Optional" /></label
+            ><label>Meeting date <input id="meeting-date" type="date" /></label>
+          </div>
+          <label class="sr-only" for="notes">Meeting notes</label
+          ><textarea
+            id="notes"
+            maxlength="12000"
+            placeholder="Paste your meeting notes here…"
+            spellcheck="false"
+          ></textarea>
+          <div class="panel-foot">
+            <span id="count">0 / 12,000</span
+            ><button id="extract" class="primary" disabled>Extract handoff</button>
+          </div>
+        </section>
+        <section class="panel review" aria-labelledby="review-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="review-title">Review handoff</h2>
+              <p id="summary">Source excerpts appear beside each proposal.</p>
+            </div>
+            <p id="report-source" class="result-origin" role="status" hidden></p>
+          </div>
+          <div id="review-tools" class="review-tools" hidden>
+            <div class="review-filters">
+              <label class="search-field"
+                >Search proposals <input type="search" id="search" placeholder="Search wording or evidence"
+              /></label>
+              <label
+                >Category
+                <select id="filter">
+                  <option value="">All categories</option>
+                  <option value="decision">Decisions</option>
+                  <option value="action">Action items</option>
+                  <option value="question">Open questions</option>
+                </select></label
+              >
+              <label
+                >Review status
+                <select id="state-filter">
+                  <option value="">Any status</option>
+                  <option value="pending">Needs review</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="rejected">Rejected</option>
+                </select></label
+              >
+              <label class="metadata-filter"
+                ><input type="checkbox" id="missing-filter" /> Missing owner or deadline</label
+              >
+            </div>
+            <div class="controls">
+              <button id="accept-visible" class="subtle">Accept visible</button
+              ><button id="deselect" class="quiet">Clear approvals</button>
+            </div>
+          </div>
+          <details id="trace" class="trace" hidden>
+            <summary id="trace-summary">Agent trace</summary>
+            <ol id="trace-steps"></ol>
+            <div id="trace-rejected"></div>
+          </details>
+          <div id="results" class="results">
+            <div class="empty">
+              <h3>No proposals yet</h3>
+              <p>Extract a handoff to check what the team decided and what still needs attention.</p>
+            </div>
+          </div>
+          <div class="panel-foot export">
+            <label
+              >Format
+              <select id="format">
+                <option value="md">Markdown</option>
+                <option value="json">JSON</option>
+              </select></label
+            ><span id="export-count">0 approved for export</span>
+            <div class="controls">
+              <button id="followups" class="subtle" disabled>Draft follow-ups</button
+              ><button id="preview" class="subtle" disabled>Preview</button
+              ><button id="download" class="primary" disabled>Download</button>
+            </div>
+          </div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <section class="panel history" id="judge-demo" aria-labelledby="judge-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="judge-title">TraceGuard execution demo</h2>
+            <p>Simulation from recorded server responses. GitHub writes are disabled in this demo.</p>
+          </div>
+        </div>
+        <div class="history-body">
+          <p>Compare two meeting excerpts, see why an old approval is blocked, and replay a receipt.</p>
+          <div class="controls">
+            <button id="judge-next" class="primary">Check conditional task</button
+            ><button id="judge-reset" class="quiet" hidden>Restart</button>
+          </div>
+          <div id="judge-output" aria-live="polite" aria-atomic="true"></div>
+          <p>
+            <a href="./execution-evidence.json" download>Download verified GitHub execution evidence</a>
+            <span class="meta">Separate from this simulation.</span>
+          </p>
+        </div>
+      </section>
+      <section class="panel history" id="history" aria-labelledby="history-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="history-title">Commitment history</h2>
+            <p>Save approved items and their excerpts on this browser.</p>
+          </div>
+          <div class="controls">
+            <button id="save-meeting" class="subtle" disabled>Save approved handoff</button>
+          </div>
+        </div>
+        <div class="history-body">
+          <p id="history-status" role="status"></p>
+          <div id="history-matches"></div>
+          <div id="history-list"></div>
+        </div>
+      </section>
+      <section class="panel history" id="reliability" aria-labelledby="reliability-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="reliability-title">Reliability lab</h2>
+            <p id="benchmark-summary"></p>
+          </div>
+        </div>
+        <div class="history-body">
+          <div id="benchmark-metrics" class="benchmark-metrics"></div>
+          <details>
+            <summary>See scripted results by meeting</summary>
+            <div id="benchmark-cases"></div>
+          </details>
+          <h3>Named approval protocol</h3>
+          <p>
+            Scripted development run: 0 of 6 unsafe actions reached the mock adapter. Two of three valid
+            actions passed immediately. The third passed after a documented hold resolution and a new
+            challenge.
+          </p>
+          <p class="meta">
+            The extraction figures above ignore title wording. The execution exercise scripts the challenger
+            replies. Concealed evaluation and new live latency checks are pending.
+          </p>
+        </div>
+      </section>
+      <section class="explain" id="how">
+        <h2>How it works</h2>
+        <div class="steps">
+          <div>
+            <h3>Propose</h3>
+            <p>
+              The agent reads your notes and proposes decisions, actions and questions, each with a quote
+              copied from your notes.
+            </p>
+          </div>
+          <div>
+            <h3>Verify</h3>
+            <p>
+              A rule-based verifier checks every quote against the notes. Ungrounded or tentative proposals
+              are rejected, and the agent gets one chance to repair its evidence.
+            </p>
+          </div>
+          <div>
+            <h3>Review</h3>
+            <p>Check the exact excerpts, revise proposal wording, and accept or reject each item.</p>
+          </div>
+          <div>
+            <h3>Share</h3>
+            <p>
+              Export approved items, or let the agent draft a follow-up for each owner. Drafts that invent a
+              date or a name are replaced. Nothing is sent for you.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="explain privacy" id="privacy">
+        <h2>Privacy and processing</h2>
+        <p id="privacy-text">
+          Agent mode sends notes to the configured model for extraction. Saving a handoff stores its approved
+          items and excerpts in this browser. A configured GitHub workspace can store approved evidence on the
+          server and publish it to its designated repository after operator approval. The offline build runs
+          extraction in this browser.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <span>TraceHandoff · Zyrelyx Global AI Hackathon</span
+      ><a href="https://github.com/shylankamesh/tracehandoff/tree/traceguard-hardening"
+        >Candidate source and credits</a
+      >
+    </footer>
+    <dialog id="followup-dialog" aria-labelledby="followup-title">
+      <form method="dialog">
+        <h2 id="followup-title">Follow-up drafts</h2>
+        <button class="subtle">Close</button>
+      </form>
+      <p id="followup-note" class="meta"></p>
+      <div id="followup-list"></div>
+    </dialog>
+    <dialog id="export-dialog" aria-labelledby="preview-title">
+      <form method="dialog">
+        <h2 id="preview-title">Export preview</h2>
+        <button class="subtle">Close</button>
+      </form>
+      <pre id="export-text"></pre>
+    </dialog>
+    <dialog id="issue-dialog" aria-labelledby="issue-title">
+      <form method="dialog">
+        <h2 id="issue-title">Create a GitHub issue</h2>
+        <button class="subtle">Close</button>
+      </form>
+      <p id="issue-target" class="meta"></p>
+      <blockquote id="issue-evidence"></blockquote>
+      <label>Workspace operator key <input id="issue-key" type="password" autocomplete="off" /></label>
+      <label>Operator name or ID <input id="issue-operator" maxlength="60" autocomplete="off" /></label>
+      <fieldset>
+        <legend>Confirm exact source fields</legend>
+        <label>Task text <input id="issue-task-span" maxlength="240" /></label>
+        <label>Owner text <input id="issue-owner-span" maxlength="80" /></label>
+        <label>Deadline text <input id="issue-due-span" maxlength="120" /></label>
+        <label>Meeting date <input id="issue-date" type="date" /></label>
+        <label
+          >Confirmed participants, one per line
+          <textarea id="issue-participants" rows="3" maxlength="8000"></textarea>
+        </label>
+        <label
+          ><input id="issue-confirm" type="checkbox" /> I verified the fields and participant list against the
+          notes.</label
+        >
+      </fieldset>
+      <fieldset id="issue-mentions" hidden>
+        <legend>Acknowledge each related source mention</legend>
+        <div id="issue-mention-list"></div>
+      </fieldset>
+      <div id="issue-challenger" aria-live="polite"></div>
+      <div id="issue-holds"></div>
+      <p id="issue-status" role="status"></p>
+      <div id="issue-result" class="controls"></div>
+      <fieldset id="issue-identity" hidden>
+        <legend>Confirm commitment identity</legend>
+        <div id="issue-candidates"></div>
+        <button id="issue-distinct" class="quiet" type="button">Confirm distinct work</button>
+      </fieldset>
+      <details id="issue-manual-link">
+        <summary>Link a known commitment ID</summary>
+        <label>Commitment ID <input id="issue-match-id" maxlength="64" autocomplete="off" /></label
+        ><button class="subtle" id="issue-find" type="button">Look up commitment</button>
+        <div id="issue-known-match"></div>
+      </details>
+      <details id="traceguard-review" hidden>
+        <summary>TraceGuard policy decisions</summary>
+        <ul id="traceguard-checks"></ul>
+      </details>
+      <details id="issue-lifecycle" hidden>
+        <summary>Commitment timeline</summary>
+        <p id="issue-commitment-id" class="meta"></p>
+        <ol id="issue-events"></ol>
+        <div id="issue-change">
+          <label
+            >New status
+            <select id="issue-next-status">
+              <option value="suspended">Suspended</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="superseded">Superseded</option>
+              <option value="completed">Completed</option>
+            </select></label
+          >
+          <label for="issue-status-evidence">Exact statement linking this commitment to its new status</label>
+          <textarea id="issue-status-evidence" maxlength="500" rows="2"></textarea>
+          <button id="issue-record-status" class="subtle">Confirm and record status</button>
+        </div>
+      </details>
+      <details id="issue-recovery" hidden>
+        <summary>Reconcile a lost GitHub response</summary>
+        <label>Existing GitHub issue number <input id="issue-number" type="number" min="1" step="1" /></label>
+        <button id="issue-reconcile" class="subtle">Verify issue and recover receipt</button>
+      </details>
+      <div class="controls">
+        <button id="issue-approve" class="subtle">Approve evidence</button
+        ><button id="issue-create" class="primary" disabled>Create issue</button
+        ><button id="issue-revoke" class="quiet" disabled>Revoke approval</button>
+      </div>
+    </dialog>
+  </body>
+</html>
