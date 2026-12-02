@@ -27,6 +27,22 @@ try {
   steps.push({label:'Check conditional task',title:'Conditional task blocked',quote:conditional,
     summary:'The API returned HTTP 422. TraceGuard found no unconditional commitment.',policy:blocked.policy});
 
+  const valid = 'Élodie: I’ll update the registration form by Monday.';
+  const original = await post('approve',evidence(valid),200);
+  steps.push({label:'Approve a natural-language commitment',title:'Explicit commitment approved',quote:valid,
+    summary:'The speaker establishes the owner, the source gives the deadline, and the operator approved version 1.',policy:original.policy});
+
+  const cancellation = 'The registration form task was cancelled.';
+  const revisedNotes = valid + '\n' + cancellation;
+  const stopped = await post('approve',{notes:revisedNotes,quote:valid},422);
+  assert.equal(stopped.policy.find(({id}) => id === 'unresolved-conflicts').evidence.quote,cancellation);
+  await post('commitments/' + original.commitmentId + '/status',
+    {notes:revisedNotes,quote:cancellation,status:'cancelled',version:1,confirmed:true},200);
+  await post(original.id,{},409);
+  assert.equal(writes,0);
+  steps.push({label:'Read the later cancellation',title:'Later cancellation blocked the earlier approval',quote:cancellation,
+    summary:'The complete notes blocked approval. The operator then recorded the relevant cancellation on the existing commitment. Retrying that approval returned HTTP 409.',policy:stopped.policy});
+
   const first = 'Priya will send the accessibility checklist by Friday.';
   const changed = 'Ravi will send the accessibility checklist by Monday.';
   const approved = await post('approve',evidence(first),200);

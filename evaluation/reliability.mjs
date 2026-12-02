@@ -15,7 +15,7 @@ const cases = [], omitted = [], reviewQueue = new Map();
 const key = ({kind,quote,owner,due}) => JSON.stringify([kind,quote,owner || '',due || '']);
 const titleKey = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-function measure(name,items,expected,semantic) {
+function measure(name,items,expected,scoring) {
   const remaining = new Map(expected.map((item) => [key(item),item]));
   let correct = 0;
   let titleMismatches = 0;
@@ -28,7 +28,7 @@ function measure(name,items,expected,semantic) {
     const id = sourceHash(JSON.stringify([name,match,titleKey(item.title)])).slice(0,20);
     if (!exact && !annotated) reviewQueue.set(id,{id,meeting:name,quote:item.quote,title:item.title,kind:item.kind,
       owner:item.owner,due:item.due,reference:reference.title});
-    if (exact || semantic && (annotated || adjudications[id]?.decision === 'equivalent')) {
+    if (scoring === 'structured' || exact || scoring === 'semantic' && (annotated || adjudications[id]?.decision === 'equivalent')) {
       correct++;
       remaining.delete(match);
     } else titleMismatches++;
@@ -79,17 +79,20 @@ for (let i = 0; !from && i < meetings.length; i += concurrency) {
   rows.push(...await Promise.all(meetings.slice(i,i + concurrency).map(evaluate)));
 }
 const baseline = totals(), verified = totals(), semantic = {baseline:totals(),verified:totals()};
+const structured = {baseline:totals(),verified:totals()};
 const references = new Map(meetings.map(({name,expected}) => [name,expected]));
 for (const row of rows) {
   if (row.failure) { omitted.push(row); continue; }
   const expected = references.get(row.name);
   const entry = {...row};
   for (const [path,aggregate] of [['baseline',baseline],['verified',verified]]) {
-    entry[path] = measure(row.name,row.outputs[path],expected,false);
-    const adjudicated = measure(row.name,row.outputs[path],expected,true);
+    entry[path] = measure(row.name,row.outputs[path],expected,'strict');
+    const adjudicated = measure(row.name,row.outputs[path],expected,'semantic');
+    const fields = measure(row.name,row.outputs[path],expected,'structured');
     for (const field of Object.keys(aggregate)) {
       aggregate[field] += entry[path][field];
       semantic[path][field] += adjudicated[field];
+      structured[path][field] += fields[field];
     }
   }
   cases.push(entry);
@@ -113,6 +116,7 @@ const denied = denialCases.filter((overrides) => !traceGuard({...parameters,...o
 const elapsed = [...cases.map(({verifiedMs}) => verifiedMs),...omitted.map(({elapsedMs}) => elapsedMs)];
 const result = {mode:original?.mode || provider?.name || 'scripted regression',meetings:cases.length,
   baseline:metric(baseline),verified:metric(verified),semantic:{baseline:metric(semantic.baseline),verified:metric(semantic.verified)},
+  structured:{baseline:metric(structured.baseline),verified:metric(structured.verified)},
   operations:{scheduled:rows.length,firstPass:cases.filter(({attempts}) => attempts.length <= 1).length,
     eventual:cases.length,failed:omitted.length,retried:rows.filter(({attempts}) => attempts.length > 1).length,
     degradedRepairs:rows.filter(({repairs}) => repairs?.some(({outcome}) => outcome !== 'ok')).length,

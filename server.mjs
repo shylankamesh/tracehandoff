@@ -8,6 +8,28 @@ import {templateFollowups} from './followups.mjs';
 import {geminiModel, ollamaModel, geminiConfigured} from './providers.mjs';
 import {configureExecution} from './execution.mjs';
 
+export function clientLimiter({limit,capacity = 5000,windowMs = 600000,clock = Date.now}) {
+  // First-seen order also orders expiration. Full capacity rejects new clients
+  // until a bucket expires. Requests already denied never allocate more memory.
+  const buckets = new Map();
+  return (ip) => {
+    const now = clock();
+    for (const [key,bucket] of buckets) {
+      if (now < bucket.expiresAt) break;
+      buckets.delete(key);
+    }
+    const existing = buckets.get(ip);
+    if (existing) {
+      if (existing.count >= limit) return true;
+      existing.count++;
+      return false;
+    }
+    if (limit <= 0 || buckets.size >= capacity) return true;
+    buckets.set(ip,{count:1,expiresAt:now + windowMs});
+    return false;
+  };
+}
+
 // Provider order: an injected model (tests), Gemini when Google credentials are
 // configured, Ollama when a model name is given, otherwise the local classifier.
 export function createServer({model = process.env.OLLAMA_MODEL, host = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
@@ -25,14 +47,7 @@ export function createServer({model = process.env.OLLAMA_MODEL, host = process.e
       status:explanation + report.status};
   };
   let running = 0, day = '', used = 0;
-  const hits = new Map();
-  const limited = (ip) => {
-    const now = Date.now(), recent = (hits.get(ip) || []).filter((time) => now - time < 600000);
-    recent.push(now);
-    hits.set(ip,recent);
-    if (hits.size > 5000) hits.clear();
-    return recent.length > perClient;
-  };
+  const limited = clientLimiter({limit:perClient});
   const budget = () => {
     const today = new Date().toISOString().slice(0,10);
     if (today !== day) { day = today; used = 0; }

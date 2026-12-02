@@ -15,7 +15,9 @@ const item = {
 export const proposalSchema = {
   type:'object', additionalProperties:false, required:['items'],
   properties:{items:{type:'array',maxItems:30,items:{
-    type:'object',additionalProperties:false,required:Object.keys(item),properties:item}}}
+    type:'object',additionalProperties:false,required:Object.keys(item),properties:{...item,fieldEvidence:{
+      type:'object',additionalProperties:false,properties:{owner:{type:'string',maxLength:120},due:{type:'string',maxLength:120}}
+    }}}}}
 };
 export const repairSchema = {
   type:'object', additionalProperties:false, required:['repairs'],
@@ -32,6 +34,7 @@ export const extractPrompt = [
   'Return only explicit decisions, commitments (actions), and unresolved questions.',
   'For each item copy one exact, contiguous quote from the notes that supports it, character for character.',
   'Write a short title in your own words. Set owner and due to the exact wording in the quote, or an empty string.',
+  'You may include fieldEvidence with exact owner and due substrings when those fields are explicit.',
   'Never infer a commitment, an owner, or a deadline. Skip tentative ideas, suggestions and conditional plans.',
   'Return an empty list if nothing qualifies.'
 ].join(' ');

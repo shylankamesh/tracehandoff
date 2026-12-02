@@ -29,8 +29,10 @@ AI coding assistants assisted with design, implementation and testing. Source an
 
 ## Submission readiness
 
-- [Public release candidate source and credits](https://github.com/shylankamesh/tracehandoff/tree/traceguard-release)
-- [Release preview](https://traceguard-release---tracehandoff-6qnzh7osla-el.a.run.app/)
+The hardened policy checks for later cancellation or reassignment before approving supplied notes. On five synthetic multi-speaker transcripts, it blocked all three unsafe actions and accepted all eight valid actions. On saved Flash-Lite responses, title-agnostic F1 rose from 88.9% to 91.8%, and AI-assisted semantic scoring rose from 82.8% to 91.8%. See the verification report for scope and limitations.
+
+- [Public release candidate source and credits](https://github.com/shylankamesh/tracehandoff/tree/traceguard-hardening)
+- [Hardening preview](https://traceguard-hardening---tracehandoff-6qnzh7osla-el.a.run.app/)
 - [Public execution evidence](public/execution-evidence.json)
 - [Verification report and limits](VERIFICATION.md)
 - [Three-minute script](DEMO.md)

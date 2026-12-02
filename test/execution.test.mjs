@@ -189,7 +189,7 @@ test('TraceGuard blocks conflicting and superseded work and reconciles a lost Gi
   const approved = await (await request('approve',{notes:quote,quote})).json();
   const next = 'The budget report task was superseded.';
   const change = await request('commitments/' + approved.commitmentId + '/status',
-    {status:'superseded',version:1,notes:next,quote:next});
+    {status:'superseded',version:1,confirmed:true,notes:next,quote:next});
   assert.equal((await change.json()).version,2);
   const blocked = await request(approved.id,{});
   assert.equal(blocked.status,409);

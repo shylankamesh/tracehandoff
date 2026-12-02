@@ -308,8 +308,11 @@ async function issueRequest(path, body) {
 function showPolicies(checks = []) {
   get('traceguard-review').hidden = !checks.length;
   get('traceguard-review').open = checks.some(({passed}) => !passed);
-  get('traceguard-checks').replaceChildren(...checks.map(({passed,explanation}) =>
-    element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation)));
+  get('traceguard-checks').replaceChildren(...checks.map(({passed,explanation,evidence}) => {
+    const row = element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation);
+    if (evidence?.quote) row.append(element('blockquote',evidence.quote));
+    return row;
+  }));
 }
 
 function lookupCommitment(id) {
@@ -351,7 +354,7 @@ get('issue-record-status').onclick = async () => {
   const quote = get('issue-status-evidence').value.trim();
   try {
     await issueRequest('commitments/' + session.commitmentId + '/status',{
-      version:session.version,status:get('issue-next-status').value,notes:quote,quote
+      version:session.version,status:get('issue-next-status').value,confirmed:true,notes:quote,quote
     });
     if (session !== issueSession) return;
     get('issue-create').disabled = true;
@@ -629,8 +632,11 @@ judgeNext.onclick = () => {
     policies.open = true;
     policies.append(element('summary','TraceGuard policy decisions'));
     const checks = element('ul');
-    checks.append(...step.policy.map(({passed,explanation}) =>
-      element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation)));
+    checks.append(...step.policy.map(({passed,explanation,evidence}) => {
+      const row = element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation);
+      if (evidence?.quote) row.append(element('blockquote',evidence.quote));
+      return row;
+    }));
     policies.append(checks);
     card.append(policies);
   }

@@ -80,6 +80,10 @@ The verifier checks exact excerpts, sentence context and explicit owner/deadline
 
 ## Optional GitHub execution
 
+TraceGuard scans the entire supplied note snapshot for later changes, cancellations and ambiguous reversals. The execution policy returns the later excerpt and its offsets when it blocks. Recording a lifecycle change requires the workspace operator, the current version, an explicit confirmation, and exact evidence referring to the selected task. Re-checking a different document does not silently mutate an existing approval. Record the relevant status change or link the matching task as a new version.
+
+A source hash verifies the integrity of the supplied notes. Meeting authenticity and completeness depend on the operator. The application cannot observe changes it has not received. Language patterns can miss paraphrases or block an ambiguous but valid task. Operator access uses one shared workspace key. SQLite integrity depends on the validated persistent filesystem and transactional setup. Cloud durability across instance replacement remains unverified. Public execution uses a labelled simulation.
+
 Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to an Issues-write credential for that repository, `WORKSPACE_KEY` to a random operator key of at least 24 characters, and `EXECUTION_DB` to a SQLite file on a durable writable disk. Use one deployment with one shared database. Keep both secrets in the server environment.
 
 The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.

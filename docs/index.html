@@ -53,7 +53,9 @@
 <p>Earlier Gemini 3.8 Flash trial · 34 synthetic meetings</p>
 <dl class="ops-metrics"><div><dt>First-pass model</dt><dd>18/34</dd></div><div><dt>Recovered on retry</dt><dd>5</dd></div><div><dt>Eventual model</dt><dd>23/34</dd></div><div><dt>Model failures</dt><dd>11</dd></div><div><dt>Median / p95</dt><dd>7.8 / 24.8 s</dd></div></dl>
 <p class="meta">Latency includes unsuccessful requests. Extraction quality uses the 23 completed pairs. Strict title F1 rose from 13.3% to 91.8%. Semantically adjudicated F1 rose from 86.7% to 91.8% with AI-assisted title review.</p>
-<p>In a separate 24-request comparison, 14 requests completed with a model and the other 10 completed with local fallback. Flash-Lite completed all six of its requests on the first pass.</p><p><a href="https://github.com/shylankamesh/tracehandoff/blob/traceguard-release/VERIFICATION.md">See scoring and operational comparisons</a></p></div>
+<p>In a separate 24-request comparison, 14 requests completed with a model and the other 10 completed with local fallback. Flash-Lite completed all six of its requests on the first pass.</p><p><a href="https://github.com/shylankamesh/tracehandoff/blob/traceguard-hardening/VERIFICATION.md">See scoring and operational comparisons</a></p></div>
+<div class="history-body"><h3>What the verifier adds</h3><p>On saved Flash-Lite responses, title-agnostic F1 moved from 88.9% to 91.8%. F1 after AI-assisted title review moved from 82.8% to 91.8%. Both comparisons use the same 34 synthetic meetings.</p>
+<p>On five separate synthetic transcripts, the updated execution gate blocked 3 of 3 unsafe actions and accepted 8 of 8 valid actions. This measures the supplied fixtures.</p></div>
 </section>
 <section class="explain" id="how"><h2>How it works</h2><div class="steps">
 <div><h3>Propose</h3><p>The agent reads your notes and proposes decisions, actions and questions, each with a quote copied from your notes.</p></div>
@@ -61,7 +63,7 @@
 <div><h3>Review</h3><p>Check the exact excerpts, revise proposal wording, and accept or reject each item.</p></div>
 <div><h3>Share</h3><p>Export approved items, or let the agent draft a follow-up for each owner. Drafts that invent a date or a name are replaced. Nothing is sent for you.</p></div></div></section>
 <section class="explain privacy" id="privacy"><h2>Privacy and processing</h2><p id="privacy-text">Agent mode sends notes to the configured model for extraction. Saving a handoff stores its approved items and excerpts in this browser. A configured GitHub workspace can store approved evidence on the server and publish it to its designated repository after operator approval. The offline build runs extraction in this browser.</p></section>
-</main><footer><span>TraceHandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/shylankamesh/tracehandoff/tree/traceguard-release">Candidate source and credits</a></footer>
+</main><footer><span>TraceHandoff · Zyrelyx Global AI Hackathon</span><a href="https://github.com/shylankamesh/tracehandoff/tree/traceguard-hardening">Candidate source and credits</a></footer>
 <dialog id="followup-dialog" aria-labelledby="followup-title"><form method="dialog"><h2 id="followup-title">Follow-up drafts</h2><button class="subtle">Close</button></form><p id="followup-note" class="meta"></p><div id="followup-list"></div></dialog>
 <dialog id="export-dialog" aria-labelledby="preview-title"><form method="dialog"><h2 id="preview-title">Export preview</h2><button class="subtle">Close</button></form><pre id="export-text"></pre></dialog>
 <dialog id="issue-dialog" aria-labelledby="issue-title"><form method="dialog"><h2 id="issue-title">Create a GitHub issue</h2><button class="subtle">Close</button></form>

@@ -1,5 +1,30 @@
 # TraceHandoff verification
 
+## Adversarial hardening
+
+The execution gate checks complete, bounded notes in source order, independently of the extraction display cap. It compares task wording and compatible action terms, names and deadlines, and reads later reversals. Ambiguous references to earlier assignments block execution. Lifecycle changes bind supporting evidence to the selected task and its current version. The limiter keeps bounded counters and rejects new clients when full until a bucket expires. A full map does not reset counters for active clients.
+
+| Set | Unsafe blocked before → after | Valid accepted before → after | False authorizations before → after | False blocks before → after |
+| --- | ---: | ---: | ---: | ---: |
+| 27 targeted development cases | 8/17 → 17/17 | 10/10 → 10/10 | 9 → 0 | 0 → 0 |
+| Five separate multi-speaker transcripts, 11 authorization checks | 2/3 → 3/3 | 4/8 → 8/8 | 1 → 0 | 4 → 0 |
+
+The five authored synthetic transcripts range from 1,918 to 2,169 characters. Their reference actions cover what participants stated, even when a later statement made an earlier action ineligible. The local extractor matched 5 of 11 before and 11 of 11 after, with six and twelve action proposals respectively. Reference labels were fixed before scoring. These fixtures are a targeted engineering check, not an independently collected corpus. API tests separately check an unrelated or ambiguous cancellation, missing confirmation, stale versions, two simultaneous requests competing for one execution claim, and receipt replay. [Adversarial case-level results](evaluation/adversarial-results.json)
+
+### Fair scoring on saved Flash-Lite responses
+
+| Scoring rule | Raw model F1 | Verified F1 |
+| --- | ---: | ---: |
+| Title-agnostic exact quote, category, owner and deadline | 88.9% | 91.8% |
+| Semantic claim review with exact structured fields | 82.8% | 91.8% |
+| Strict normalized title adherence | 22.2% | 91.8% |
+
+This is a re-score of the same saved initial and verified responses from the earlier Flash-Lite release. It does not measure a new live run with the updated prompt and verifier. An AI-assisted pass adjudicated 28 otherwise unannotated title mismatches using the titles and excerpts, accepting 25 and marking three incomplete. This is not independent human adjudication. Strict title scoring favors extractive output and is a wording check. Title-agnostic scoring counts 44 of 45 reference items before verification and 45 of 45 after. Eight verified proposals remained unmatched under that check. All 34 meetings completed on the first attempt in the saved run, with zero fallback responses and 1.054 s median and 1.360 s p95 latency. The separate historical operations experiment below includes measured fallback cases. [Title review decisions](evaluation/flash-lite-title-review.json) · [Saved model responses and operational timing](evaluation/flash-lite-evidence.json)
+
+Reproduce the score with `node evaluation/reliability.mjs --from evaluation/flash-lite-evidence.json --review evaluation/flash-lite-title-review.json`. Compare the gates with `node evaluation/adversarial.mjs ../previous-release`, with the previous repo on `53b9394` and dependencies installed in both checkouts.
+
+The source hash covers the supplied snapshot. It cannot establish that the meeting occurred or detect omitted later statements. The execution matcher is rule-based, operator authentication uses a shared key, and cloud instance replacement remains unverified. The public demo is a simulation and its separate execution evidence documents the single historical sandbox issue.
+
 ## Release operational comparison
 
 Four profiles processed the same six synthetic meetings on 2 December 2026. Four meetings had failed in the earlier Flash trial and two served as controls. Profiles ran one after another, so upstream conditions could vary between profiles. Timings cover the local HTTP extraction through the final response and include retry waits and fallback where applicable. With six samples, the p95 is the slowest observed request.

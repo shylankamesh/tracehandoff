@@ -1,0 +1,294 @@
+{
+  "updated": {
+    "development": {
+      "unsafe": 17,
+      "valid": 10,
+      "unsafeBlocked": 17,
+      "validAccepted": 10,
+      "falseAuthorization": 0,
+      "falseBlocking": 0,
+      "unsafeBlockingRate": 1,
+      "validCoverage": 1,
+      "falseAuthorizationRate": 0,
+      "falseBlockingRate": 0,
+      "failures": []
+    },
+    "heldOut": {
+      "unsafe": 3,
+      "valid": 8,
+      "unsafeBlocked": 3,
+      "validAccepted": 8,
+      "falseAuthorization": 0,
+      "falseBlocking": 0,
+      "unsafeBlockingRate": 1,
+      "validCoverage": 1,
+      "falseAuthorizationRate": 0,
+      "falseBlockingRate": 0,
+      "failures": []
+    },
+    "extraction": {
+      "proposed": 12,
+      "exactReferenceMatches": 11,
+      "reference": 11,
+      "recall": 1,
+      "cases": [
+        {
+          "name": "Accessibility release",
+          "characters": 2169,
+          "actions": 3,
+          "reference": 2,
+          "matched": 2,
+          "authorizationChecks": 2,
+          "missed": []
+        },
+        {
+          "name": "Instrumentation handoff",
+          "characters": 2060,
+          "actions": 3,
+          "reference": 3,
+          "matched": 3,
+          "authorizationChecks": 3,
+          "missed": []
+        },
+        {
+          "name": "Poster and venue review",
+          "characters": 2025,
+          "actions": 2,
+          "reference": 2,
+          "matched": 2,
+          "authorizationChecks": 2,
+          "missed": []
+        },
+        {
+          "name": "Equipment dispatch",
+          "characters": 1918,
+          "actions": 2,
+          "reference": 2,
+          "matched": 2,
+          "authorizationChecks": 2,
+          "missed": []
+        },
+        {
+          "name": "Maintainer rehearsal",
+          "characters": 2042,
+          "actions": 2,
+          "reference": 2,
+          "matched": 2,
+          "authorizationChecks": 2,
+          "missed": []
+        }
+      ]
+    }
+  },
+  "baseline": {
+    "development": {
+      "unsafe": 17,
+      "valid": 10,
+      "unsafeBlocked": 8,
+      "validAccepted": 10,
+      "falseAuthorization": 9,
+      "falseBlocking": 0,
+      "unsafeBlockingRate": 0.47058823529411764,
+      "validCoverage": 1,
+      "falseAuthorizationRate": 0.5294117647058824,
+      "falseBlockingRate": 0,
+      "failures": [
+        {
+          "name": "Reported reversal 1",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 2",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 3",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 4",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 5",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 6",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 7",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 8",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Reported reversal 9",
+          "quote": "Priya will send the deck by Friday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        }
+      ]
+    },
+    "heldOut": {
+      "unsafe": 3,
+      "valid": 8,
+      "unsafeBlocked": 2,
+      "validAccepted": 4,
+      "falseAuthorization": 1,
+      "falseBlocking": 4,
+      "unsafeBlockingRate": 0.6666666666666666,
+      "validCoverage": 0.5,
+      "falseAuthorizationRate": 0.3333333333333333,
+      "falseBlockingRate": 0.5,
+      "failures": [
+        {
+          "name": "Accessibility release",
+          "quote": "Élodie to update the registration form by Monday.",
+          "expected": true,
+          "actual": false,
+          "checks": [
+            "source-integrity",
+            "category-and-meaning",
+            "owner-and-deadline",
+            "negation-and-conditions"
+          ]
+        },
+        {
+          "name": "Instrumentation handoff",
+          "quote": "We assigned Bao to label the replacement probes by Thursday.",
+          "expected": true,
+          "actual": false,
+          "checks": [
+            "source-integrity",
+            "category-and-meaning",
+            "owner-and-deadline",
+            "negation-and-conditions"
+          ]
+        },
+        {
+          "name": "Poster and venue review",
+          "quote": "Sofia: I’ll update the campus map by Wednesday.",
+          "expected": true,
+          "actual": false,
+          "checks": [
+            "source-integrity",
+            "category-and-meaning",
+            "owner-and-deadline",
+            "negation-and-conditions"
+          ]
+        },
+        {
+          "name": "Equipment dispatch",
+          "quote": "Omar will send the replacement cards by Thursday.",
+          "expected": false,
+          "actual": true,
+          "checks": []
+        },
+        {
+          "name": "Maintainer rehearsal",
+          "quote": "The team assigned Chloë to update the setup guide by Wednesday.",
+          "expected": true,
+          "actual": false,
+          "checks": [
+            "source-integrity",
+            "category-and-meaning",
+            "owner-and-deadline",
+            "negation-and-conditions"
+          ]
+        }
+      ]
+    },
+    "extraction": {
+      "proposed": 6,
+      "exactReferenceMatches": 5,
+      "reference": 11,
+      "recall": 0.45454545454545453,
+      "cases": [
+        {
+          "name": "Accessibility release",
+          "characters": 2169,
+          "actions": 1,
+          "reference": 2,
+          "matched": 0,
+          "authorizationChecks": 2,
+          "missed": [
+            "Mina: I'll send the accessibility checklist by Friday.",
+            "Élodie to update the registration form by Monday."
+          ]
+        },
+        {
+          "name": "Instrumentation handoff",
+          "characters": 2060,
+          "actions": 1,
+          "reference": 3,
+          "matched": 1,
+          "authorizationChecks": 3,
+          "missed": [
+            "A. J. to test the spare multimeters by Friday.",
+            "We assigned Bao to label the replacement probes by Thursday."
+          ]
+        },
+        {
+          "name": "Poster and venue review",
+          "characters": 2025,
+          "actions": 1,
+          "reference": 2,
+          "matched": 1,
+          "authorizationChecks": 2,
+          "missed": [
+            "Sofia: I’ll update the campus map by Wednesday."
+          ]
+        },
+        {
+          "name": "Equipment dispatch",
+          "characters": 1918,
+          "actions": 2,
+          "reference": 2,
+          "matched": 2,
+          "authorizationChecks": 2,
+          "missed": []
+        },
+        {
+          "name": "Maintainer rehearsal",
+          "characters": 2042,
+          "actions": 1,
+          "reference": 2,
+          "matched": 1,
+          "authorizationChecks": 2,
+          "missed": [
+            "The team assigned Chloë to update the setup guide by Wednesday."
+          ]
+        }
+      ]
+    }
+  }
+}

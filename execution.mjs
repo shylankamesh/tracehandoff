@@ -201,21 +201,23 @@ export async function configureExecution(env, request = fetch) {
   }
 
   function lifecycle(req,res) {
-    const {status,notes,quote,version} = req.body || {};
-    if (typeof notes !== 'string' || notes.length > 12000 || typeof quote !== 'string' || !Number.isInteger(version)) {
-      return res.status(400).json({error:'Supply the current version, source notes and exact status excerpt.'});
+    const {status,notes,quote,version,confirmed} = req.body || {};
+    if (typeof notes !== 'string' || notes.length > 12000 || typeof quote !== 'string' || quote.length > 500 ||
+        !Number.isInteger(version) || confirmed !== true) {
+      return res.status(400).json({error:'Confirm the current version and supply its source notes and exact status excerpt.'});
     }
-    const evidence = statusEvidence(status,notes,quote);
-    if (!evidence) return res.status(422).json({error:'The exact excerpt must explicitly establish the new status.'});
     const result = atomic(() => {
       const row = readIdentity.get(req.params.id,repository);
       if (!row) return 404;
       if (row.version !== version || !['approved','suspended','executed'].includes(row.status) ||
           byCommitmentAndState.get(row.id,'creating')) return 409;
+      const evidence = statusEvidence(status,notes,quote,JSON.parse(row.action));
+      if (!evidence) return 422;
       transition.run(status,row.id);
       appendEvent(row.id,row.version + 1,status,evidence);
       return readCommitment.get(row.id);
     });
+    if (result === 422) return res.status(422).json({error:'The exact excerpt must explicitly establish this status for the selected commitment.'});
     if (typeof result === 'number') return res.status(result).json({error:'The commitment was not found or its version or state changed.'});
     return res.json(result);
   }

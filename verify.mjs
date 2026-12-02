@@ -1,4 +1,4 @@
-import {labelled, uncertain, conditional, labelKind, metadata, explicitKind} from './local-extract.mjs';
+import {labelled, isTentative, labelKind, metadata, explicitKind, sourceStatements} from './local-extract.mjs';
 
 // Deterministic verifier. Every model proposal passes through here before a
 // person sees it. The verifier never calls a model.
@@ -10,25 +10,28 @@ export const reasons = {
   duplicate: 'Another proposal already uses this evidence.',
   'label-conflict': 'The notes label this line as a different type.',
   'category-conflict': 'The wording supports a different category.',
-  tentative: 'The surrounding notes describe a tentative or conditional commitment.'
+  tentative: 'The surrounding notes describe a tentative or conditional commitment.',
+  'unsupported-category': 'The source wording does not establish a decision or question.'
 };
 const kinds = ['decision','action','question'];
 const sentenceSegmenter = new Intl.Segmenter('en', {granularity:'sentence'});
 
-function contexts(notes, sentences, quote, kind) {
+function contexts(notes, sentences, rows, quote, kind) {
   if (!notes.includes(quote)) quote = quote.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g,'').trim();
   if (quote.length < 8) return [];
   const matches = [];
   for (let start = notes.indexOf(quote); start >= 0; start = notes.indexOf(quote,start + 1)) {
     const first = sentences.containing(start + quote.length - quote.trimStart().length);
     const last = sentences.containing(start + quote.trimEnd().length - 1);
-    const context = notes.slice(first.index,last.index + last.segment.length).trimEnd();
+    const end = start + quote.length;
+    const row = rows.find((entry) => entry.start <= start && entry.end >= end);
+    const context = row?.quote || notes.slice(first.index,last.index + last.segment.length).trimEnd();
     const label = labelled.exec(context.trim()) || labelled.exec(quote);
     const statement = (label ? label[2].split('|')[0] : context).trim();
-    const category = label ? labelKind(label[1]) : first.index === last.index ? explicitKind(statement) : '';
-    const reason = kind !== 'question' && (uncertain.test(statement) || conditional.test(statement)) ? 'tentative' :
-      category && category !== kind ? (label ? 'label-conflict' : 'category-conflict') : '';
-    matches.push({start,quote,context,contextStart:first.index,statement,category,reason});
+    const category = label ? labelKind(label[1]) : row || first.index === last.index ? explicitKind(statement) : '';
+    const reason = isTentative(statement,kind) ? 'tentative' : category && category !== kind ?
+      (label ? 'label-conflict' : 'category-conflict') : !category && kind !== 'action' ? 'unsupported-category' : '';
+    matches.push({start,quote,context,contextStart:row?.start ?? first.index,statement,category,reason});
   }
   return matches;
 }
@@ -36,6 +39,7 @@ function contexts(notes, sentences, quote, kind) {
 export function verify(notes, proposals, taken = new Set()) {
   const accepted = [], rejected = [];
   const sentences = sentenceSegmenter.segment(notes);
+  const rows = sourceStatements(notes);
   let cleared = 0;
   const reject = (item, reason, extra = {}) => rejected.push({
     kind:kinds.includes(item?.kind) ? item.kind : 'action',
@@ -47,7 +51,7 @@ export function verify(notes, proposals, taken = new Set()) {
         typeof item.quote !== 'string' || item.quote.trim().length < 8 || item.quote.length > 500) {
       reject(item,'invalid'); continue;
     }
-    const matches = contexts(notes,sentences,item.quote,item.kind);
+    const matches = contexts(notes,sentences,rows,item.quote,item.kind);
     if (!matches.length) { reject(item,'quote-not-found'); continue; }
     const eligible = matches.filter(({reason}) => !reason);
     if (matches.length > 1 && eligible.length !== 1) { reject(item,'ambiguous-quote'); continue; }
@@ -62,6 +66,7 @@ export function verify(notes, proposals, taken = new Set()) {
     }
     const rule = item.kind === 'action' ? metadata(quote) : {owner:'',due:''};
     const fields = {};
+    const modelSpans = {};
     const keep = (field, value, ruleValue) => {
       if (item.kind !== 'action') return '';
       if (typeof value !== 'string' || !value.trim()) {
@@ -72,6 +77,8 @@ export function verify(notes, proposals, taken = new Set()) {
       if (ruleValue && clean.toLowerCase() === ruleValue.toLowerCase()) {
         const index = quote.indexOf(ruleValue);
         fields[field] = {status:'supported',quote:ruleValue,start:start + index,end:start + index + ruleValue.length};
+        const snippet = item.fieldEvidence?.[field === 'deadline' ? 'due' : field];
+        if (snippet === ruleValue) modelSpans[field] = fields[field];
         return ruleValue;
       }
       fields[field] = ruleValue ? {status:'contradicted',quote:ruleValue,proposed:clean} :
@@ -84,9 +91,12 @@ export function verify(notes, proposals, taken = new Set()) {
     const title = statement.slice(0,180);
     const originalTitle = item.title.trim();
     taken.add(quote);
-    accepted.push({kind:item.kind,title,quote,start,end,
-      owner:keep('owner',item.owner,rule.owner),due:keep('deadline',item.due,rule.due),
+    const owner = keep('owner',item.owner,rule.owner), due = keep('deadline',item.due,rule.due);
+    accepted.push({kind:item.kind,title,quote,start,end,owner,due,
       verification:{source:'exact',interpretation:'requires review',fields,
+        certainty:category ? 'explicit wording' : 'requires clarification',currentValidity:'requires a full-source policy check',
+        executionEligibility:'requires server authorization',
+        ...(Object.keys(modelSpans).length ? {confirmedModelSpans:modelSpans} : {}),
         category:category ? 'supported' : 'requires review',
         claim:{status:'source wording',...(title !== originalTitle ? {replaced:true} : {})},
         ...(matches.length > 1 ? {occurrence:'only compatible context'} : {})},origin:item.origin || 'Model proposal'});
