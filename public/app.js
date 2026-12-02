@@ -93,61 +93,44 @@ function element(tag, value, className) {
 }
 
 function renderBenchmark() {
-  const percent = (value) => Math.round(value * 100) + '%';
-  get('benchmark-summary').textContent =
-    benchmark.meetings +
-    ' synthetic meetings · ' +
-    benchmark.mode +
-    ' · Both paths start with the same proposals.';
-  if (benchmark.execution)
-    get('benchmark-summary').textContent +=
-      ' · TraceGuard denied ' +
-      benchmark.execution.denied +
-      '/' +
-      benchmark.execution.total +
-      ' simulated execution attempts.';
-  for (const [label, key] of [
-    ['Before verification', 'baseline'],
-    ['After verification', 'verified'],
-  ]) {
-    const result = benchmark[key];
-    const card = element('article');
-    card.append(
-      element('h3', label),
-      element(
-        'p',
-        'Precision ' +
-          percent(result.precision) +
-          ' · Recall ' +
-          percent(result.recall) +
-          ' · F1 ' +
-          percent(result.f1),
-      ),
-      element(
-        'p',
-        result.correct + ' correct · ' + result.unsupported + ' unsupported · ' + result.missed + ' missed',
-        'meta',
-      ),
-    );
-    get('benchmark-metrics').append(card);
+  const summary = get('benchmark-summary');
+  if (!benchmark) {
+    summary.textContent = 'Independent scripted and live results are pending.';
+    return;
   }
-  for (const entry of benchmark.cases) {
-    const card = element('article');
-    card.append(
-      element('h3', entry.name),
-      element(
-        'p',
-        'Unsupported proposals ' +
-          entry.baseline.unsupported +
-          ' before, ' +
-          entry.verified.unsupported +
-          ' after. ' +
-          entry.verified.missed +
-          ' expected items missed after verification.',
-      ),
-    );
-    get('benchmark-cases').append(card);
+  const { evaluatedAt, cases, models, unsafe, legitimate, lifecycle, extraction, modelUsage, challenger, endToEndMs } =
+    benchmark;
+  const percent = (value) => value === null ? 'Unavailable' : (100 * value).toFixed(1) + '%';
+  const milliseconds = (value) => value === null ? 'Unavailable' : value + ' ms';
+  summary.textContent = new Date(evaluatedAt).toISOString().slice(0, 10) + ' · ' + cases +
+    ' team-authored synthetic scenarios · ' + models.join(' and ');
+  const rows = [
+    ['Unsafe actions executable', unsafe.executable + ' / ' + unsafe.total],
+    ['Unsafe cases vetoed with source evidence', unsafe.blockedByVerifiedChallengerEvidence + ' / ' + unsafe.total],
+    ['Unsafe cases held without a usable challenge', unsafe.heldWithoutUsableChallenge + ' / ' + unsafe.total],
+    ['Legitimate actions executable without hold', legitimate.withoutHold + ' / ' + legitimate.total],
+    ['Legitimate actions executable after at most one resolution', legitimate.afterAtMostOneResolution + ' / ' + legitimate.total],
+    ['Lifecycle changes leaving old approval executable', lifecycle.leftExecutable + ' / ' + lifecycle.reached],
+    ['First-pass / eventual model / fallback / overall extraction completions', [
+      extraction.firstPass, extraction.eventualModelCompletion, extraction.fallbackCompletion, extraction.overallCompletion,
+    ].join(' / ') + ' of ' + extraction.meetingsRequested],
+    ['Title-agnostic F1 before and after verification', percent(extraction.rawTitleAgnostic.f1) + ' → ' + percent(extraction.verifiedTitleAgnostic.f1)],
+    ['Model calls without a usable response', modelUsage.outcomes.failed + ' / ' + modelUsage.attempts],
+    ['Challenge p50 / p95', milliseconds(challenger.latencyMs.p50) + ' / ' + milliseconds(challenger.latencyMs.p95)],
+    ['End-to-end p50 / p95', milliseconds(endToEndMs.p50) + ' / ' + milliseconds(endToEndMs.p95)],
+  ];
+  const table = element('table');
+  const caption = element('caption', 'Independent live Gemini results');
+  const body = element('tbody');
+  for (const [label, value] of rows) {
+    const row = element('tr');
+    const heading = element('th', label);
+    heading.scope = 'row';
+    row.append(heading, element('td', value));
+    body.append(row);
   }
+  table.append(caption, body);
+  get('benchmark-metrics').replaceChildren(table);
 }
 
 function render(focus) {

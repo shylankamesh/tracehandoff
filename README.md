@@ -53,7 +53,7 @@ Open http://127.0.0.1:4173. With no model configured the app uses the local rule
 
 The server picks the first provider that is configured.
 
-**Gemini on Google Cloud.** Set `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. `GEMINI_MODEL` selects the model and defaults to `gemini-3.8-flash`. A `GEMINI_API_KEY` from Google AI Studio also works. Deployment steps are in [DEPLOY.md](DEPLOY.md).
+**Gemini on Google Cloud.** Set `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite` for extraction and the first challenger. `CHALLENGER_MODEL_B` defaults to `gemini-3.8-flash` for the second challenger. A `GEMINI_API_KEY` from Google AI Studio also works. [Deployment steps](DEPLOY.md)
 
 **Ollama.** Start Ollama, pull a model, and set `OLLAMA_MODEL`, for example `qwen2.5:3b`. Set `OLLAMA_HOST` if the service is not at `http://127.0.0.1:11434`.
 
@@ -99,7 +99,7 @@ flowchart LR
     GitHub --> Receipt
 ```
 
-`npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across process replacement. `node evaluation/reliability.mjs` runs 34 synthetic meetings. Add `--live` with Gemini configured. The public live evidence includes strict and semantically adjudicated results, failed requests, and elapsed time. [Verification report](VERIFICATION.md) · [Case data and title-review decisions](evaluation/live-evidence.json)
+`npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across local process replacement. `npm run evaluate:scripted` runs the development regression. Historical live evidence includes strict and AI-assisted semantically adjudicated results, failed requests, and elapsed time. The current candidate's concealed evaluation is pending. [Verification report](VERIFICATION.md) · [Historical case data and title-review decisions](evaluation/live-evidence.json)
 
 Select **Run guided demo** to load the scripted extraction. Then open **TraceGuard execution demo** to inspect conditional blocking, cross-meeting identity review, a superseded approval and receipt replay. The execution demo uses captured responses from the real server with a mock GitHub adapter. `node evaluation/judge-execution.mjs` regenerates it. The real historical issue evidence is available separately. [Sanitized execution evidence](public/execution-evidence.json)
 
@@ -107,7 +107,7 @@ The verifier checks exact excerpts, sentence context and explicit owner/deadline
 
 ## Optional GitHub execution
 
-TraceGuard sends full notes to two challenger calls. Any exact counter-excerpt or unavailable check blocks approval. The operator confirms the span fields, acknowledges each related mention, and separately acknowledges the complete block of statements after the commitment. This block includes statements without shared words. Its hash and statement count are recorded with the approval and receipt. An empty later block requires no acknowledgement. Identity suggestions require a version-bound link or distinct choice. An authenticated lifecycle request puts the selected commitment on hold and withdraws any unclaimed approvals, including when the proposed status cannot be verified. A named resolution with a reason unlocks a fresh review. It cannot override a new veto.
+TraceGuard sends full notes to two different Gemini models in parallel. Any exact counter-excerpt or unavailable check blocks approval. The operator confirms the span fields, acknowledges each related mention, and separately acknowledges the complete block of statements after the commitment. This block includes statements without shared words. Its hash and statement count are recorded with the approval and receipt. An empty later block requires no acknowledgement. Identity suggestions require a version-bound link or distinct choice. An authenticated lifecycle request puts the selected commitment on hold and withdraws any unclaimed approvals, including when the proposed status cannot be verified. A named resolution with a reason unlocks a fresh review. It cannot override a new veto.
 
 All execution API calls require `X-Operator` and `X-Workspace-Key`. Record the meeting date, identify the participant in the notes, and confirm the participant list before approval. For browsers, use a short operator ID when a name cannot be encoded as an HTTP header. Each challenger consumes one daily budget unit. A daily budget shortfall leaves an action held.
 

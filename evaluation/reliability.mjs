@@ -231,14 +231,14 @@ const result = {
 console.log(JSON.stringify(result, null, 2));
 if (process.argv.includes('--publish')) {
   if (live || from || omitted.length)
-    throw new Error('Only the scripted benchmark is published to the offline UI.');
+    throw new Error('Only the scripted benchmark can be written as a development report.');
   const { reviewQueue, adjudications, operations, semantic, ...publicResult } = result;
   delete publicResult.execution;
   publicResult.baseline = result.structured.baseline;
   publicResult.verified = result.structured.verified;
   publicResult.cases = cases.map(({ name, structured, reasons }) => ({ name, ...structured, reasons }));
   await writeFile(
-    new URL('../public/benchmark-results.js', import.meta.url),
-    'export const benchmark = ' + JSON.stringify(publicResult, null, 2) + ';\n',
+    new URL('./scripted-regression-results.json', import.meta.url),
+    JSON.stringify(publicResult, null, 2) + '\n',
   );
 }

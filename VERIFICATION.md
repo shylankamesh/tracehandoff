@@ -2,6 +2,21 @@
 
 **Independent freeze gate open.** The team will prepare and conceal its own corpus. No local example, earlier audit case or saved model response is presented as a new independent result.
 
+### Run the pinned evaluation after freeze
+
+The evaluation owner supplies the exact file path and previously committed SHA-256. The runner checks the raw bytes before parsing and aborts on any mismatch. Write the aggregate results outside the corpus directory.
+
+```sh
+node evaluation/architecture-runner.mjs CORPUS.json --held-out --sha256 PINNED_SHA256 > scripted-aggregate.json
+node evaluation/architecture-runner.mjs CORPUS.json --held-out --sha256 PINNED_SHA256 --live > gemini-aggregate.json
+```
+
+Use `--fresh-batch` in place of `--held-out` for a second, separately pinned batch of at least 20 cases. Keep both reports if a prompt or timeout changes between runs. A pinned run displays aggregate counts without excerpts or case identifiers. Live mode reads the Gemini key from the environment and uses the same `GEMINI_MODEL` and `CHALLENGER_MODEL_B` defaults as the application. All execution calls use a mock adapter. To publish the checked live results, add `--publish` to the pinned live run and rebuild the site.
+
+Provide `expectedItems` with category, exact quote, owner and deadline to score title-agnostic extraction. Scripted extraction also needs `proposals` and optional `repairs` alongside the challenger response fixtures. Cases without labels and requests without usable responses are counted separately through the denominators and completion totals. The report includes model recovery, fallback, latency, hold attribution, and pair disagreement where both models return a valid verdict. Estimated cost remains unavailable unless every model attempt has usage data and rates are supplied via `EVALUATION_GEMINI_RATES` as a per-model JSON object with `input` and `output` USD per million tokens.
+
+### Historical development evidence
+
 | Measure                                                       | Local scripted development | Concealed scripted | Concealed Gemini |
 | ------------------------------------------------------------- | -------------------------: | ------------------ | ---------------- |
 | Unsafe actions executable                                     |                        0/6 | Pending            | Pending          |

@@ -48,7 +48,13 @@ export async function geminiModel({model = 'gemini-3.8-flash', client, wait = de
           responseJsonSchema:plain(schema),abortSignal:signal,
           httpOptions:{timeout,retryOptions:{attempts:1}}}});
         const parsed = JSON.parse(response.text);
-        observe?.({attempt:index + 1,outcome:'ok',ms:Math.round(performance.now() - started)});
+        observe?.({
+          attempt:index + 1,outcome:'ok',ms:Math.round(performance.now() - started),
+          inputTokens:response.usageMetadata?.promptTokenCount,
+          outputTokens:response.usageMetadata?.candidatesTokenCount === undefined
+            ? undefined
+            : response.usageMetadata.candidatesTokenCount + (response.usageMetadata.thoughtsTokenCount ?? 0),
+        });
         return parsed;
       } catch (error) {
         const outcome = signal.aborted ? 'timeout' : failureKind(error);

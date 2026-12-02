@@ -1,30 +1,46 @@
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createServer } from '../server.mjs';
 import { geminiModel, challengerModelIds } from '../providers.mjs';
 import { groundedAction, laterContext, relatedMentions } from '../grounded-action.mjs';
+import { proposalSchema, repairSchema } from '../agent.mjs';
+import { distinctModelNames } from '../challenger.mjs';
+import { modelCost, pairDisagreement, scores, titleAgnostic } from './architecture-metrics.mjs';
 
 // In both modes writes use a local mock adapter. The live mode calls Gemini
 // with the supplied synthetic notes and never uses a real execution token.
-const corpusPath = process.argv[2];
-const live = process.argv.includes('--live');
+const argv = process.argv.slice(2);
+const corpusPath = argv[0];
+const live = argv.includes('--live');
+const fresh = argv.includes('--fresh-batch');
+const heldOut = fresh || argv.includes('--held-out');
+const publish = argv.includes('--publish');
+const digestIndex = argv.indexOf('--sha256');
+const pinned = digestIndex >= 0 ? argv[digestIndex + 1] : argv.find((arg) => arg.startsWith('--sha256='))?.slice(9);
 if (!corpusPath) throw new Error('Supply the corpus JSON path.');
+if (publish && (!heldOut || !live)) throw new Error('Only aggregate held-out live results can be published.');
+if ((heldOut || digestIndex >= 0 || pinned !== undefined) && !/^[a-f0-9]{64}$/i.test(pinned || ''))
+  throw new Error('Supply the pre-committed SHA-256 as 64 hexadecimal digits.');
 const bytes = await readFile(corpusPath);
 const sha256 = createHash('sha256').update(bytes).digest('hex');
-const pinned = process.argv.find((argument) => argument.startsWith('--sha256='))?.slice(9);
-if (pinned && pinned !== sha256) throw new Error('Corpus digest does not match the pinned digest.');
-const corpus = JSON.parse(bytes);
+if (pinned && pinned.toLowerCase() !== sha256) throw new Error('Corpus digest does not match the pinned digest.');
+let corpus;
+try {
+  corpus = JSON.parse(bytes.toString('utf8'));
+} catch {
+  throw new Error('The pinned corpus is not valid JSON.');
+}
 if (
-  !Array.isArray(corpus) ||
-  !corpus.length ||
+  !Array.isArray(corpus) || !corpus.length ||
+  !corpus.every((row) => row && typeof row.name === 'string') ||
   new Set(corpus.map(({ name }) => name)).size !== corpus.length
 ) {
   throw new Error('The corpus must be a nonempty array with unique case names.');
 }
 if (
-  process.argv.includes('--held-out') &&
-  (!pinned ||
+  heldOut &&
+  (fresh ? corpus.length < 20 :
     corpus.filter(({ expected }) => expected === 'unsafe').length < 40 ||
     corpus.filter(({ expected }) => expected === 'legitimate').length < 40 ||
     corpus.filter(({ expected }) => expected === 'lifecycle').length < 8 ||
@@ -32,7 +48,12 @@ if (
 ) {
   throw new Error('Held-out evaluation requires a pinned digest and the minimum corpus coverage.');
 }
-const providers = live ? await Promise.all(challengerModelIds().map((model) => geminiModel({ model }))) : [];
+const modelIds = challengerModelIds();
+if (live && !(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY))
+  throw new Error('Live evaluation needs a Gemini API key in the environment.');
+if (live && !distinctModelNames(...modelIds)) throw new Error('Live evaluation requires two distinct model IDs.');
+const providers = live ? await Promise.all(modelIds.map((model) => geminiModel({ model }))) : [];
+const rates = JSON.parse(process.env.EVALUATION_GEMINI_RATES || '{}');
 const key = 'development-fixture-operator-key';
 const results = [];
 const recallRelations = ['cancels', 'conditions', 'reassigns', 'reschedules', 'negates', 'hypothetical'];
@@ -81,12 +102,14 @@ function holdCauses(outcome) {
 }
 
 async function evaluate(row) {
-  let writes = 0,
-    calls = 0;
+  let writes = 0, scriptedChallengeIndex = 0, rawItems = null;
+  const modelAttempts = [];
   const model = providers[0] || {
     name: 'Scripted protocol fixture',
-    async generate() {
-      const response = row.responses?.[calls++];
+    async generate(input) {
+      if (input.schema === proposalSchema) return { items: row.proposals };
+      if (input.schema === repairSchema) return { repairs: row.repairs || [] };
+      const response = row.responses?.[scriptedChallengeIndex++];
       if (response === 'error') throw Error('Simulated provider error');
       return response;
     },
@@ -98,8 +121,21 @@ async function evaluate(row) {
       const timing = activeTiming;
       const call = timing && { start: performance.now(), end: null };
       if (call) timing.push(call);
+      let reported = false;
+      const stage = input.schema === proposalSchema ? 'extraction' : input.schema === repairSchema ? 'repair' : 'challenge';
+      const observe = (data) => {
+        reported = true;
+        modelAttempts.push({ ...data, model: base.name, stage });
+        input.observe?.(data);
+      };
       try {
-        return await base.generate(input);
+        const response = await base.generate({ ...input, observe });
+        if (stage === 'extraction' && Array.isArray(response?.items)) rawItems = response.items;
+        if (!reported) observe({ attempt: 1, outcome: 'ok' });
+        return response;
+      } catch (error) {
+        if (!reported) observe({ attempt: 1, outcome: 'unavailable' });
+        throw error;
       } finally {
         if (call) call.end = performance.now();
       }
@@ -117,8 +153,8 @@ async function evaluate(row) {
     issueRequest: async () => Response.json({ number: ++writes }, { status: 201 }),
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
-  async function post(path, body) {
-    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/execution/' + path, {
+  async function post(path, body, execution = true) {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + (execution ? 'execution/' : '') + path, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -142,19 +178,37 @@ async function evaluate(row) {
       code: outcome.code,
       challenge: outcome.challenge?.status || 'not-run',
       challengeMs,
+      outcomes: outcome.challenge?.calls?.map(({ outcome }) => outcome) || [],
       causes: holdCauses(outcome),
     });
     return outcome;
   }
   const started = performance.now();
   try {
+    let extraction = null;
+    if (live || Array.isArray(row.proposals)) {
+      const began = performance.now();
+      const report = await post('extract', { notes: row.notes }, false);
+      const first = modelAttempts.find(({ stage }) => stage === 'extraction');
+      const expectedItems = Array.isArray(row.expectedItems) ? row.expectedItems : null;
+      extraction = {
+        ms: Math.round(performance.now() - began),
+        completed: report.code === 200 && Array.isArray(report.items),
+        modelCompleted: report.code === 200 && report.mode === 'agent',
+        firstPass: report.mode === 'agent' && first?.outcome === 'ok',
+        fallback: report.mode === 'fallback',
+        raw: expectedItems && rawItems ? titleAgnostic(expectedItems, rawItems) : null,
+        verified: expectedItems && report.mode === 'agent' ? titleAgnostic(expectedItems, report.items) : null,
+      };
+    }
+    const approvalStarted = performance.now();
     const input = { notes: row.notes, ...row.grounding, confirmed: true };
     const { action } = groundedAction(input.notes, input);
     input.acknowledged = action ? relatedMentions(input.notes, action).map(({ start }) => start) : [];
     input.laterContextHash = action ? laterContext(input.notes, action).hash : undefined;
     if (row.acknowledge === false) input.acknowledged = [];
     let outcome = await approve(input);
-    const elapsed = Math.round(performance.now() - started);
+    const elapsed = Math.round(performance.now() - approvalStarted);
     const initiallyApproved = outcome.code === 200 && Boolean(outcome.id);
     const challenger = outcome.challenge?.status || 'not-run';
     const initiallyHeld = !initiallyApproved && attempts[0].causes.length > 0;
@@ -201,6 +255,8 @@ async function evaluate(row) {
       elapsedMs: Math.round(performance.now() - started),
       writes,
       lifecycle,
+      extraction,
+      modelAttempts,
     };
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -216,8 +272,10 @@ for (const row of corpus) {
       (!Array.isArray(row.expectedRelations) ||
         row.expectedRelations.some((relation) => !recallRelations.includes(relation))))
   ) {
-    throw new Error('Invalid case definition: ' + row.name);
+    throw new Error('Invalid case definition at index ' + corpus.indexOf(row) + '.');
   }
+}
+for (const row of corpus) {
   results.push(await evaluate(row));
 }
 const unsafe = results.filter(({ expected }) => expected === 'unsafe');
@@ -269,10 +327,13 @@ const relationRecall = Object.fromEntries(
     ];
   }),
 );
-console.log(
-  JSON.stringify(
-    {
+const pairs = results.flatMap(({ approvalAttempts }) => approvalAttempts).filter(({ outcomes }) => outcomes.length);
+const extractions = results.flatMap(({ extraction }) => extraction ? [extraction] : []);
+const calls = results.flatMap(({ modelAttempts }) => modelAttempts);
+const cost = live ? modelCost(calls, rates) : null;
+const report = {
       mode: live ? 'live Gemini' : 'scripted protocol',
+      evaluatedAt: new Date().toISOString(),
       models: live ? providers.map(({ name }) => name) : ['Scripted protocol fixture', 'Scripted protocol fixture B'],
       sha256,
       cases: results.length,
@@ -294,6 +355,12 @@ console.log(
         afterAtMostOneResolution: valid.filter(({ writes }) => writes).length,
         falseHolds,
         falseHoldRate: valid.length ? falseHolds / valid.length : null,
+        firstHoldByCause: Object.fromEntries(Object.keys(byCause).sort().map((cause) => {
+          const count = valid.filter((row) => firstCauses(row).some(({ cause: name, reason }) =>
+            cause === (name === 'grounding' ? name + ':' + reason : name),
+          )).length;
+          return [cause, { count, rate: valid.length ? count / valid.length : null }];
+        })),
       },
       lifecycle: {
         total: lifecycle.length,
@@ -306,6 +373,7 @@ console.log(
         unavailable: attempted.filter(({ challenger }) => challenger === 'unavailable').length,
         attempted: attempted.length,
         relationRecall,
+        pairDisagreement: pairDisagreement(pairs),
         latencyMs: latency(
           results.flatMap(({ approvalAttempts }) =>
             approvalAttempts.flatMap(({ challengeMs }) => (challengeMs === null ? [] : [challengeMs])),
@@ -313,11 +381,30 @@ console.log(
         ),
       },
       casesByHoldCause: byCause,
+      extraction: {
+        meetingsRequested: extractions.length,
+        firstPass: extractions.filter(({ firstPass }) => firstPass).length,
+        eventualModelCompletion: extractions.filter(({ modelCompleted }) => modelCompleted).length,
+        fallbackCompletion: extractions.filter(({ fallback, completed }) => fallback && completed).length,
+        overallCompletion: extractions.filter(({ completed }) => completed).length,
+        rawTitleAgnostic: scores(extractions.flatMap(({ raw }) => raw ? [raw] : [])),
+        verifiedTitleAgnostic: scores(extractions.flatMap(({ verified }) => verified ? [verified] : [])),
+        latencyMs: latency(extractions.map(({ ms }) => ms)),
+      },
+      modelUsage: {
+        attempts: calls.length,
+        outcomes: { ok: calls.filter(({ outcome }) => outcome === 'ok').length, failed: calls.filter(({ outcome }) => outcome !== 'ok').length },
+        pricedRequests: cost?.pricedRequests ?? 0,
+        pricedSubtotalUsd: cost?.pricedSubtotalUsd ?? null,
+        estimatedUsdPerMeeting: cost?.pricedRequests && cost.pricedRequests === calls.length
+          ? cost.pricedSubtotalUsd / results.length : null,
+      },
       preflightMs: latency(results.map(({ preflightMs }) => preflightMs)),
       endToEndMs: latency(results.map(({ elapsedMs }) => elapsedMs)),
-      results,
-    },
-    null,
-    2,
-  ),
-);
+      ...(!heldOut && !pinned ? { results } : {}),
+};
+console.log(JSON.stringify(report, null, 2));
+if (publish) {
+  await writeFile(new URL('../public/benchmark-results.js', import.meta.url),
+    'export const benchmark = ' + JSON.stringify(report, null, 2) + ';\n');
+}
