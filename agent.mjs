@@ -60,7 +60,7 @@ export async function runAgent(notes, model, {maxRepairs = 8} = {}) {
   let repaired = 0;
   if (missing.length) {
     try {
-      const answer = await model.generate({system:repairPrompt,schema:repairSchema,user:JSON.stringify({
+      const answer = await model.generate({system:repairPrompt,schema:repairSchema,retry:false,user:JSON.stringify({
         notes,items:missing.map(({kind,title,quote},index) => ({index,kind,title,rejectedQuote:quote}))})});
       if (!validRepairs(answer)) throw new Error('Invalid repair output');
       for (const {index,quote} of answer.repairs) {

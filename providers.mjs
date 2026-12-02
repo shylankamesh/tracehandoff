@@ -1,8 +1,16 @@
 import {Ollama} from 'ollama';
+import {setTimeout as delay} from 'node:timers/promises';
 
 // Model providers. Each returns {name, label, generate({system,user,schema})}
 // and generate resolves to parsed JSON. The agent validates that JSON itself.
-const timeout = 30000;
+const transientStatus = new Set([408,429,500,502,503,504]);
+
+function failureKind(error) {
+  if (['AbortError','TimeoutError'].includes(error?.name)) return 'timeout';
+  if (transientStatus.has(error?.status)) return 'http-' + error.status;
+  if (['ECONNRESET','ETIMEDOUT','EAI_AGAIN','UND_ERR_CONNECT_TIMEOUT'].includes(error?.cause?.code)) return 'network';
+  return error instanceof SyntaxError ? 'invalid-json' : 'provider-error';
+}
 
 // Gemini accepts a subset of JSON Schema, so send a plain shape and let the
 // agent enforce the strict schema with Ajv afterwards.
@@ -17,16 +25,31 @@ function plain(schema) {
   return out;
 }
 
-export async function geminiModel({model = 'gemini-3.8-flash', client} = {}) {
+export async function geminiModel({model = 'gemini-3.8-flash', client, wait = delay} = {}) {
   if (!client) {
     const {GoogleGenAI} = await import('@google/genai');
     client = new GoogleGenAI({});
   }
-  return {name:model,label:'Gemini',async generate({system,user,schema}) {
-    const response = await client.models.generateContent({model,contents:user,config:{
-      systemInstruction:system,temperature:0,responseMimeType:'application/json',
-      responseJsonSchema:plain(schema),abortSignal:AbortSignal.timeout(timeout)}});
-    return JSON.parse(response.text);
+  return {name:model,label:'Gemini',async generate({system,user,schema,retry = true,observe}) {
+    const timeouts = retry ? [18000,12000] : [10000];
+    for (const [index,timeout] of timeouts.entries()) {
+      const started = performance.now();
+      const signal = AbortSignal.timeout(timeout);
+      try {
+        const response = await client.models.generateContent({model,contents:user,config:{
+          systemInstruction:system,temperature:0,responseMimeType:'application/json',
+          responseJsonSchema:plain(schema),abortSignal:signal,
+          httpOptions:{timeout,retryOptions:{attempts:1}}}});
+        const parsed = JSON.parse(response.text);
+        observe?.({attempt:index + 1,outcome:'ok',ms:Math.round(performance.now() - started)});
+        return parsed;
+      } catch (error) {
+        const outcome = signal.aborted ? 'timeout' : failureKind(error);
+        observe?.({attempt:index + 1,outcome,ms:Math.round(performance.now() - started)});
+        if (index + 1 === timeouts.length || !['timeout','network'].includes(outcome) && !outcome.startsWith('http-')) throw error;
+      }
+      await wait(350 + Math.random() * 450);
+    }
   }};
 }
 
