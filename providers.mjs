@@ -25,13 +25,14 @@ function plain(schema) {
   return out;
 }
 
-export async function geminiModel({model = 'gemini-3.8-flash', client, wait = delay} = {}) {
+export async function geminiModel({model = 'gemini-3.8-flash', client, wait = delay,
+  proposalTimeouts = [18000,12000]} = {}) {
   if (!client) {
     const {GoogleGenAI} = await import('@google/genai');
     client = new GoogleGenAI({});
   }
   return {name:model,label:'Gemini',async generate({system,user,schema,retry = true,observe}) {
-    const timeouts = retry ? [18000,12000] : [10000];
+    const timeouts = retry ? proposalTimeouts : [10000];
     for (const [index,timeout] of timeouts.entries()) {
       const started = performance.now();
       const signal = AbortSignal.timeout(timeout);
