@@ -21,11 +21,25 @@ Gemini 3.8 Flash completed 24 of 34 synthetic meetings on 2 December 2026 at can
 
 The latency includes the shared initial model call. Timing the verifier separately would require dedicated instrumentation. Reproduce with `node evaluation/reliability.mjs --live` with Gemini configured. The runner reports excluded cases in `omitted`.
 
+### Follow-up for timed-out meetings
+
+The first attempt used three simultaneous cases. A second attempt retried only the ten timed-out meetings at concurrency two. Eight completed. Robotics calibration and Campus network returned `AbortError` again. The table below pools one successful paired result per meeting across the two attempts. The first-attempt figures above remain separate.
+
+| Metric | Raw Gemini | TraceHandoff |
+| --- | ---: | ---: |
+| Precision | 35.3% | 84.3% |
+| Recall | 41.9% | 100% |
+| F1 | 38.3% | 91.5% |
+| Reference items recovered | 18/43 | 43/43 |
+| Unsupported or incomplete under the rubric | 33 | 8 |
+
+Coverage was 32 of 34 synthetic meetings. Timeouts counted toward the coverage figures but did not receive extraction scores. The pooled result describes accuracy on completed synthetic cases after one retry. It does not measure first-pass reliability or real-world accuracy.
+
 ### Real GitHub sandbox and Cloud Run
 
 In a private sandbox, a real TraceGuard execution returned HTTP 201 and created one synthetic GitHub issue with its source excerpt. The workflow also verified HTTP 401 for an incorrect operator key and HTTP 422 for conditional evidence. After stopping the server and starting a new process against the same SQLite file, replay returned HTTP 200 and an identical receipt. The final repository-list call in the workflow returned zero immediately after creation, so the job failed and skipped uploading its receipt artifact. An independent direct GitHub read confirmed the issue and its source evidence. A later search of the sandbox returned only issue #1. Both evidence links require sandbox repository access. [GitHub issue](https://github.com/shylankamesh/tracehandoff-execution-sandbox/issues/1) · [Workflow run](https://github.com/shylankamesh/tracehandoff-execution-sandbox/actions/runs/46912480796)
 
-The tagged [Cloud Run preview](https://traceguard-preview---tracehandoff-6qnzh7osla-el.a.run.app/) completed four simultaneous real extraction requests in 3.6, 4.8, 5.0 and 19.6 seconds. The preview has GitHub writes disabled. The sandbox exercise verifies SQLite persistence across processes on one runner. Cloud Run replacement and multi-instance database durability remain unverified.
+The tagged [Cloud Run preview](https://traceguard-preview---tracehandoff-6qnzh7osla-el.a.run.app/) completed four simultaneous real extraction requests in 3.6, 4.8, 5.0 and 19.6 seconds. The guided demo and approved export preview also worked in desktop Chrome and at a 400 CSS pixel emulated viewport. The preview has GitHub writes disabled. The sandbox exercise verifies SQLite persistence across processes on one runner. Cloud Run replacement and multi-instance database durability remain unverified.
 
 ## Earlier releases
 

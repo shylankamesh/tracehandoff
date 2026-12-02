@@ -18,7 +18,7 @@ Gemini proposes actions, decisions and open questions. TraceHandoff highlights e
 The Node.js application runs on Google Cloud Run and uses Gemini through the Google Gen AI SDK. The model returns structured proposals and can attempt one bounded repair. Server-side policy checks gate GitHub execution. SQLite stores execution claims and receipts. An offline browser build supports local extraction and review.
 
 **What we verified**  
-The 28 automated tests include blocked policy cases and execution recovery. A live sandbox exercise created a real GitHub issue and returned the same receipt after restarting the application against the same SQLite file. In a paired Gemini evaluation, TraceHandoff raised F1 from 43.8% to 90.4% on 24 completed synthetic meetings. Ten additional requests timed out. The scripted evaluation covers all 34 meetings. See the verification report for the exact rubric, counts and artifact upload outcome.
+The 28 automated tests include blocked policy cases and execution recovery. A live sandbox exercise created a real GitHub issue and returned the same receipt after restarting the application against the same SQLite file. In a paired Gemini evaluation, TraceHandoff raised F1 from 38.3% to 91.5% on 32 completed synthetic meetings across the first attempt and one retry. Two meetings timed out twice. The scripted evaluation covers all 34 meetings. See the verification report for the exact rubric, counts and artifact upload outcome.
 
 **What’s next**  
 Run the consented student team pilot, measure performance on real notes, and test storage durability across Cloud Run instances.
@@ -37,4 +37,4 @@ AI coding assistants assisted with design, implementation, tests and documentati
 - [Three-minute recording script](DEMO.md)
 - [Official rules](https://zyrelyx-global-ai-hackathon.devpost.com/rules)
 
-Record the walkthrough, add its video URL, and check the video, source and preview in a signed-out browser. Confirm each team member’s eligibility against the official rules before submitting. The sandbox issue requires sign-in, so show its source excerpt in the walkthrough.
+The published deadline is 7 December 2026 at 10:30 a.m. IST. Record the walkthrough, add its video URL, and check the video, source and preview in a signed-out browser. Confirm each team member’s eligibility against the official rules before submitting. The sandbox issue requires sign-in, so show its source excerpt in the walkthrough.

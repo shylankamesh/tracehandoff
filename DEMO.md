@@ -17,7 +17,7 @@ Use the tagged Cloud Run candidate. [Open the preview](https://traceguard-previe
 | 0:20–0:55 | Guided demo, trace and source highlight | “Gemini can propose an item. TraceHandoff checks its evidence, category, owner and deadline, then asks a human to approve.” |
 | 0:55–1:25 | Commitment history and two source excerpts | “When an owner or deadline changes, the reviewer can inspect both excerpts. An approval for a superseded version cannot execute.” |
 | 1:25–2:05 | TraceGuard review and the existing sandbox issue | “A test run created this GitHub issue with the exact source excerpt. After restarting the server against the same SQLite file, retrying the approval returned the same receipt.” Keep GitHub open separately from the public preview, whose writes are disabled. |
-| 2:05–2:35 | Reliability Lab and verification report | “Across 24 completed synthetic meetings, F1 went from 43.8% to 90.4% using paired Gemini responses. Ten requests timed out. The scripted suite covers all 34 meetings.” |
+| 2:05–2:35 | Reliability Lab and verification report | “Across 32 completed synthetic meetings, F1 went from 38.3% to 91.5% using paired Gemini responses. We got 24 results on the first attempt and eight on retry. Two timed out twice.” |
 | 2:35–3:00 | Architecture and one live extraction | “Gemini proposes. Server policies check the evidence and destination. A human authorizes the write. We’ve measured synthetic meetings and persistence across a process restart.” |
 
 Sign in before opening the private sandbox issue for the recording. Show the synthetic issue and source excerpt while keeping account menus out of frame. [Sandbox issue](https://github.com/shylankamesh/tracehandoff-execution-sandbox/issues/1) · [Verification report](VERIFICATION.md)
