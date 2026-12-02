@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {createServer} from '../server.mjs';
 import {verify} from '../verify.mjs';
+import {runAgent} from '../agent.mjs';
 import {relatedActions,statusChanges,snapshotMeeting,readHistory,writeHistory} from '../public/history.js';
 
 test('explicit evidence distinguishes the assignee from another name in the excerpt', () => {
@@ -21,6 +22,42 @@ test('ambiguous repeated excerpts require more context', () => {
   const quote = 'Mina will book the lab.';
   const {rejected} = verify(quote + '\n' + quote,[{kind:'action',title:'Book lab',quote}]);
   assert.equal(rejected[0].reason,'ambiguous-quote');
+});
+
+test('category conflicts move to the trace and the explicit question is recovered', async () => {
+  const notes = 'Who will check the figures?';
+  const model = {name:'Scripted',async generate() {
+    return {items:[{kind:'decision',title:'Check figures',quote:notes,owner:'',due:''}]};
+  }};
+  const report = await runAgent(notes,model);
+  assert.equal(report.rejected[0].reason,'category-conflict');
+  assert.equal(report.rejected[0].expectedKind,'question');
+  assert.equal(report.items[0].kind,'question');
+  assert.equal(report.items[0].verification.category,'supported');
+});
+
+test('the server limits model work to four concurrent extractions and recovers after release', async (t) => {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let active = 0;
+  const agentModel = {name:'Concurrency fixture',async generate() {
+    if (++active === 4) started.resolve();
+    await release.promise;
+    active--;
+    return {items:[]};
+  }};
+  const server = createServer({agentModel,env:{}}).listen(0,'127.0.0.1');
+  t.after(() => { release.resolve(); server.close(); });
+  await once(server,'listening');
+  const post = () => fetch('http://127.0.0.1:' + server.address().port + '/api/extract',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes:'The meeting ended at noon.'})
+  });
+  const running = Array.from({length:4},post);
+  await started.promise;
+  assert.equal((await post()).status,429);
+  release.resolve();
+  assert.deepEqual((await Promise.all(running)).map((res) => res.status),[200,200,200,200]);
+  assert.equal((await post()).status,200);
 });
 
 test('a real quote cannot authorize an invented title and only one compatible repetition survives', () => {

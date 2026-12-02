@@ -4,6 +4,8 @@ Record against the deployed Cloud Run URL with Gemini running. Aim for under thr
 
 ## Recording script
 
+Start with **Run guided demo**. It uses scripted proposals so the rejection and category correction can be repeated without an account or a model call. Approve Priya’s task and select **Preview**. For a live Gemini example, select **Extract handoff** on the same notes and read the provider shown in the trace.
+
 Use the [current Cloud Run preview](https://hackathon-v3---tracehandoff-6qnzh7osla-el.a.run.app). For a reproducible claim-grounding example, run `node --test --test-name-pattern="invented title" test/execution.test.mjs`. The scripted model attaches a real quote to an invented budget approval. The verifier returns the source statement about preparing a report and recovers the confirmed occurrence of the repeated quote. On screen, label this a scripted regression. The Reliability Lab shows the 30-meeting scripted result.
 
 After the first handoff, approve “Ravi will send the accessibility checklist today” and save the handoff. Replace the notes with “Priya will send the accessibility checklist by Friday” and run extraction again. Open **Commitment history** and expand the possible change to show both excerpts. Then open **Reliability lab** and show the measured before-and-after counts, including the two expected items missed after verification. Use the benchmark’s scripted label on screen.

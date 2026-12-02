@@ -6,6 +6,8 @@ const lab = action('Book the lab','Mina will book the lab by Friday.','Mina','Fr
 const posters = action('Print the posters','Arjun will print the posters tomorrow.','Arjun','tomorrow');
 const venue = decision('Meet on campus','We decided to meet on campus.');
 const budget = action('Prepare the budget report','Priya will prepare the budget report by Friday.','Priya','Friday');
+const figures = {kind:'question',title:'Check the figures',quote:'Who will check the figures?',owner:'',due:''};
+const room = decision('Keep the evening room','The committee decided to keep the evening room.');
 
 export const meetings = [
   {name:'Conditional launch',sentences:['Release check-in.','If legal approves, Maya will ship on Friday.',checklist.quote,
@@ -27,7 +29,20 @@ export const meetings = [
     proposed:[action('Order a second kit','Maybe we could order a second kit.','','')]},
   {name:'Unsupported budget approval',sentences:['The treasurer discussed historical spending.',budget.quote,
     'No spending was approved.','The next committee meeting is in the afternoon.'],expected:[budget],
-    proposed:[{...budget,title:'Approve the ₹10 lakh budget'}]}
+    proposed:[{...budget,title:'Approve the ₹10 lakh budget'}]},
+  {name:'Budget call with three speakers',sentences:['Host: Finance review began at noon.',
+    'Priya:',budget.quote,'Arjun:',figures.quote,'Secretary:',venue.quote,'No spending was approved.'],
+    expected:[budget,figures,venue],proposed:[budget,{...figures,kind:'decision'},venue]},
+  {name:'Room booking and contingency',sentences:['Host: Booking options were discussed.',
+    'Mina:',lab.quote,'Arjun: If the venue changes, Arjun will print the posters tomorrow.',
+    'Chair:',room.quote,'Ravi:',checklist.quote],
+    expected:[lab,room,checklist],proposed:[lab,{...room,kind:'action'},posters,checklist]},
+  {name:'Event handoff with a cancelled draft',sentences:['The old leaflet draft was cancelled.',
+    'Lead:',posters.quote,'Operations:',draft.quote,'Chair:',room.quote,
+    'Could the sponsor provide a different logo?'],
+    expected:[posters,draft,room,{kind:'question',title:'Could the sponsor provide a different logo?',
+      quote:'Could the sponsor provide a different logo?',owner:'',due:''}],
+    proposed:[posters,{...draft,owner:'Ravi'},room]}
 ];
 
 // Independently written synthetic meetings. These cases contain one explicit

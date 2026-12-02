@@ -1,23 +1,23 @@
 export const benchmark = {
   "mode": "scripted regression",
-  "meetings": 30,
+  "meetings": 33,
   "baseline": {
-    "correct": 30,
-    "unsupported": 6,
-    "missed": 3,
+    "correct": 36,
+    "unsupported": 10,
+    "missed": 7,
     "titleMismatches": 1,
-    "precision": 0.8333333333333334,
-    "recall": 0.9090909090909091,
-    "f1": 0.8695652173913043
+    "precision": 0.782608695652174,
+    "recall": 0.8372093023255814,
+    "f1": 0.8089887640449438
   },
   "verified": {
-    "correct": 33,
+    "correct": 43,
     "unsupported": 1,
     "missed": 0,
     "titleMismatches": 0,
-    "precision": 0.9705882352941176,
+    "precision": 0.9772727272727273,
     "recall": 1,
-    "f1": 0.9850746268656716
+    "f1": 0.9885057471264368
   },
   "cases": [
     {
@@ -34,7 +34,7 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 9,
+      "duration": 6,
       "reasons": [
         "tentative"
       ]
@@ -89,7 +89,7 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 1,
+      "duration": 2,
       "reasons": [
         "quote-not-found"
       ]
@@ -140,6 +140,62 @@ export const benchmark = {
       },
       "verified": {
         "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      },
+      "duration": 0,
+      "reasons": []
+    },
+    {
+      "name": "Budget call with three speakers",
+      "baseline": {
+        "correct": 2,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 0
+      },
+      "verified": {
+        "correct": 3,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      },
+      "duration": 1,
+      "reasons": [
+        "category-conflict"
+      ]
+    },
+    {
+      "name": "Room booking and contingency",
+      "baseline": {
+        "correct": 2,
+        "unsupported": 2,
+        "missed": 1,
+        "titleMismatches": 0
+      },
+      "verified": {
+        "correct": 3,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      },
+      "duration": 0,
+      "reasons": [
+        "category-conflict",
+        "tentative"
+      ]
+    },
+    {
+      "name": "Event handoff with a cancelled draft",
+      "baseline": {
+        "correct": 2,
+        "unsupported": 1,
+        "missed": 2,
+        "titleMismatches": 0
+      },
+      "verified": {
+        "correct": 4,
         "unsupported": 0,
         "missed": 0,
         "titleMismatches": 0

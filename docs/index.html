@@ -10,11 +10,12 @@
 <section class="intro">
 <div><h1>Turn meeting notes<br> into <em>verified commitments.</em></h1>
 <p>Review the evidence behind each commitment, compare changes across meetings, and approve what goes into the handoff.</p>
-<a class="primary cta" href="#workspace">Open workspace</a></div>
+<div class="controls"><button id="guided-demo" class="primary cta">Run guided demo</button><a class="subtle cta" href="#workspace">Open workspace</a></div></div>
 <div class="hero-example"><span class="kind" data-kind="action">Action item</span><h2>Book the electronics lab</h2>
 <p class="meta">Mina · Friday</p><blockquote>“Action: Book the electronics lab | Owner: Mina | Due: Friday”</blockquote>
 <p class="example-label">Example source excerpt</p></div></section>
 <div class="workspace" id="workspace" tabindex="-1">
+<p id="demo-guide" class="demo-guide" hidden>Open the agent trace to see why two proposals were rejected. Approve Priya’s task, then select Preview to see what would be shared.</p>
 <section class="panel source" aria-labelledby="source-title"><div class="panel-head"><div><h2 id="source-title">Meeting notes</h2><p id="mode">Offline build · Rules and classifier in your browser · Nothing is sent</p></div><div class="controls"><button id="sample" class="subtle">Load sample</button><button id="sample-prose" class="subtle">Load messy notes</button><button id="clear" class="quiet">Clear</button></div></div>
 <div class="meeting"><label>Meeting title <input id="meeting-title" maxlength="120" placeholder="Optional"></label><label>Meeting date <input id="meeting-date" type="date"></label></div>
 <label class="sr-only" for="notes">Meeting notes</label><textarea id="notes" maxlength="12000" placeholder="Paste your meeting notes here…" spellcheck="false"></textarea>

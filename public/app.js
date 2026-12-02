@@ -1,5 +1,6 @@
 import {readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting} from './history.js';
 import {benchmark} from './benchmark-results.js';
+import {guidedDemo} from './guided-demo.js';
 
 const staticMode = typeof TRACEHANDOFF_STATIC !== 'undefined' && TRACEHANDOFF_STATIC;
 const get = (id) => document.getElementById(id);
@@ -42,6 +43,7 @@ function sync() {
   const length = notes.value.length;
   get('count').textContent = length.toLocaleString() + ' / 12,000';
   extract.disabled = busy || !notes.value.trim() || length > 12000;
+  get('guided-demo').disabled = busy;
   const accepted = approved().length;
   download.disabled = preview.disabled = get('followups').disabled = busy || !accepted;
   get('export-count').textContent = accepted + ' approved for export';
@@ -111,6 +113,7 @@ function render(focus) {
     }
     const quote = element('blockquote',item.quote);
     card.append(quote);
+    if (item.verification?.category === 'requires review') card.append(element('p','Confirm the category against the source.','meta'));
     if (item.verification?.claim?.replaced) card.append(element('p','Proposal wording replaced with the source statement.','meta'));
     if (item.verification?.occurrence) card.append(element('p','Repeated quote resolved using the surrounding sentence.','meta'));
     for (const [field, evidence] of Object.entries(item.verification?.fields || {})) {
@@ -371,6 +374,7 @@ function renderTrace() {
   get('trace-rejected').replaceChildren(...rejected.map((entry) => {
     const card = element('div','','denied');
     card.append(element('h4','Rejected: ' + entry.title),element('p',entry.reasonText),element('blockquote',entry.quote));
+    if (entry.expectedKind) card.append(element('p','Category supported by the wording: ' + singular[entry.expectedKind] + '.'));
     if (entry.modelQuote) card.append(element('p','Model excerpt: “' + entry.modelQuote + '”'));
     if (entry.reason === 'tentative' && current() && source.slice(entry.start,entry.end) === entry.quote) {
       const restore = element('button','Review anyway','subtle');
@@ -389,6 +393,7 @@ function renderTrace() {
 }
 
 function invalidate() {
+  get('demo-guide').hidden = true;
   proposals = [];
   rejected = [];
   trace = [];
@@ -436,8 +441,35 @@ get('deselect').onclick = () => {
   render();
 };
 
+function showReport(snapshot, report) {
+  source = snapshot;
+  proposals = report.items.filter((item) => Number.isInteger(item.start) &&
+    Number.isInteger(item.end) && item.start >= 0 && item.end <= snapshot.length &&
+    snapshot.slice(item.start,item.end) === item.quote).map((item) => ({...item,originalTitle:item.title,state:'pending'}));
+  rejected = Array.isArray(report.rejected) ? report.rejected : [];
+  trace = Array.isArray(report.trace) ? report.trace : [];
+  get('filter').value = get('state-filter').value = get('search').value = '';
+  get('missing-filter').checked = false;
+  render();
+  if (!proposals.length) get('summary').textContent = 'No proposals found.';
+  status.textContent = report.status;
+}
+
+get('guided-demo').onclick = () => {
+  if (busy) return;
+  notes.value = guidedDemo.notes;
+  get('meeting-title').value = 'Guided demo meeting';
+  get('meeting-date').value = '';
+  invalidate();
+  showReport(guidedDemo.notes,guidedDemo.report);
+  get('demo-guide').hidden = false;
+  get('trace').open = true;
+  get('workspace').focus();
+};
+
 extract.onclick = async () => {
   if (busy || extract.disabled) return;
+  get('demo-guide').hidden = true;
   const snapshot = notes.value;
   busy = notes.disabled = get('sample').disabled = get('sample-prose').disabled = get('clear').disabled = true;
   proposals = [];
@@ -461,17 +493,7 @@ extract.onclick = async () => {
       if (!response.ok) throw new Error(report.error);
     }
     if (snapshot !== notes.value) { invalidate(); return; }
-    source = snapshot;
-    proposals = report.items.filter((item) => Number.isInteger(item.start) &&
-      Number.isInteger(item.end) && item.start >= 0 && item.end <= snapshot.length &&
-      snapshot.slice(item.start,item.end) === item.quote).map((item) => ({...item,originalTitle:item.title,state:'pending'}));
-    rejected = Array.isArray(report.rejected) ? report.rejected : [];
-    trace = Array.isArray(report.trace) ? report.trace : [];
-    get('filter').value = get('state-filter').value = get('search').value = '';
-    get('missing-filter').checked = false;
-    render();
-    if (!proposals.length) get('summary').textContent = 'No proposals found.';
-    status.textContent = report.status;
+    showReport(snapshot,report);
   } catch {
     get('summary').textContent = 'Extraction failed';
     results.replaceChildren(element('p','Extraction failed. You can retry with the same notes.','empty'));

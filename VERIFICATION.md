@@ -1,5 +1,11 @@
 # Tracehandoff V2 verification
 
+## Current guided-demo and category release
+
+The current scripted evaluation covers 33 synthetic meetings, including three added multi-speaker cases. It scores evidence, category, assignee, deadline and title. The same scripted proposals scored 36 correct, 10 unsupported or incomplete, and seven missed before verification. After verification the counts were 43 correct, one unsupported or incomplete, and zero missed. F1 was 80.9% before and 98.9% after. Reproduce with `node evaluation/reliability.mjs`. The older 30-meeting live Gemini results below are from the prior release.
+
+The automated suite also checks a wrong-category proposal that quotes a real question, the one-click scripted demo and a four-request model concurrency limit. A fifth simultaneous extraction returned HTTP 429 in the local server test and a new request succeeded once a slot reopened. This measures the per-instance limit with a scripted provider.
+
 ## Title grounding and approval lifecycle
 
 The current suite has 25 passing tests. The title regression starts with a valid source quote and an invented budget approval. The verifier replaces the claim with the notes' actual budget-report commitment. The repetition test retains the confirmed occurrence and rejects two equally compatible occurrences. The execution test covers expiry, renewal, revocation and receipt replay using a simulated GitHub response.

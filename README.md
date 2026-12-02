@@ -69,7 +69,9 @@ flowchart LR
     SQLite --> GitHub[GitHub issue]
 ```
 
-`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares identical proposals before and after verification across 30 synthetic meetings. The evaluator checks title wording against annotated alternatives and reports precision, recall, F1 and missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals. Alternative model paraphrases may fail the strict wording metric.
+`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares identical proposals before and after verification across 33 synthetic meetings. The evaluator checks title wording against annotated alternatives and reports precision, recall, F1 and missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals. Alternative model paraphrases may fail the strict wording metric.
+
+Select **Run guided demo** to load a reproducible verifier trace using synthetic notes and scripted model proposals. It shows a conditional task rejected, an invented title replaced with evidence, and a question recovered after the proposed decision category was rejected. Review and export work in the same workspace. Regenerate the fixture with `node evaluation/guided-demo.mjs`.
 
 The verifier checks exact excerpts, sentence context and explicit owner/deadline patterns. The accepted title uses the source statement. If repeated text occurs in both tentative and confirmed contexts, only a unique compatible occurrence can pass. History lives in the browser and suggests possible matches using words and a small map of equivalent terms. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
 

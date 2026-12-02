@@ -36,4 +36,15 @@ test('frontend loads notes, reviews proposals, exports only selected items and i
   get('notes').dispatchEvent(new window.Event('input'));
   assert.ok(get('download').disabled);
   assert.match(get('results').textContent,/Notes changed/);
+  get('guided-demo').click();
+  assert.equal(get('demo-guide').hidden,false);
+  assert.equal(get('trace').open,true);
+  assert.match(get('status').textContent,/Scripted proposals/);
+  assert.match(get('trace-rejected').textContent,/Category supported by the wording: Open question/);
+  assert.equal(window.document.querySelectorAll('.card').length,2);
+  assert.ok(get('download').disabled);
+  window.document.querySelector('.card input').click();
+  get('download').click();
+  assert.match(await blob.text(),/prepare the budget report/);
+  assert.doesNotMatch(await blob.text(),/Ship on Friday/);
 });

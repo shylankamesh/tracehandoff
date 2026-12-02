@@ -11,6 +11,7 @@ h1 { font-size:clamp(2.55rem,5.7vw,5.7rem); letter-spacing:-.075em; line-height:
 h1 em { color:var(--lime); font-style:normal } .intro p { color:#e0e9e2; max-width:48ch; font-size:1.025rem } .cta { display:inline-block; margin-top:22px; text-decoration:none }
 .hero-example { padding:20px; border:1px solid #71897d; background:#ffffff0d; border-radius:18px; overflow-wrap:anywhere } .hero-example h2 { margin:10px 0 0 } .hero-example blockquote { color:#f1f6f2; border-color:#a9d582 } .hero-example .example-label { margin-top:8px; font-size:.86rem }
 .workspace { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:20px; align-items:start; scroll-margin-top:18px }
+.demo-guide { grid-column:1 / -1; padding:12px 16px; border-left:3px solid var(--green); background:#edf4ed; border-radius:8px }
 .history { margin-top:20px; scroll-margin-top:18px }
 .history-body { padding:16px 18px; display:grid; gap:12px }
 .history-body details { border-top:1px solid var(--line); padding:12px 0 }

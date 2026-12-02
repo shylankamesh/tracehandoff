@@ -1,4 +1,4 @@
-import {labelled, uncertain, conditional, labelKind, metadata} from './local-extract.mjs';
+import {labelled, uncertain, conditional, labelKind, metadata, explicitKind} from './local-extract.mjs';
 
 // Deterministic verifier. Every model proposal passes through here before a
 // person sees it. The verifier never calls a model.
@@ -9,6 +9,7 @@ export const reasons = {
   withdrawn: 'The model withdrew this proposal when asked for exact evidence.',
   duplicate: 'Another proposal already uses this evidence.',
   'label-conflict': 'The notes label this line as a different type.',
+  'category-conflict': 'The wording supports a different category.',
   tentative: 'The surrounding notes describe a tentative or conditional commitment.'
 };
 const kinds = ['decision','action','question'];
@@ -24,9 +25,10 @@ function contexts(notes, sentences, quote, kind) {
     const context = notes.slice(first.index,last.index + last.segment.length).trimEnd();
     const label = labelled.exec(context.trim()) || labelled.exec(quote);
     const statement = (label ? label[2].split('|')[0] : context).trim();
-    const reason = label && labelKind(label[1]) !== kind ? 'label-conflict' :
-      kind !== 'question' && (uncertain.test(statement) || conditional.test(statement)) ? 'tentative' : '';
-    matches.push({start,quote,context,contextStart:first.index,statement,reason});
+    const category = label ? labelKind(label[1]) : first.index === last.index ? explicitKind(statement) : '';
+    const reason = kind !== 'question' && (uncertain.test(statement) || conditional.test(statement)) ? 'tentative' :
+      category && category !== kind ? (label ? 'label-conflict' : 'category-conflict') : '';
+    matches.push({start,quote,context,contextStart:first.index,statement,category,reason});
   }
   return matches;
 }
@@ -49,12 +51,13 @@ export function verify(notes, proposals, taken = new Set()) {
     if (!matches.length) { reject(item,'quote-not-found'); continue; }
     const eligible = matches.filter(({reason}) => !reason);
     if (matches.length > 1 && eligible.length !== 1) { reject(item,'ambiguous-quote'); continue; }
-    const {start,quote,context,contextStart,statement,reason} = eligible[0] || matches[0];
+    const {start,quote,context,contextStart,statement,category,reason} = eligible[0] || matches[0];
     const end = start + quote.length;
     if (taken.has(quote)) { reject(item,'duplicate'); continue; }
     if (reason) {
       reject(item,reason,{quote:context,start:contextStart,end:contextStart + context.length,
-        ...(context.trim() !== quote.trim() ? {modelQuote:quote} : {})});
+        ...(context.trim() !== quote.trim() ? {modelQuote:quote} : {}),
+        ...(reason === 'category-conflict' ? {expectedKind:category} : {})});
       continue;
     }
     const rule = item.kind === 'action' ? metadata(quote) : {owner:'',due:''};
@@ -84,6 +87,7 @@ export function verify(notes, proposals, taken = new Set()) {
     accepted.push({kind:item.kind,title,quote,start,end,
       owner:keep('owner',item.owner,rule.owner),due:keep('deadline',item.due,rule.due),
       verification:{source:'exact',interpretation:'requires review',fields,
+        category:category ? 'supported' : 'requires review',
         claim:{status:'source wording',...(title !== originalTitle ? {replaced:true} : {})},
         ...(matches.length > 1 ? {occurrence:'only compatible context'} : {})},origin:item.origin || 'Model proposal'});
   }

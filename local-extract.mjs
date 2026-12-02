@@ -11,6 +11,13 @@ export const deadline = new RegExp('\\b(?:by\\s+|due\\s+(?:on\\s+)?|before\\s+|o
 const segmenter = new Intl.Segmenter('en', {granularity:'sentence'});
 export const labelKind = (label) => label.toLowerCase().replace(/^open\s+|\s+item$/g,'');
 
+export function explicitKind(text) {
+  if (/\?$/.test(text) && /^(?:who|what|where|when|why|how|is|are|can|do|does|will|would|could)\b/i.test(text)) return 'question';
+  if (/^(?:we (?:decided|chose|settled on|agreed to use)|the (?:team|committee|group) (?:decided|approved|voted to)|the plan is to)\b/i.test(text)) return 'decision';
+  if (names.test(text) || /^(?:I will|we need to|(?:please )?(?:complete|prepare|send|book|draft|test|update|review|finish))\b/i.test(text)) return 'action';
+  return '';
+}
+
 export function metadata(quote) {
   const owner = /(?:^|\|)\s*owner:\s*([^|]+)/i.exec(quote)?.[1].trim() || names.exec(quote)?.[1] || '';
   const due = /(?:^|\|)\s*due:\s*([^|]+)/i.exec(quote)?.[1].trim() || deadline.exec(quote)?.[1] || '';
@@ -43,20 +50,14 @@ function propose(quote, start) {
   const explicit = labelled.exec(quote);
   const text = explicit ? explicit[2].split('|')[0].trim() : quote;
   if (!text) return null;
-  const question = /\?$/.test(text) && /^(?:who|what|where|when|why|how|is|are|can|do|does|will|would|could)\b/i.test(text);
-  if (uncertain.test(text) || (!question && conditional.test(text))) return null;
-  let kind = explicit && labelKind(explicit[1]);
+  let kind = explicit ? labelKind(explicit[1]) : explicitKind(text);
+  if (uncertain.test(text) || (kind !== 'question' && conditional.test(text))) return null;
   let origin = explicit ? 'Labelled notes' : 'Explicit wording';
   if (!kind) {
-    if (question) kind = 'question';
-    else if (/^(?:we (?:decided|chose|settled on|agreed to use)|the (?:team|committee|group) (?:decided|approved|voted to)|the plan is to)\b/i.test(text)) kind = 'decision';
-    else if (names.test(text) || /^(?:I will|we need to|(?:please )?(?:complete|prepare|send|book|draft|test|update|review|finish))\b/i.test(text)) kind = 'action';
-    else {
-      const prediction = classifyLine(text);
-      origin = 'Classifier suggestion';
-      if (prediction === 'decision' && /\b(?:approved|adopted|agreed|chose|passed|decided)\b/i.test(text)) kind = prediction;
-      if (prediction === 'action' && /\b(?:must|need to|will|agreed to|responsible for)\b/i.test(text)) kind = prediction;
-    }
+    const prediction = classifyLine(text);
+    origin = 'Classifier suggestion';
+    if (prediction === 'decision' && /\b(?:approved|adopted|agreed|chose|passed|decided)\b/i.test(text)) kind = prediction;
+    if (prediction === 'action' && /\b(?:must|need to|will|agreed to|responsible for)\b/i.test(text)) kind = prediction;
   }
   if (!kind) return null;
   return {kind,title:text.slice(0,180),quote,start,origin,
