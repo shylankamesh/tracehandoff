@@ -9,7 +9,10 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "build:pages": "node build-pages.mjs"
+    "build:pages": "node build-pages.mjs",
+    "lint": "eslint src server.mjs",
+    "typecheck": "tsc --noEmit",
+    "evaluate:scripted": "node evaluation/reliability.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -21,7 +24,13 @@
     "wink-naive-bayes-text-classifier": "^2.2.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
-    "jsdom": "^31.0.1"
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^6.0.3"
   }
 }

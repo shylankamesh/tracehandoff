@@ -1,5 +1,7 @@
 # TraceHandoff — Evidence-Gated AI Execution
 
+[![CI](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml/badge.svg?branch=traceguard-correction)](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml)
+
 **No evidence. No action. The AI can stop an action but never start one alone.**
 
 Each external action requires exact source evidence, two clear challenge responses, and a named human approval. Any failed check holds the action for review.

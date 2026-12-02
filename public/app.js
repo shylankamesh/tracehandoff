@@ -455,14 +455,21 @@ const issueHeaders = () => ({
 
 function updateIssueApproval() {
   const session = issueSession;
-  get('issue-review-source').disabled = !session || session.approving;
-  get('issue-approve').disabled =
+  const terminalEvidence = session && session.item.end === session.notes.trimEnd().length;
+  const sourceReview = get('issue-review-source');
+  const approve = get('issue-approve');
+  sourceReview.hidden = Boolean(terminalEvidence);
+  sourceReview.disabled = !session || session.approving;
+  approve.textContent = terminalEvidence ? 'Check and approve' : 'Approve evidence';
+  approve.classList.toggle('primary', Boolean(terminalEvidence));
+  approve.classList.toggle('subtle', !terminalEvidence);
+  approve.disabled =
     !session ||
     session.approving ||
     !get('issue-confirm').checked ||
     (judgeSandbox && !get('issue-publish').checked) ||
-    !session.later ||
-    (session.later.count > 0 && !get('issue-later-confirm').checked) ||
+    (!session.later && !terminalEvidence) ||
+    (session.later?.count > 0 && !get('issue-later-confirm').checked) ||
     session.mentions.some(({ start }) => !session.acknowledged.has(start)) ||
     Boolean(session.pendingHolds);
 }
