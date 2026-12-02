@@ -8,6 +8,8 @@ Each external action requires exact source evidence, two clear challenge respons
 
 [Open the offline walkthrough](https://shylankamesh.github.io/tracehandoff/) · [Inspect the historical GitHub receipt](public/execution-evidence.json) · [Read the verification report](VERIFICATION.md)
 
+![Fifteen-second local walkthrough with a simulated GitHub write and receipt replay](docs/tracehandoff-local-demo.gif)
+
 ## Try it in 60 seconds
 
 1. Open the app and select **Check conditional task** in the TraceGuard execution demo.
