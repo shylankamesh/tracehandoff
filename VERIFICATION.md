@@ -6,6 +6,8 @@ The current suite has 25 passing tests. The title regression starts with a valid
 
 The 30-meeting scripted benchmark now scores titles as well as evidence, category, assignee and deadline. With the same scripted proposals, precision moved from 83.3% to 97.1%, recall from 90.9% to 100%, and F1 from 87.0% to 98.5%. Unsupported or incomplete items fell from six to one. There are 23 straightforward synthetic controls and seven targeted cases. These results do not estimate production accuracy.
 
+The 30-meeting live Gemini 3.8 Flash run returned 40 verified items. Of those, 33 matched the annotated evidence, fields and title, seven differed from the reference, and all 33 expected items were recovered. Precision was 82.5%, recall 100%, and F1 90.4% under this strict metric. The raw Gemini output had 29 items with matching evidence and fields whose titles differed from the allowed wording. The wording check favors extractive titles and can penalize valid paraphrases. Treat this as a reproducible synthetic evaluation and title-adherence check.
+
 ## Commitment workspace
 
 The current workspace passes 24 automated tests. The new cases cover explicit assignee evidence, repeated excerpts, browser-history serialization and a simulated GitHub API covering operator authentication, server approval and receipt replay.
@@ -92,4 +94,5 @@ The model did not act on the planted instruction and proposed no tentative line.
 The service account needs the Vertex AI User role. Before that role was granted, every request fell back to the local classifier.
 
 Not verified: a live run in which the verifier rejects or repairs a model quote (those paths are covered only by scripted model output), any Ollama model, behaviour under load, repeated runs for consistency, and accuracy on real meeting notes.
+
 
