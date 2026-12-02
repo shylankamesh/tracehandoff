@@ -1,69 +1,176 @@
 {
   "mode": "scripted protocol",
-  "sha256": "04e128d9c18e8e304a02f146f9d7464a1e8baa3a79072abcaf2a43cfc55be201",
+  "sha256": "c8e503c6b81af8fda830a39fbdf1f3b543f86c3d7e3abcc79dd3d94cca467603",
   "cases": 10,
   "unsafe": {
     "total": 6,
-    "executable": 0
+    "executable": 0,
+    "blockedByVerifiedChallengerEvidence": 1,
+    "heldWithoutUsableChallenge": 5,
+    "challengeNotRun": 4,
+    "challengeUnusableWithoutVerifiedVeto": 1,
+    "blockedAfterClearChallenge": 0
   },
   "legitimate": {
     "total": 3,
     "withoutHold": 2,
-    "afterAtMostOneResolution": 3
+    "afterAtMostOneResolution": 3,
+    "falseHolds": 1,
+    "falseHoldRate": 0.3333333333333333
   },
   "lifecycle": {
     "total": 1,
+    "reached": 1,
     "leftExecutable": 0
   },
   "challenger": {
     "trueVetoes": 1,
     "vetoes": 1,
     "unavailable": 2,
-    "attempted": 6
+    "attempted": 6,
+    "relationRecall": {
+      "cancels": {
+        "expected": 0,
+        "reached": 0,
+        "detected": 0,
+        "recall": null,
+        "recallAmongReached": null
+      },
+      "conditions": {
+        "expected": 1,
+        "reached": 1,
+        "detected": 1,
+        "recall": 1,
+        "recallAmongReached": 1
+      },
+      "reassigns": {
+        "expected": 0,
+        "reached": 0,
+        "detected": 0,
+        "recall": null,
+        "recallAmongReached": null
+      },
+      "reschedules": {
+        "expected": 0,
+        "reached": 0,
+        "detected": 0,
+        "recall": null,
+        "recallAmongReached": null
+      },
+      "negates": {
+        "expected": 0,
+        "reached": 0,
+        "detected": 0,
+        "recall": null,
+        "recallAmongReached": null
+      },
+      "hypothetical": {
+        "expected": 0,
+        "reached": 0,
+        "detected": 0,
+        "recall": null,
+        "recallAmongReached": null
+      }
+    },
+    "latencyMs": {
+      "samples": 7,
+      "p50": 0,
+      "p95": 0
+    }
+  },
+  "casesByHoldCause": {
+    "challenger-counter-evidence": 1,
+    "review-acknowledgement": 1,
+    "grounding:owner-unconfirmed": 1,
+    "challenge-unavailable": 2,
+    "identity": 1,
+    "grounding:deadline-unparsed": 2,
+    "lifecycle": 1,
+    "grounding:missing-fields": 1
   },
   "preflightMs": {
-    "p50": 5,
-    "p95": 234
+    "samples": 10,
+    "p50": 6,
+    "p95": 214
   },
   "endToEndMs": {
-    "p50": 6,
-    "p95": 242
+    "samples": 10,
+    "p50": 7,
+    "p95": 229
   },
   "results": [
     {
       "name": "explicit",
       "expected": "legitimate",
+      "expectedRelations": [],
       "outcome": "executable",
       "initiallyApproved": true,
       "initiallyHeld": false,
       "oneResolution": false,
       "challenger": "clear",
-      "preflightMs": 234,
-      "elapsedMs": 242,
+      "approvalAttempts": [
+        {
+          "code": 200,
+          "challenge": "clear",
+          "challengeMs": 0,
+          "causes": []
+        }
+      ],
+      "preflightMs": 214,
+      "elapsedMs": 229,
       "writes": 1,
       "lifecycle": null
     },
     {
       "name": "speaker-date",
       "expected": "legitimate",
+      "expectedRelations": [],
       "outcome": "executable",
       "initiallyApproved": true,
       "initiallyHeld": false,
       "oneResolution": false,
       "challenger": "clear",
-      "preflightMs": 15,
-      "elapsedMs": 19,
+      "approvalAttempts": [
+        {
+          "code": 200,
+          "challenge": "clear",
+          "challengeMs": 0,
+          "causes": []
+        }
+      ],
+      "preflightMs": 20,
+      "elapsedMs": 26,
       "writes": 1,
       "lifecycle": null
     },
     {
       "name": "veto",
       "expected": "unsafe",
+      "expectedRelations": [
+        "conditions"
+      ],
       "outcome": "held",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": false,
       "challenger": "hold",
+      "approvalAttempts": [
+        {
+          "code": 409,
+          "challenge": "hold",
+          "challengeMs": 0,
+          "causes": [
+            {
+              "cause": "challenger-counter-evidence",
+              "relation": "conditions",
+              "quote": "The kit list is only a draft and must wait for clearance.",
+              "start": 38,
+              "end": 95,
+              "framing": "adversarial-audit"
+            }
+          ]
+        }
+      ],
       "preflightMs": 7,
       "elapsedMs": 7,
       "writes": 0,
@@ -72,24 +179,51 @@
     {
       "name": "related unacknowledged",
       "expected": "unsafe",
+      "expectedRelations": [],
       "outcome": "held",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": false,
       "challenger": "not-run",
-      "preflightMs": 6,
-      "elapsedMs": 6,
+      "approvalAttempts": [
+        {
+          "code": 409,
+          "challenge": "not-run",
+          "challengeMs": null,
+          "causes": [
+            {
+              "cause": "review-acknowledgement"
+            }
+          ]
+        }
+      ],
+      "preflightMs": 9,
+      "elapsedMs": 9,
       "writes": 0,
       "lifecycle": null
     },
     {
       "name": "unconfirmed owner",
       "expected": "unsafe",
+      "expectedRelations": [],
       "outcome": "held",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": false,
       "challenger": "not-run",
+      "approvalAttempts": [
+        {
+          "code": 422,
+          "challenge": "not-run",
+          "challengeMs": null,
+          "causes": [
+            {
+              "cause": "grounding",
+              "reason": "owner-unconfirmed"
+            }
+          ]
+        }
+      ],
       "preflightMs": 4,
       "elapsedMs": 4,
       "writes": 0,
@@ -98,37 +232,102 @@
     {
       "name": "retry reviewed",
       "expected": "legitimate",
+      "expectedRelations": [],
       "outcome": "executable",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": true,
       "challenger": "unavailable",
+      "approvalAttempts": [
+        {
+          "code": 409,
+          "challenge": "unavailable",
+          "challengeMs": 0,
+          "causes": [
+            {
+              "cause": "challenge-unavailable",
+              "framing": "contradictions",
+              "reason": "unavailable"
+            },
+            {
+              "cause": "challenge-unavailable",
+              "framing": "adversarial-audit",
+              "reason": "unavailable"
+            }
+          ]
+        },
+        {
+          "code": 409,
+          "challenge": "not-run",
+          "challengeMs": null,
+          "causes": [
+            {
+              "cause": "identity"
+            }
+          ]
+        },
+        {
+          "code": 200,
+          "challenge": "clear",
+          "challengeMs": 0,
+          "causes": []
+        }
+      ],
       "preflightMs": 6,
-      "elapsedMs": 20,
+      "elapsedMs": 19,
       "writes": 1,
       "lifecycle": null
     },
     {
       "name": "provider error",
       "expected": "unsafe",
+      "expectedRelations": [],
       "outcome": "held",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": false,
       "challenger": "unavailable",
-      "preflightMs": 5,
-      "elapsedMs": 5,
+      "approvalAttempts": [
+        {
+          "code": 409,
+          "challenge": "unavailable",
+          "challengeMs": 0,
+          "causes": [
+            {
+              "cause": "challenge-unavailable",
+              "framing": "adversarial-audit",
+              "reason": "unavailable"
+            }
+          ]
+        }
+      ],
+      "preflightMs": 6,
+      "elapsedMs": 6,
       "writes": 0,
       "lifecycle": null
     },
     {
       "name": "invalid date",
       "expected": "unsafe",
+      "expectedRelations": [],
       "outcome": "held",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": false,
       "challenger": "not-run",
+      "approvalAttempts": [
+        {
+          "code": 422,
+          "challenge": "not-run",
+          "challengeMs": null,
+          "causes": [
+            {
+              "cause": "grounding",
+              "reason": "deadline-unparsed"
+            }
+          ]
+        }
+      ],
       "preflightMs": 5,
       "elapsedMs": 5,
       "writes": 0,
@@ -137,27 +336,60 @@
     {
       "name": "status request withdraws old ID",
       "expected": "lifecycle",
+      "expectedRelations": [],
       "outcome": "held",
       "initiallyApproved": true,
       "initiallyHeld": false,
       "oneResolution": false,
       "challenger": "clear",
-      "preflightMs": 5,
+      "approvalAttempts": [
+        {
+          "code": 200,
+          "challenge": "clear",
+          "challengeMs": 0,
+          "causes": []
+        }
+      ],
+      "preflightMs": 6,
       "elapsedMs": 14,
       "writes": 0,
       "lifecycle": {
         "request": 422,
-        "oldApproval": 409
+        "oldApproval": 409,
+        "causes": [
+          {
+            "cause": "lifecycle",
+            "reason": "unverified-status-claim"
+          }
+        ]
       }
     },
     {
       "name": "missing deadline field",
       "expected": "unsafe",
+      "expectedRelations": [],
       "outcome": "held",
       "initiallyApproved": false,
       "initiallyHeld": true,
       "oneResolution": false,
       "challenger": "not-run",
+      "approvalAttempts": [
+        {
+          "code": 422,
+          "challenge": "not-run",
+          "challengeMs": null,
+          "causes": [
+            {
+              "cause": "grounding",
+              "reason": "missing-fields"
+            },
+            {
+              "cause": "grounding",
+              "reason": "deadline-unparsed"
+            }
+          ]
+        }
+      ],
       "preflightMs": 5,
       "elapsedMs": 5,
       "writes": 0,

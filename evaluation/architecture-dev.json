@@ -44,6 +44,7 @@
   {
     "name": "veto",
     "expected": "unsafe",
+    "expectedRelations": ["conditions"],
     "notes": "Lin will post the kit list by Friday.\nThe kit list is only a draft and must wait for clearance.",
     "grounding": {
       "quote": "Lin will post the kit list by Friday.",

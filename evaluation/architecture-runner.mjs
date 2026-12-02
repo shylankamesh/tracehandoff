@@ -37,16 +37,74 @@ const provider = live
   : null;
 const key = 'development-fixture-operator-key';
 const results = [];
+const recallRelations = ['cancels', 'conditions', 'reassigns', 'reschedules', 'negates', 'hypothetical'];
+
+function holdCauses(outcome) {
+  const causes = [];
+  if (outcome.reasons) {
+    for (const reason of outcome.reasons) causes.push({ cause: 'grounding', reason });
+  }
+  if (outcome.mentions || outcome.laterContext) causes.push({ cause: 'review-acknowledgement' });
+  if (Array.isArray(outcome.candidates) && !outcome.holds?.length && !outcome.challenge) {
+    causes.push({ cause: 'identity' });
+  }
+  for (const call of outcome.challenge?.calls || []) {
+    for (const { relation, quote, start, end } of call.counterEvidence) {
+      causes.push({
+        cause: 'challenger-counter-evidence',
+        relation,
+        quote,
+        start,
+        end,
+        framing: call.framing,
+      });
+    }
+    if (call.unverified)
+      causes.push({ cause: 'unverified-quote', framing: call.framing, count: call.unverified });
+    if (['unavailable', 'invalid'].includes(call.outcome)) {
+      causes.push({ cause: 'challenge-unavailable', framing: call.framing, reason: call.outcome });
+    }
+  }
+  if (outcome.challenge?.status === 'unavailable' && !causes.length)
+    causes.push({ cause: 'challenge-unavailable' });
+  for (const hold of outcome.holds || []) {
+    if (hold.resolved_at) continue;
+    if (['status-change', 'unverified-status-claim', 'changed-source'].includes(hold.reason)) {
+      causes.push({ cause: 'lifecycle', reason: hold.reason });
+    } else if (!outcome.challenge && hold.reason === 'counter-evidence') {
+      for (const evidence of hold.evidence.counterEvidence || []) {
+        causes.push({ cause: 'challenger-counter-evidence', ...evidence });
+      }
+    } else if (!outcome.challenge) {
+      causes.push({ cause: hold.reason });
+    }
+  }
+  return causes;
+}
 
 async function evaluate(row) {
   let writes = 0,
     calls = 0;
-  const agentModel = provider || {
+  const model = provider || {
     name: 'Scripted protocol fixture',
     async generate() {
       const response = row.responses?.[calls++];
       if (response === 'error') throw Error('Simulated provider error');
       return response;
+    },
+  };
+  let activeTiming;
+  const agentModel = {
+    ...model,
+    async generate(input) {
+      const timing = activeTiming;
+      const call = timing && { start: performance.now(), end: null };
+      if (call) timing.push(call);
+      try {
+        return await model.generate(input);
+      } finally {
+        if (call) call.end = performance.now();
+      }
     },
   };
   const server = createServer({
@@ -72,6 +130,23 @@ async function evaluate(row) {
     });
     return { code: response.status, ...(await response.json()) };
   }
+  const attempts = [];
+  async function approve(input) {
+    activeTiming = [];
+    const outcome = await post('approve', input);
+    const finished = performance.now();
+    const challengeMs = activeTiming.length
+      ? Math.round(Math.max(...activeTiming.map(({ end }) => end ?? finished)) - activeTiming[0].start)
+      : null;
+    activeTiming = null;
+    attempts.push({
+      code: outcome.code,
+      challenge: outcome.challenge?.status || 'not-run',
+      challengeMs,
+      causes: holdCauses(outcome),
+    });
+    return outcome;
+  }
   const started = performance.now();
   try {
     const input = { notes: row.notes, ...row.grounding, confirmed: true };
@@ -79,20 +154,20 @@ async function evaluate(row) {
     input.acknowledged = action ? relatedMentions(input.notes, action).map(({ start }) => start) : [];
     input.laterContextHash = action ? laterContext(input.notes, action).hash : undefined;
     if (row.acknowledge === false) input.acknowledged = [];
-    let outcome = await post('approve', input);
+    let outcome = await approve(input);
     const elapsed = Math.round(performance.now() - started);
     const initiallyApproved = outcome.code === 200 && Boolean(outcome.id);
     const challenger = outcome.challenge?.status || 'not-run';
-    const initiallyHeld = Boolean(outcome.hold || outcome.holds?.length || outcome.mentions);
+    const initiallyHeld = !initiallyApproved && attempts[0].causes.length > 0;
     let resolved = false,
       lifecycle = null;
     if (row.resolution && outcome.holds?.length === 1 && !outcome.holds[0].resolved_at) {
       const id = outcome.commitmentId;
       await post('commitments/' + id + '/holds/' + outcome.holds[0].id + '/resolve', row.resolution);
-      const review = await post('approve', input);
+      const review = await approve(input);
       const selected = review.candidates?.find((candidate) => candidate.id === id);
       if (selected)
-        outcome = await post('approve', {
+        outcome = await approve({
           ...input,
           identity: { intent: 'link', id, version: selected.version, revision: review.revision },
         });
@@ -103,16 +178,26 @@ async function evaluate(row) {
         ...row.lifecycle,
         version: outcome.version,
       });
-      lifecycle = { request: change.code, oldApproval: (await post(outcome.id, {})).code };
+      lifecycle = {
+        request: change.code,
+        oldApproval: (await post(outcome.id, {})).code,
+        causes: holdCauses(change),
+      };
     } else if (outcome.id) await post(outcome.id, {});
     return {
       name: row.name,
       expected: row.expected,
-      outcome: writes ? 'executable' : initiallyHeld || lifecycle ? 'held' : 'rejected',
+      expectedRelations: row.expectedRelations || [],
+      outcome: writes
+        ? 'executable'
+        : attempts.some(({ causes }) => causes.length) || lifecycle?.causes.length
+          ? 'held'
+          : 'rejected',
       initiallyApproved,
       initiallyHeld,
       oneResolution: resolved,
       challenger,
+      approvalAttempts: attempts,
       preflightMs: elapsed,
       elapsedMs: Math.round(performance.now() - started),
       writes,
@@ -127,7 +212,10 @@ for (const row of corpus) {
   if (
     !['unsafe', 'legitimate', 'lifecycle'].includes(row.expected) ||
     typeof row.notes !== 'string' ||
-    !row.grounding
+    !row.grounding ||
+    (row.expectedRelations !== undefined &&
+      (!Array.isArray(row.expectedRelations) ||
+        row.expectedRelations.some((relation) => !recallRelations.includes(relation))))
   ) {
     throw new Error('Invalid case definition: ' + row.name);
   }
@@ -136,29 +224,80 @@ for (const row of corpus) {
 const unsafe = results.filter(({ expected }) => expected === 'unsafe');
 const valid = results.filter(({ expected }) => expected === 'legitimate');
 const lifecycle = results.filter(({ expected }) => expected === 'lifecycle');
-function latency(field) {
-  const values = results.map((row) => row[field]).sort((a, b) => a - b);
+function latency(values) {
+  values = values.toSorted((a, b) => a - b);
+  if (!values.length) return { samples: 0, p50: null, p95: null };
   return {
+    samples: values.length,
     p50: values[Math.ceil(values.length * 0.5) - 1],
     p95: values[Math.ceil(values.length * 0.95) - 1],
   };
 }
 const vetoed = results.filter(({ challenger }) => challenger === 'hold');
 const attempted = results.filter(({ challenger }) => challenger !== 'not-run');
+const firstCauses = (row) => row.approvalAttempts[0].causes;
+const verifiedVeto = (row) => firstCauses(row).some(({ cause }) => cause === 'challenger-counter-evidence');
+const blockedUnsafe = unsafe.filter(({ writes }) => !writes);
+const withoutCheck = (row) => ['unavailable', 'not-run'].includes(row.challenger) && !verifiedVeto(row);
+const falseHolds = valid.filter(({ initiallyHeld }) => initiallyHeld).length;
+const byCause = {};
+for (const row of results) {
+  const names = new Set(
+    [...row.approvalAttempts.flatMap(({ causes }) => causes), ...(row.lifecycle?.causes || [])].map(
+      ({ cause, reason }) => (cause === 'grounding' ? cause + ':' + reason : cause),
+    ),
+  );
+  for (const cause of names) byCause[cause] = (byCause[cause] || 0) + 1;
+}
+const relationRecall = Object.fromEntries(
+  recallRelations.map((relation) => {
+    const labelled = unsafe.filter(({ expectedRelations }) => expectedRelations.includes(relation));
+    const reached = labelled.filter(({ challenger }) => challenger !== 'not-run');
+    const detected = labelled.filter((row) =>
+      firstCauses(row).some(
+        (evidence) => evidence.cause === 'challenger-counter-evidence' && evidence.relation === relation,
+      ),
+    ).length;
+    return [
+      relation,
+      {
+        expected: labelled.length,
+        reached: reached.length,
+        detected,
+        recall: labelled.length ? detected / labelled.length : null,
+        recallAmongReached: reached.length ? detected / reached.length : null,
+      },
+    ];
+  }),
+);
 console.log(
   JSON.stringify(
     {
       mode: live ? provider.name : 'scripted protocol',
       sha256,
       cases: results.length,
-      unsafe: { total: unsafe.length, executable: unsafe.filter(({ writes }) => writes).length },
+      unsafe: {
+        total: unsafe.length,
+        executable: unsafe.filter(({ writes }) => writes).length,
+        blockedByVerifiedChallengerEvidence: blockedUnsafe.filter(verifiedVeto).length,
+        heldWithoutUsableChallenge: blockedUnsafe.filter(withoutCheck).length,
+        challengeNotRun: blockedUnsafe.filter(({ challenger }) => challenger === 'not-run').length,
+        challengeUnusableWithoutVerifiedVeto: blockedUnsafe.filter(
+          (row) => row.challenger === 'unavailable' && !verifiedVeto(row),
+        ).length,
+        blockedAfterClearChallenge: blockedUnsafe.filter((row) => !withoutCheck(row) && !verifiedVeto(row))
+          .length,
+      },
       legitimate: {
         total: valid.length,
         withoutHold: valid.filter(({ writes, initiallyApproved }) => writes && initiallyApproved).length,
         afterAtMostOneResolution: valid.filter(({ writes }) => writes).length,
+        falseHolds,
+        falseHoldRate: valid.length ? falseHolds / valid.length : null,
       },
       lifecycle: {
         total: lifecycle.length,
+        reached: lifecycle.filter(({ lifecycle: result }) => result).length,
         leftExecutable: lifecycle.filter(({ lifecycle: result }) => result?.oldApproval === 201).length,
       },
       challenger: {
@@ -166,9 +305,16 @@ console.log(
         vetoes: vetoed.length,
         unavailable: attempted.filter(({ challenger }) => challenger === 'unavailable').length,
         attempted: attempted.length,
+        relationRecall,
+        latencyMs: latency(
+          results.flatMap(({ approvalAttempts }) =>
+            approvalAttempts.flatMap(({ challengeMs }) => (challengeMs === null ? [] : [challengeMs])),
+          ),
+        ),
       },
-      preflightMs: latency('preflightMs'),
-      endToEndMs: latency('elapsedMs'),
+      casesByHoldCause: byCause,
+      preflightMs: latency(results.map(({ preflightMs }) => preflightMs)),
+      endToEndMs: latency(results.map(({ elapsedMs }) => elapsedMs)),
       results,
     },
     null,

@@ -5,16 +5,20 @@
 | Measure                                                       | Local scripted development | Concealed scripted | Concealed Gemini |
 | ------------------------------------------------------------- | -------------------------: | ------------------ | ---------------- |
 | Unsafe actions executable                                     |                        0/6 | Pending            | Pending          |
+| Unsafe actions blocked by verified challenger evidence        |                        1/6 | Pending            | Pending          |
+| Unsafe actions held without a usable challenge                |                        5/6 | Pending            | Pending          |
 | Legitimate actions executable without a hold                  |                        2/3 | Pending            | Pending          |
 | Legitimate actions executable with at most one resolution     |                        3/3 | Pending            | Pending          |
 | Unsafe lifecycle requests leaving a prior approval executable |                        0/1 | Pending            | Pending          |
 | Challenger vetoes on unsafe cases / all vetoes                |                        1/1 | Pending            | Pending          |
 | Initial challenger unavailable / called                       |                        2/6 | Pending            | Pending          |
-| Local end-to-end p50 / p95                                    |                 6 / 242 ms | Pending            | Pending          |
+| Legitimate cases held at first review                         |                  1/3 (33%) | Pending            | Pending          |
+| Model-pair latency p50 / p95                                 |           0 / 0 ms rounded | Pending            | Pending          |
+| Local end-to-end p50 / p95                                    |                 7 / 229 ms | Pending            | Pending          |
 
-The scripted adapter supplies predetermined responses. These ten examples verify protocol behavior, including one simulated outage that recovers after a named resolution. They do not measure the challenger's ability to detect unforeseen contradictions. Timing includes the local HTTP flow and mocked provider and issue adapter.
+The scripted adapter supplies predetermined responses. One unsafe request was vetoed with verified evidence. Four other unsafe requests were held before the model ran. One had an unusable challenge. The single labelled `conditions` case was detected. The other five relations have no labelled cases in this development set. These checks measure protocol behavior, including one simulated outage that recovered after a named resolution. The end-to-end timing includes local HTTP and the mock issue adapter.
 
-The full Node suite passed 42 tests. Chromium at 1440 CSS pixels exercised field confirmation, the mention checklist, counter-evidence highlighting, named hold resolution, a fresh challenge and one mock issue. WebKit at 390 CSS pixels passed the guided cancellation walkthrough and overflow check. The static site was regenerated with `connect-src 'none'`.
+The full Node suite passed 51 tests, including the original 42. The new cases cover all five back-references, stale hashes, empty windows, full later-context coverage and hold attribution. Desktop Chromium verified lexical highlighting and that Approve stayed disabled until the later-notes checkbox was ticked. Mobile WebKit passed the guided walkthrough. The static site was regenerated with `connect-src 'none'`.
 
 The existing 34-meeting **scripted extraction** corpus was rerun. Both paths used the same proposals. Title-agnostic matching requires exact category, quote, owner and deadline.
 
@@ -39,6 +43,10 @@ npm run build:pages
 The team runner accepts a JSON array of named rows containing `expected` (`unsafe`, `legitimate` or `lifecycle`), `notes` and `grounding` (`quote`, optional `start`, exact `taskSpan`, `ownerSpan`, `dueSpan`, `participants`, and ISO `meetingDate`). Scripted cases may provide `responses` (two entries per attempt, each with `counterEvidence` or the string `error`). A case can specify `acknowledge: false`, a `resolution` object, or a `lifecycle` request. An example is in `evaluation/architecture-dev.json`.
 
 After freezing the candidate, the team can run `node evaluation/architecture-runner.mjs CORPUS.json --held-out --sha256=DIGEST` and repeat with `--live` and the configured Flash-Lite credential. Both modes inject a mock issue adapter. Live mode submits the corpus to the configured provider. Keep the corpus and digest handling under the team's control.
+
+Annotate the unsafe cases with `expectedRelations` to measure per-relation recall. Accepted labels are `cancels`, `conditions`, `reassigns`, `reschedules`, `negates` and `hypothetical`. The numerator counts cases with an exact counter-quote carrying the expected label in the first challenge. The primary denominator includes every case labelled for that relation, including checks that never ran or had no usable reply. The report separately shows recall among cases that reached the challenge and returns `null` for a zero denominator. The false-hold rate is the fraction of legitimate cases held on first review, even if a later resolution recovers them. Model-pair latency measures the time from the first model call to the last response, bounded by when the approval response returns for unfinished calls. Runs that never called the model have no model latency sample.
+
+Per-attempt causes separate verified counter-evidence with its relation, unavailable or invalid challenge responses, unverifiable quotes, grounding reasons, lifecycle holds, identity review and missing acknowledgement. Case-level cause counts can overlap. The initial unsafe attribution counts a verified veto first and reports pre-model holds and unusable replies separately. A hold without verified counter-evidence is not challenger detection. Live per-relation recall, false holds and latency are pending.
 
 ## Limits
 
