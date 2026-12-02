@@ -7,7 +7,7 @@ import {traceGuard,sourceHash} from '../traceguard.mjs';
 const live = process.argv.includes('--live');
 const provider = live ? await geminiModel({}) : null;
 const totals = () => ({correct:0,unsupported:0,missed:0,titleMismatches:0});
-const baseline = totals(), verified = totals(), cases = [];
+const baseline = totals(), verified = totals(), cases = [], omitted = [];
 const key = ({kind,quote,owner,due}) => JSON.stringify([kind,quote,owner || '',due || '']);
 const titleKey = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
@@ -26,14 +26,14 @@ function measure(items, expected) {
   return {correct,unsupported:items.length - correct,missed:remaining.size,titleMismatches};
 }
 
-for (const {name,sentences,expected,proposed} of meetings) {
+async function evaluate({name,sentences,expected,proposed}) {
   const notes = sentences.join('\n');
   const beginning = performance.now();
   const initial = provider ? await provider.generate({system:extractPrompt,user:notes,schema:proposalSchema}) :
     {items:proposed.map(({aliases,...item}) => item)};
   const baselineMs = performance.now() - beginning;
   let calls = 0;
-  // Both paths start with the very same response, including any model errors.
+  // Both paths start with the same initial model response.
   const agent = {name:provider?.name || 'Scripted proposals',async generate(input) {
     if (calls++ === 0) return initial;
     return provider ? provider.generate(input) : {repairs:[]};
@@ -41,13 +41,26 @@ for (const {name,sentences,expected,proposed} of meetings) {
   const start = performance.now();
   const report = await runAgent(notes,agent);
   const duration = Math.round(performance.now() - start);
-  const raw = measure(initial.items,expected), gated = measure(report.items,expected);
+  return {name,baseline:measure(initial.items,expected),verified:measure(report.items,expected),
+    baselineMs:Math.round(baselineMs),verifiedMs:Math.round(baselineMs + duration),
+    reasons:report.rejected.map((entry) => entry.reason)};
+}
+
+const concurrency = live ? 3 : 1;
+for (let i = 0; i < meetings.length; i += concurrency) {
+  const batch = meetings.slice(i,i + concurrency);
+  const outcomes = await Promise.allSettled(batch.map(evaluate));
+  for (const [index,outcome] of outcomes.entries()) {
+    if (outcome.status === 'fulfilled') cases.push(outcome.value);
+    else if (live) omitted.push({name:batch[index].name,reason:outcome.reason?.name || 'Provider error'});
+    else throw outcome.reason;
+  }
+}
+for (const {baseline:raw,verified:gated} of cases) {
   for (const field of Object.keys(baseline)) {
     baseline[field] += raw[field];
     verified[field] += gated[field];
   }
-  cases.push({name,baseline:raw,verified:gated,baselineMs:Math.round(baselineMs),verifiedMs:Math.round(baselineMs + duration),
-    reasons:report.rejected.map((entry) => entry.reason)});
 }
 
 function metric({correct,unsupported,missed,titleMismatches}) {
@@ -56,6 +69,7 @@ function metric({correct,unsupported,missed,titleMismatches}) {
 }
 function median(field) {
   const sorted = cases.map((item) => item[field]).sort((a,b) => a - b);
+  if (!sorted.length) return null;
   return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2;
 }
 const quote = 'Priya will prepare the budget report by Friday.';
@@ -67,9 +81,11 @@ const denialCases = [{authorized:false},{fresh:false},{status:'superseded',versi
 const denied = denialCases.filter((overrides) => !traceGuard({...parameters,...overrides}).allowed).length;
 const result = {mode:provider?.name || 'scripted regression',meetings:cases.length,
   baseline:metric(baseline),verified:metric(verified),medianMs:{baseline:median('baselineMs'),verified:median('verifiedMs')},
-  execution:{denied,total:denialCases.length},cases};
+  execution:{denied,total:denialCases.length},omitted,cases};
 console.log(JSON.stringify(result,null,2));
 if (process.argv.includes('--publish')) {
+  if (omitted.length) throw new Error('Keep the published benchmark until all cases complete.');
   await writeFile(new URL('../public/benchmark-results.js',import.meta.url),
     'export const benchmark = ' + JSON.stringify(result,null,2) + ';\n');
 }
+
