@@ -1,17 +1,17 @@
 # TraceHandoff — Evidence-Gated AI Execution
 
-**No evidence. No action.** TraceHandoff helps teams review what they committed to and how those commitments change. Gemini proposes decisions, actions and questions. A verifier checks source excerpts and explicit assignment details. Reviewers approve the handoff. TraceGuard authorizes external execution only when the current commitment version and its evidence pass server-side policy.
+**No evidence. No action.** Each external action requires exact source evidence, two differently framed AI checks that return no objection, and a named human approval. Any failed check holds the action for review.
 
 ## How the agent works
 
-| Step | Who does it | What happens |
-| --- | --- | --- |
-| Propose | Language model | Returns items as schema-constrained JSON, each with a quote copied from the notes. |
-| Verify | Rules, no model | Each quote must match the notes at exact character offsets. Tentative or conditional wording, type conflicts with explicit labels, duplicates and malformed items are rejected. Owner and deadline values that do not appear in the quote are cleared. |
-| Repair | Language model, once | The model is shown the items whose quotes were not found and must return exact text or withdraw them. Repaired quotes go through the verifier again. |
-| Cross-check | Rule engine | Explicit items the model missed are added and marked as rule findings. |
-| Review | Person | Every proposal shows its evidence. The agent trace lists each rejection and the reason. Only accepted items can be exported. |
-| Follow up | Language model, then rules | The agent drafts one message per owner from approved items. A draft that names another owner or mentions a date that is not a recorded deadline is replaced with standard wording. Nothing is sent by the app. |
+| Step        | Who does it                | What happens                                                                                                                                                                                                                                           |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Propose     | Language model             | Returns items as schema-constrained JSON, each with a quote copied from the notes.                                                                                                                                                                     |
+| Verify      | Rules, no model            | Each quote must match the notes at exact character offsets. Tentative or conditional wording, type conflicts with explicit labels, duplicates and malformed items are rejected. Owner and deadline values that do not appear in the quote are cleared. |
+| Repair      | Language model, once       | The model is shown the items whose quotes were not found and must return exact text or withdraw them. Repaired quotes go through the verifier again.                                                                                                   |
+| Cross-check | Rule engine                | Explicit items the model missed are added and marked as rule findings.                                                                                                                                                                                 |
+| Review      | Person                     | Every proposal shows its evidence. The agent trace lists each rejection and the reason. Only accepted items can be exported.                                                                                                                           |
+| Follow up   | Language model, then rules | The agent drafts one message per owner from approved items. A draft that names another owner or mentions a date that is not a recorded deadline is replaced with standard wording. Nothing is sent by the app.                                         |
 
 Editing the notes discards all proposals, approvals and the trace. A matching quote shows that the wording exists in the notes. It does not prove the interpretation, which is why approval is required.
 
@@ -65,10 +65,13 @@ flowchart LR
     Rules --> Verify
     Verify --> Review
     Review --> History
-    Review -->|operator approval| Identity[Resolve stable commitment ID]
-    Identity --> TraceGuard
-    TraceGuard --> SQLite[(Evidence fingerprints, versions, approval, execution claim)]
-    SQLite -->|claim one write| GitHub[GitHub issue]
+    Review --> Spans[Verify task, confirmed participant and parsed date]
+    Spans --> Challenge[Two full-source challenger calls]
+    Challenge --> Mentions[Operator acknowledges related mentions]
+    Mentions --> Identity[Operator resolves identity and holds]
+    Identity --> Approve[Named approval and fail-closed gate]
+    Approve --> SQLite[(Atomic execution claim)]
+    SQLite -->|one write| GitHub[GitHub issue]
     GitHub --> Receipt
 ```
 
@@ -80,7 +83,11 @@ The verifier checks exact excerpts, sentence context and explicit owner/deadline
 
 ## Optional GitHub execution
 
-TraceGuard scans the entire supplied note snapshot for later changes, cancellations and ambiguous reversals. The execution policy returns the later excerpt and its offsets when it blocks. Recording a lifecycle change requires the workspace operator, the current version, an explicit confirmation, and exact evidence referring to the selected task. Re-checking a different document does not silently mutate an existing approval. Record the relevant status change or link the matching task as a new version.
+TraceGuard sends full notes to two challenger calls. Any exact counter-excerpt or unavailable check blocks approval. The operator confirms the span fields and acknowledges each related mention. Identity suggestions require a version-bound link or distinct choice. An authenticated lifecycle request puts the selected commitment on hold and withdraws any unclaimed approvals, including when the proposed status cannot be verified. A named resolution with a reason unlocks a fresh review. It cannot override a new veto.
+
+All execution API calls require `X-Operator` and `X-Workspace-Key`. Record the meeting date, identify the participant in the notes, and confirm the participant list before approval. For browsers, use a short operator ID when a name cannot be encoded as an HTTP header. Each challenger consumes one daily budget unit. A daily budget shortfall leaves an action held.
+
+Local validation is documented in [VERIFICATION.md](VERIFICATION.md). The independent corpus and live tagged checks are pending. The supported deployment is a single execution instance with validated persistent SQLite storage and a GitHub issue adapter.
 
 A source hash verifies the integrity of the supplied notes. Meeting authenticity and completeness depend on the operator. The application cannot observe changes it has not received. Language patterns can miss paraphrases or block an ambiguous but valid task. Operator access uses one shared workspace key. SQLite integrity depends on the validated persistent filesystem and transactional setup. Cloud durability across instance replacement remains unverified. Public execution uses a labelled simulation.
 

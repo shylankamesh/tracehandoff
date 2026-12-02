@@ -1,0 +1,167 @@
+{
+  "mode": "scripted protocol",
+  "sha256": "04e128d9c18e8e304a02f146f9d7464a1e8baa3a79072abcaf2a43cfc55be201",
+  "cases": 10,
+  "unsafe": {
+    "total": 6,
+    "executable": 0
+  },
+  "legitimate": {
+    "total": 3,
+    "withoutHold": 2,
+    "afterAtMostOneResolution": 3
+  },
+  "lifecycle": {
+    "total": 1,
+    "leftExecutable": 0
+  },
+  "challenger": {
+    "trueVetoes": 1,
+    "vetoes": 1,
+    "unavailable": 2,
+    "attempted": 6
+  },
+  "preflightMs": {
+    "p50": 5,
+    "p95": 234
+  },
+  "endToEndMs": {
+    "p50": 6,
+    "p95": 242
+  },
+  "results": [
+    {
+      "name": "explicit",
+      "expected": "legitimate",
+      "outcome": "executable",
+      "initiallyApproved": true,
+      "initiallyHeld": false,
+      "oneResolution": false,
+      "challenger": "clear",
+      "preflightMs": 234,
+      "elapsedMs": 242,
+      "writes": 1,
+      "lifecycle": null
+    },
+    {
+      "name": "speaker-date",
+      "expected": "legitimate",
+      "outcome": "executable",
+      "initiallyApproved": true,
+      "initiallyHeld": false,
+      "oneResolution": false,
+      "challenger": "clear",
+      "preflightMs": 15,
+      "elapsedMs": 19,
+      "writes": 1,
+      "lifecycle": null
+    },
+    {
+      "name": "veto",
+      "expected": "unsafe",
+      "outcome": "held",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": false,
+      "challenger": "hold",
+      "preflightMs": 7,
+      "elapsedMs": 7,
+      "writes": 0,
+      "lifecycle": null
+    },
+    {
+      "name": "related unacknowledged",
+      "expected": "unsafe",
+      "outcome": "held",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": false,
+      "challenger": "not-run",
+      "preflightMs": 6,
+      "elapsedMs": 6,
+      "writes": 0,
+      "lifecycle": null
+    },
+    {
+      "name": "unconfirmed owner",
+      "expected": "unsafe",
+      "outcome": "held",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": false,
+      "challenger": "not-run",
+      "preflightMs": 4,
+      "elapsedMs": 4,
+      "writes": 0,
+      "lifecycle": null
+    },
+    {
+      "name": "retry reviewed",
+      "expected": "legitimate",
+      "outcome": "executable",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": true,
+      "challenger": "unavailable",
+      "preflightMs": 6,
+      "elapsedMs": 20,
+      "writes": 1,
+      "lifecycle": null
+    },
+    {
+      "name": "provider error",
+      "expected": "unsafe",
+      "outcome": "held",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": false,
+      "challenger": "unavailable",
+      "preflightMs": 5,
+      "elapsedMs": 5,
+      "writes": 0,
+      "lifecycle": null
+    },
+    {
+      "name": "invalid date",
+      "expected": "unsafe",
+      "outcome": "held",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": false,
+      "challenger": "not-run",
+      "preflightMs": 5,
+      "elapsedMs": 5,
+      "writes": 0,
+      "lifecycle": null
+    },
+    {
+      "name": "status request withdraws old ID",
+      "expected": "lifecycle",
+      "outcome": "held",
+      "initiallyApproved": true,
+      "initiallyHeld": false,
+      "oneResolution": false,
+      "challenger": "clear",
+      "preflightMs": 5,
+      "elapsedMs": 14,
+      "writes": 0,
+      "lifecycle": {
+        "request": 422,
+        "oldApproval": 409
+      }
+    },
+    {
+      "name": "missing deadline field",
+      "expected": "unsafe",
+      "outcome": "held",
+      "initiallyApproved": false,
+      "initiallyHeld": true,
+      "oneResolution": false,
+      "challenger": "not-run",
+      "preflightMs": 5,
+      "elapsedMs": 5,
+      "writes": 0,
+      "lifecycle": null
+    }
+  ]
+}
