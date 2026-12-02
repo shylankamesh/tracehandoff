@@ -1,5 +1,11 @@
 # Tracehandoff V2 verification
 
+## Commitment workspace
+
+The current workspace passes 24 automated tests. The new cases cover explicit assignee evidence, repeated excerpts, browser-history serialization and a simulated GitHub API covering operator authentication, server approval and receipt replay.
+
+On six synthetic meetings with identical scripted proposals, the pipeline reduced unsupported or incomplete items from five to one. Exact quote, owner and deadline precision rose from 58% to 88% after rounding. Recall stayed at 78%. The assignee-versus-recipient case still clears a contradicted owner and leaves the assignment for review. The repeated-quote case misses a valid task because the evidence is ambiguous. Reproduce with `node evaluation/reliability.mjs`. The six cases are targeted regressions and do not estimate field accuracy.
+
 ## Release and audit
 
 The local polish/v2 branch begins at deployed commit d6467e7. The original ten tests passed before changes. The audit found that suggested actions could be treated as commitments, day-first dates were missed, and review could filter by category only. Source approval, exact evidence, Markdown and JSON export, browser-only operation, and optional Ollama fallback were preserved.

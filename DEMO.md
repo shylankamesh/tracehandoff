@@ -4,6 +4,8 @@ Record against the deployed Cloud Run URL with Gemini running. Aim for under thr
 
 ## Recording script
 
+After the first handoff, approve “Ravi will send the accessibility checklist today” and save the handoff. Replace the notes with “Priya will send the accessibility checklist by Friday” and run extraction again. Open **Commitment history** and expand the possible change to show both excerpts. Then open **Reliability lab** and show the measured before-and-after counts, including the two expected items missed after verification. Use the benchmark’s scripted label on screen.
+
 Use this short example to explain the context check: “If legal approves, Maya will ship on Friday. Ravi will send the checklist today.” Approve and export Ravi’s task. If Gemini leaves Maya out, show the regression test below to demonstrate what happens when a model proposes Maya’s task using an exact excerpt that drops the condition. Identify the scripted response when showing the test.
 
 ```sh
