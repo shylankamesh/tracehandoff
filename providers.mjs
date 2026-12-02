@@ -1,6 +1,10 @@
 import {Ollama} from 'ollama';
 import {setTimeout as delay} from 'node:timers/promises';
 
+export const challengerModelIds = (env = process.env) => [
+  env.GEMINI_MODEL || 'gemini-3.5-flash-lite', env.CHALLENGER_MODEL_B || 'gemini-3.8-flash',
+];
+
 // Model providers. Each returns {name, label, generate({system,user,schema})}
 // and generate resolves to parsed JSON. The agent validates that JSON itself.
 const transientStatus = new Set([408,429,500,502,503,504]);

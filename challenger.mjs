@@ -42,11 +42,18 @@ const framings = [
   ],
 ];
 
-export async function challenge({ notes, claim }, model, { timeoutMs = 10000 } = {}) {
+export function distinctModelNames(first, second) {
+  const modelId = (name) => typeof name === 'string' ? name.trim().toLowerCase().split('/').at(-1) : '';
+  return Boolean(modelId(first) && modelId(second) && modelId(first) !== modelId(second));
+}
+
+export async function challenge({ notes, claim }, models = [], { timeoutMs = 10000 } = {}) {
+  const distinct = distinctModelNames(models[0]?.name, models[1]?.name);
   const calls = await Promise.all(
-    framings.map(async ([framing, instruction]) => {
+    framings.map(async ([framing, instruction], index) => {
+      const model = models[index];
       const base = { framing, model: model?.name || 'unavailable', counterEvidence: [], unverified: 0 };
-      if (!model?.generate) return { ...base, outcome: 'unavailable' };
+      if (!distinct || !model?.generate) return { ...base, outcome: 'unavailable' };
       let timer;
       try {
         const timeout = new Promise((_, reject) => {

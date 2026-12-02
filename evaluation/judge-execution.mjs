@@ -25,6 +25,7 @@ const model = {
 const server = createServer({
   env,
   agentModel: model,
+  challengerModelB: { ...model, name: 'Scripted challenger B' },
   issueRequest: async (_url, { method }) => {
     assert.equal(method, 'POST');
     return Response.json({ number: ++writes }, { status: 201 });

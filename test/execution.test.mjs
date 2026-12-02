@@ -158,6 +158,7 @@ test('GitHub execution requires operator approval, rejects ambiguous evidence an
   const server = createServer({
     env,
     agentModel,
+    challengerModelB: { ...agentModel, name: 'Fixture second model' },
     issueRequest: async (url, options) => {
       calls.push({ url, body: JSON.parse(options.body) });
       return new Response(JSON.stringify({ number: 42 }), { status: 201 });
@@ -279,7 +280,7 @@ test('TraceGuard blocks conflicting and superseded work and reconciles a lost Gi
         };
       },
     };
-    const server = createServer({ env, issueRequest, agentModel }).listen(0, '127.0.0.1');
+    const server = createServer({ env, issueRequest, agentModel, challengerModelB: { ...agentModel, name: 'Revision B' } }).listen(0, '127.0.0.1');
     await once(server, 'listening');
     t.after(() => server.close());
     const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/execution/';

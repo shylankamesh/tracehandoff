@@ -23,8 +23,8 @@ test('challenger verifies objections and fails closed on bad replies from either
     const systems = [];
     const result = await challenge(
       { notes, claim },
-      {
-        name: 'mock',
+      ['mock-a', 'mock-b'].map((name) => ({
+        name,
         async generate(request) {
           systems.push(request.system);
           assert.equal(request.retry, false);
@@ -33,9 +33,11 @@ test('challenger verifies objections and fails closed on bad replies from either
           if (reply instanceof Error) throw reply;
           return reply;
         },
-      },
+      })),
     );
     assert.equal(result.status, expected);
+    assert.deepEqual(result.calls.map(({ model }) => model), ['mock-a', 'mock-b']);
+    if (expected === 'hold') assert.deepEqual(result.calls[1].counterEvidence.map(({ quote }) => quote), [notes.split('\n')[1]]);
     assert.equal(new Set(systems).size, 2);
     for (const item of result.calls.flatMap(({ counterEvidence }) => counterEvidence)) {
       assert.equal(notes.slice(item.start, item.end), item.quote);
@@ -43,10 +45,12 @@ test('challenger verifies objections and fails closed on bad replies from either
   }
   const timeout = await challenge(
     { notes, claim },
-    { generate: () => new Promise(() => {}) },
+    [clearChallenger, { name: 'timeout fixture', generate: () => new Promise(() => {}) }],
     { timeoutMs: 5 },
   );
   assert.equal(timeout.status, 'unavailable');
+  const duplicateModel = await challenge({ notes, claim }, [clearChallenger, clearChallenger]);
+  assert.equal(duplicateModel.status, 'unavailable');
   assert.ok(traceGuard().checks.every(({ passed }) => !passed));
 });
 
@@ -81,6 +85,7 @@ async function serve(t, agentModel, dailyModelRuns = 400) {
   const key = 'fixture-correction-operator-key';
   const server = createServer({
     agentModel,
+    challengerModelB: { ...agentModel, name: agentModel.name + ' B' },
     dailyModelRuns,
     env: {
       ISSUE_REPOSITORY: 'example/sandbox',
@@ -164,6 +169,7 @@ test('hold stays bound to the source until named resolution and a fresh two-call
   const receipt = await post(approval.id, {});
   assert.equal(receipt.code, 201);
   assert.equal(receipt.schemaVersion, 3);
+  assert.deepEqual(receipt.challenge.calls.map(({ model }) => model), ['fixture', 'fixture B']);
   assert.equal(receipt.operator, 'Fixture reviewer');
   assert.equal(receipt.action.parsedDeadline, '2026-12-04');
   assert.equal(receipt.holdResolutions.length, 1);

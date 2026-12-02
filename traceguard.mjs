@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { explicitActions, sourceStatements, uncertain, conditional } from './local-extract.mjs';
 import { verify } from './verify.mjs';
 import { groundedAction, laterContext, laterContextMatches, mentionsMatch, relatedMentions } from './grounded-action.mjs';
+import { distinctModelNames } from './challenger.mjs';
 
 export const sourceHash = (notes) => createHash('sha256').update(notes).digest('hex');
 const policy = (id, passed, explanation) => ({ id, passed: Boolean(passed), explanation });
@@ -250,6 +251,7 @@ export function traceGuard(input = {}) {
       challenge?.status === 'clear' &&
         Array.isArray(challenge.calls) &&
         challenge.calls.length === 2 &&
+        distinctModelNames(challenge.calls[0]?.model, challenge.calls[1]?.model) &&
         new Set(challenge.calls.map(({ framing }) => framing)).size === 2 &&
         challenge.calls.every(
           (call) =>

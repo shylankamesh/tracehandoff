@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createServer } from '../server.mjs';
-import { geminiModel } from '../providers.mjs';
+import { geminiModel, challengerModelIds } from '../providers.mjs';
 import { groundedAction, laterContext, relatedMentions } from '../grounded-action.mjs';
 
 // In both modes writes use a local mock adapter. The live mode calls Gemini
@@ -32,9 +32,7 @@ if (
 ) {
   throw new Error('Held-out evaluation requires a pinned digest and the minimum corpus coverage.');
 }
-const provider = live
-  ? await geminiModel({ model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' })
-  : null;
+const providers = live ? await Promise.all(challengerModelIds().map((model) => geminiModel({ model }))) : [];
 const key = 'development-fixture-operator-key';
 const results = [];
 const recallRelations = ['cancels', 'conditions', 'reassigns', 'reschedules', 'negates', 'hypothetical'];
@@ -85,7 +83,7 @@ function holdCauses(outcome) {
 async function evaluate(row) {
   let writes = 0,
     calls = 0;
-  const model = provider || {
+  const model = providers[0] || {
     name: 'Scripted protocol fixture',
     async generate() {
       const response = row.responses?.[calls++];
@@ -94,21 +92,22 @@ async function evaluate(row) {
     },
   };
   let activeTiming;
-  const agentModel = {
-    ...model,
+  const timed = (base) => ({
+    ...base,
     async generate(input) {
       const timing = activeTiming;
       const call = timing && { start: performance.now(), end: null };
       if (call) timing.push(call);
       try {
-        return await model.generate(input);
+        return await base.generate(input);
       } finally {
         if (call) call.end = performance.now();
       }
     },
-  };
+  });
   const server = createServer({
-    agentModel,
+    agentModel: timed(model),
+    challengerModelB: timed(providers[1] || { ...model, name: 'Scripted protocol fixture B' }),
     env: {
       ISSUE_REPOSITORY: 'example/local-evaluation',
       ISSUE_TOKEN: 'mock-only',
@@ -273,7 +272,8 @@ const relationRecall = Object.fromEntries(
 console.log(
   JSON.stringify(
     {
-      mode: live ? provider.name : 'scripted protocol',
+      mode: live ? 'live Gemini' : 'scripted protocol',
+      models: live ? providers.map(({ name }) => name) : ['Scripted protocol fixture', 'Scripted protocol fixture B'],
       sha256,
       cases: results.length,
       unsafe: {

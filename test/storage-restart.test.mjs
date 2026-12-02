@@ -22,7 +22,7 @@ const issueRequest = async (_url,{method,body}) => {
   return Response.json({number:2,...JSON.parse(last)});
 };
 const agentModel = {name:'Persistence fixture',async generate() { return {counterEvidence:[]}; }};
-const server = createServer({issueRequest,agentModel}).listen(0,'127.0.0.1');
+const server = createServer({issueRequest,agentModel,challengerModelB:{...agentModel,name:'Persistence B'}}).listen(0,'127.0.0.1');
 server.on('listening',() => console.log(server.address().port));
 `;
 

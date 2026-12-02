@@ -117,6 +117,7 @@ test('lifecycle evidence is bound to the version and concurrent execution claims
   let writes = 0;
   const server = createServer({
     agentModel: clearChallenger,
+    challengerModelB: { ...clearChallenger, name: 'Hardening B' },
     env: {
       ISSUE_REPOSITORY: 'example/sandbox',
       ISSUE_TOKEN: 'fixture',

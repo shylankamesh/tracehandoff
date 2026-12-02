@@ -5,9 +5,9 @@ import { extractLocally } from './local-extract.mjs';
 import { runAgent } from './agent.mjs';
 import { draftFollowups } from './followup-agent.mjs';
 import { templateFollowups } from './followups.mjs';
-import { geminiModel, ollamaModel, geminiConfigured } from './providers.mjs';
+import { geminiModel, ollamaModel, geminiConfigured, challengerModelIds } from './providers.mjs';
 import { configureExecution } from './execution.mjs';
-import { challenge } from './challenger.mjs';
+import { challenge, distinctModelNames } from './challenger.mjs';
 
 export function clientLimiter({ limit, capacity = 5000, windowMs = 600000, clock = Date.now }) {
   // First-seen order also orders expiration. Full capacity rejects new clients
@@ -38,6 +38,7 @@ export function createServer({
   host = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
   request,
   agentModel,
+  challengerModelB,
   issueRequest,
   env = process.env,
   perClient = Number(env.RATE_LIMIT || 30),
@@ -46,13 +47,19 @@ export function createServer({
   const app = express();
   if (env.K_SERVICE) app.set('trust proxy', 1);
   const gemini = !agentModel && geminiConfigured(env);
+  const [modelAId, modelBId] = challengerModelIds(env);
   let llm = agentModel || (gemini ? null : model ? ollamaModel({ model, host, request }) : null);
+  let secondModel = challengerModelB;
   const ready = gemini
-    ? geminiModel({ model: env.GEMINI_MODEL || undefined })
+    ? geminiModel({ model: modelAId })
         .then((value) => {
           llm = value;
         })
         .catch((error) => console.error('Model setup failed:', error?.name || 'Error'))
+    : Promise.resolve();
+  const readySecond = gemini && !secondModel
+    ? geminiModel({ model: modelBId }).then((value) => { secondModel = value; })
+      .catch((error) => console.error('Second challenger setup failed:', error?.name || 'Error'))
     : Promise.resolve();
   const label = () => llm?.label || (gemini ? 'Gemini' : 'Model');
   const local = (notes, reason, explanation = '') => {
@@ -131,11 +138,14 @@ export function createServer({
     return next();
   };
   const execution = configureExecution(env, issueRequest, async (input) => {
-    await ready;
-    if (!llm || running >= 4 || !budget(2)) return challenge(input, null);
+    await Promise.all([ready, readySecond]);
+    const models = [llm, secondModel];
+    if (!distinctModelNames(llm?.name, secondModel?.name) || running >= 4 || !budget(2)) {
+      return challenge(input, models.map((value) => value && { name: value.name }));
+    }
     running++;
     try {
-      return await challenge(input, llm);
+      return await challenge(input, models);
     } finally {
       running--;
     }
