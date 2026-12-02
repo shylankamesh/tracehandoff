@@ -35,7 +35,7 @@ The real judge sandbox requires the independent safety evaluation and repository
 | Review      | Person                     | Every proposal shows its evidence. The agent trace lists each rejection and the reason. Only accepted items can be exported.                                                                                                                           |
 | Follow up   | Language model, then rules | The agent drafts one message per owner from approved items. A draft that names another owner or mentions a date that is not a recorded deadline is replaced with standard wording. Nothing is sent by the app.                                         |
 
-Editing the notes discards all proposals, approvals and the trace. A matching quote shows that the wording exists in the notes. It does not prove the interpretation, which is why approval is required.
+Select **Import transcript** or drop one `.txt`, `.vtt` or `.srt` file onto the notes. The browser normalizes the text and retains cue times and speaker names for review. When you select **Extract handoff**, model mode sends the normalized notes to the server. Editing the notes discards the proposals, trace and imported cue mapping. The operator still confirms the participant list and exact source fields.
 
 ## Run locally
 

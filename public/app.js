@@ -2,6 +2,7 @@ import { readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeti
 import { benchmark } from './benchmark-results.js';
 import { guidedDemo } from './guided-demo.js';
 import { judgeSteps } from './judge-evidence.js';
+import { cueTime, parseTranscript } from './transcript.mjs';
 
 const staticMode = typeof TRACEHANDOFF_STATIC !== 'undefined' && TRACEHANDOFF_STATIC;
 const get = (id) => document.getElementById(id);
@@ -38,6 +39,9 @@ let proposals = [],
 let issueRepository = null,
   judgeSandbox = false,
   issueSession = null;
+let importedTranscript = null;
+const currentTranscript = () => importedTranscript?.text === notes.value ? importedTranscript : null;
+const transcriptFile = get('transcript-file');
 let history = readHistory({ getItem: (key) => localStorage.getItem(key) });
 const current = () => source === notes.value;
 const approved = () => (current() ? proposals.filter((item) => item.state === 'accepted') : []);
@@ -60,6 +64,7 @@ function sync() {
   const length = notes.value.length;
   get('count').textContent = length.toLocaleString() + ' / 12,000';
   extract.disabled = busy || !notes.value.trim() || length > 12000;
+  get('transcript-import').disabled = busy;
   get('guided-demo').disabled = busy;
   const accepted = approved().length;
   download.disabled = preview.disabled = get('followups').disabled = busy || !accepted;
@@ -179,6 +184,8 @@ function render(focus) {
     }
     const quote = element('blockquote', item.quote);
     card.append(quote);
+    const cue = evidenceTime(item);
+    if (cue) card.append(element('p', cue, 'meta'));
     if (item.verification?.category === 'requires review')
       card.append(element('p', 'Confirm the category against the source.', 'meta'));
     if (item.verification?.claim?.replaced)
@@ -406,6 +413,7 @@ function openIssue(item) {
   issueSession = { item, notes: notes.value, id: null, mentions: [], acknowledged: new Set(), later: null };
   get('issue-target').textContent = 'Repository · ' + issueRepository;
   get('issue-evidence').textContent = item.quote;
+  displayIssueTime(item);
   get('issue-status').textContent = '';
   get('issue-result').replaceChildren();
   get('issue-identity').hidden = true;
@@ -429,9 +437,13 @@ function openIssue(item) {
   get('issue-due-span').value = item.dueSpan || item.due || '';
   get('issue-date').value = get('meeting-date').value;
   const names = proposals.flatMap(({ owner, ownerSpan }) => [ownerSpan || owner]).filter(Boolean);
-  for (const line of notes.value.split('\n')) {
-    const label = line.match(/^([^:\n]{1,60}):/)?.[1]?.trim();
-    if (label && !['Action', 'Question', 'Decision'].includes(label)) names.push(label);
+  const imported = currentTranscript();
+  if (imported) names.unshift(...imported.participants);
+  else {
+    for (const line of notes.value.split('\n')) {
+      const label = line.match(/^([^:\n]{1,60}):/)?.[1]?.trim();
+      if (label && !['Action', 'Question', 'Decision'].includes(label)) names.push(label);
+    }
   }
   get('issue-participants').value = [...new Set(names)].join('\n');
   get('issue-confirm').checked = false;
@@ -716,6 +728,7 @@ async function approveIssue(identity, reviewOnly = false) {
     if (receipt) showReceipt(receipt, true);
     else {
       get('issue-evidence').textContent = action.quote;
+      displayIssueTime(action);
       showPolicies(policy);
       get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
       get('issue-create').disabled = false;
@@ -924,6 +937,7 @@ function renderTrace() {
 }
 
 function invalidate() {
+  if (!currentTranscript()) importedTranscript = null;
   get('demo-guide').hidden = true;
   get('report-source').hidden = true;
   proposals = [];
@@ -947,6 +961,54 @@ function invalidate() {
 }
 
 notes.oninput = invalidate;
+
+function evidenceTime(item) {
+  const cue = cueTime(currentTranscript(), item.start, item.end);
+  return cue ? 'Transcript cue ' + cue.startTime + (cue.endTime ? ' – ' + cue.endTime : '') : '';
+}
+
+function displayIssueTime(item) {
+  const label = get('issue-cue');
+  label.textContent = evidenceTime(item);
+  label.hidden = !label.textContent;
+}
+
+let importAttempt = 0;
+async function importTranscript(file) {
+  if (!file || busy) return;
+  const attempt = ++importAttempt;
+  const priorNotes = notes.value;
+  try {
+    const result = parseTranscript(file.name, await file.text());
+    if (attempt !== importAttempt || busy || notes.value !== priorNotes) return;
+    importedTranscript = result;
+    notes.value = result.text;
+    invalidate();
+    status.textContent = 'Transcript imported. Review the notes before extracting.';
+    notes.focus();
+  } catch (error) {
+    if (attempt === importAttempt && notes.value === priorNotes) status.textContent = error.message;
+  }
+}
+
+get('transcript-import').onclick = () => transcriptFile.click();
+transcriptFile.onchange = () => {
+  const [file] = transcriptFile.files;
+  transcriptFile.value = '';
+  void importTranscript(file);
+};
+notes.ondragover = (event) => {
+  if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+};
+notes.ondrop = (event) => {
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault();
+  if (event.dataTransfer.files.length !== 1) {
+    status.textContent = 'Drop one transcript at a time.';
+    return;
+  }
+  void importTranscript(event.dataTransfer.files[0]);
+};
 get('sample').onclick = () => {
   notes.value = sample;
   get('meeting-title').value = 'Robotics club workshop';

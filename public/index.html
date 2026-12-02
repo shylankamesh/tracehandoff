@@ -66,8 +66,12 @@
             spellcheck="false"
           ></textarea>
           <div class="panel-foot">
-            <span id="count">0 / 12,000</span
-            ><button id="extract" class="primary" disabled>Extract handoff</button>
+            <div class="controls">
+              <button id="transcript-import" class="subtle" type="button">Import transcript</button>
+              <input id="transcript-file" type="file" accept=".txt,.vtt,.srt" hidden />
+              <span id="count">0 / 12,000</span>
+            </div>
+            <button id="extract" class="primary" disabled>Extract handoff</button>
           </div>
         </section>
         <section class="panel review" aria-labelledby="review-title">
@@ -268,6 +272,7 @@
       </form>
       <p id="issue-target" class="meta"></p>
       <blockquote id="issue-evidence"></blockquote>
+      <p id="issue-cue" class="meta" hidden></p>
       <label><span id="issue-key-label">Workspace operator key</span> <input id="issue-key" type="password" autocomplete="off" /></label>
       <label>Operator name or ID <input id="issue-operator" maxlength="60" autocomplete="off" /></label>
       <label id="issue-public-consent" hidden><input id="issue-publish" type="checkbox" /> The selected excerpt, owner, and deadline can appear on the public GitHub issue.</label>
