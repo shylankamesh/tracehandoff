@@ -6,6 +6,6 @@ A statement such as “if the coordinator agrees, Maya will ship Friday” shoul
 
 The public walkthrough runs a labelled simulation. The separate sanitized evidence file documents a historical authorized GitHub issue, its source excerpt and receipt replay. No new real issue was created for this correction.
 
-In ten scripted protocol scenarios, zero of six unsafe actions executed. Two of three legitimate actions completed without a hold. A third completed after resolving a simulated provider outage and rerunning both checks. The team’s concealed evaluation and fresh live latency checks are pending. These development checks do not support a real-world accuracy claim.
+The verification report distinguishes verified challenger vetoes, holds caused by unavailable checks, and completion of legitimate actions. The team's concealed evaluation and current live latency and cost measurements are pending. Public sandbox writes require acceptance of the independent safety evaluation and separate authorization for the dedicated public repository.
 
 See [verification](VERIFICATION.md), the [recording script](DEMO.md) and [pilot protocol](PILOT.md). Confirm eligibility, public links and the recording before any Devpost submission.

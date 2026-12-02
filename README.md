@@ -1,6 +1,26 @@
 # TraceHandoff — Evidence-Gated AI Execution
 
-**No evidence. No action.** Each external action requires exact source evidence, two differently framed AI checks that return no objection, and a named human approval. Any failed check holds the action for review.
+**No evidence. No action. The AI can stop an action but never start one alone.**
+
+Each external action requires exact source evidence, two clear challenge responses, and a named human approval. Any failed check holds the action for review.
+
+[Open the offline walkthrough](https://shylankamesh.github.io/tracehandoff/) · [Inspect the historical GitHub receipt](public/execution-evidence.json) · [Read the verification report](VERIFICATION.md)
+
+## Try it in 60 seconds
+
+1. Open the app and select **Check conditional task** in the TraceGuard execution demo.
+2. Advance through the later cancellation and notice the old approval stop working.
+3. Replay the simulated receipt, then open the historical receipt to inspect the separately recorded GitHub issue.
+
+The real judge sandbox requires the independent safety evaluation and repository authorization. Once activated, the private Devpost testing instructions will contain the Judge key and tagged URL.
+
+![TraceHandoff evidence-gated architecture](docs/tracehandoff-architecture.svg)
+
+| Release evidence | Current status |
+| --- | --- |
+| Independent scripted evaluation | Awaiting the team's concealed corpus |
+| Independent Gemini evaluation, p95 and cost | Awaiting the corpus and configured models |
+| Real execution | An earlier authorized execution has a sanitized receipt. Public judge writes are disabled. |
 
 ## How the agent works
 
@@ -37,7 +57,9 @@ The server picks the first provider that is configured.
 
 In agent mode meeting notes are sent to the server and to the configured model. Use a model service you trust.
 
-## Cost and abuse controls
+## Known limits and cost controls
+
+TraceHandoff reviews operator-supplied notes and cannot know what was said elsewhere. Model challengers can misread an excerpt or fail to answer. The GitHub integration uses single-instance SQLite and currently supports GitHub Issues. The team has yet to verify persistence on Cloud Run across instance replacement and measure live latency and cost for this candidate.
 
 Each client is limited to `RATE_LIMIT` requests per ten minutes (default 30). `DAILY_MODEL_RUNS` caps logical model-backed requests per instance per day (default 400). A request can make multiple upstream calls. Notes are capped at 12,000 characters and four requests run concurrently per instance. Gemini uses an 18-second initial timeout and at most one jittered 12-second retry on transient failures. Repair has one 10-second attempt. Unusable extraction falls back to the local classifier with a notice. Numerical rate statuses are logged without model response text.
 

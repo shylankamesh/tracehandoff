@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="494" viewBox="0 0 1140 494" role="img" aria-labelledby="title desc">
+  <title id="title">TraceHandoff evidence-gated execution</title>
+  <desc id="desc">Import a transcript, propose a commitment, verify exact spans, challenge it with two models, acknowledge later context, approve under a named operator, recheck TraceGuard policy, execute one GitHub write, and issue a replayable receipt. A failure stays on hold.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path fill="#496375" d="M0 0 L8 4 L0 8 Z"/></marker>
+    <style>
+      text { font-family: system-ui, sans-serif; }
+      .box { fill:#fff; stroke:#a9bdcb; stroke-width:1.5; }
+      .main { font-size:20px; font-weight:700; fill:#102b3e; }
+      .detail { font-size:14px; fill:#3a5568; }
+      .arrow { stroke:#496375; stroke-width:2; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1140" height="494" rx="24" fill="#edf4f8"/>
+  <text x="34" y="55" font-size="29" font-weight="700" fill="#102b3e">TraceHandoff</text>
+  <text x="34" y="80" font-size="15" fill="#3a5568">Evidence-gated AI execution</text>
+  <g class="box">
+    <rect x="34" y="108" width="323" height="76" rx="12"/><rect x="409" y="108" width="323" height="76" rx="12"/><rect x="784" y="108" width="323" height="76" rx="12"/>
+    <rect x="34" y="220" width="323" height="76" rx="12"/><rect x="409" y="220" width="323" height="76" rx="12"/><rect x="784" y="220" width="323" height="76" rx="12"/>
+    <rect x="34" y="332" width="323" height="76" rx="12" fill="#e2f0ff" stroke="#6489aa"/><rect x="409" y="332" width="323" height="76" rx="12"/><rect x="784" y="332" width="323" height="76" rx="12" fill="#e2f5e9" stroke="#689981"/>
+  </g>
+  <g class="arrow">
+    <path d="M357 146h45"/><path d="M732 146h45"/><path d="M945 184v29"/>
+    <path d="M784 258h-45"/><path d="M409 258h-45"/><path d="M196 296v29"/>
+    <path d="M357 370h45"/><path d="M732 370h45"/>
+  </g>
+  <g class="main">
+    <text x="52" y="139">Import</text><text x="427" y="139">Propose</text><text x="802" y="139">Verify source spans</text>
+    <text x="802" y="251">Two-model challenge</text><text x="427" y="251">Acknowledge later context</text><text x="52" y="251">Named approval</text>
+    <text x="52" y="363">Fail-closed TraceGuard</text><text x="427" y="363">Single GitHub write</text><text x="802" y="363">Replayable receipt</text>
+  </g>
+  <g class="detail">
+    <text x="52" y="163">Meeting notes or transcript</text><text x="427" y="163">Extract a candidate commitment</text><text x="802" y="163">Task, owner and deadline</text>
+    <text x="802" y="275">Veto only. Both calls must clear.</text><text x="427" y="275">Bind review to the complete later block</text><text x="52" y="275">Operator confirms evidence and identity</text>
+    <text x="52" y="387">Recheck policy and current version</text><text x="427" y="387">Claim execution atomically</text><text x="802" y="387">Preserve issue URL and policy checks</text>
+  </g>
+  <rect x="34" y="434" width="1073" height="35" rx="7" fill="#fbeddb"/>
+  <text x="52" y="457" fill="#6e3f1e" font-size="15" font-weight="600">Missing evidence, an unresolved veto or a stale approval stops execution.</text>
+</svg>

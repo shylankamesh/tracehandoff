@@ -1,14 +1,14 @@
 # TraceHandoff · Three-minute walkthrough
 
-Use the guided demo against a write-disabled release preview. Open the separate sanitized historical GitHub evidence before recording. If the hardened preview has not been deployed, label the recording as a local development walkthrough.
+Record the tagged candidate after the release checks. On a write-disabled preview, use the simulation and show the separately labeled historical receipt. Keep any Judge key off camera.
 
-| Time      | Show                                                   | Say                                                                                                                                           |
-| --------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00–0:25 | Landing page and source-backed action                  | “A tracker should keep the evidence and conditions that made a commitment real.”                                                              |
-| 0:25–0:55 | **Check conditional task**                             | Two differently framed scripted challengers quote the condition verbatim. The server holds the action.                                        |
-| 0:55–1:20 | Named approval, then **Read the later cancellation**   | The exact field spans support a plan. A later status request withdraws the old approval, so the old ID returns 409.                           |
-| 1:20–1:55 | Related mentions, identity review and simulated replay | The operator acknowledges the notes and chooses whether to link the same task. An already claimed write cannot run a second time.             |
-| 1:55–2:25 | Real historical sandbox evidence, then hold resolution | The authorized run created one GitHub issue. The current UI records a named resolution and reruns both checks. A remaining veto still blocks. |
-| 2:25–3:00 | Reliability Lab and verification table                 | Explain local scripted results, then show the team’s concealed results only if the evaluation has independently completed.                    |
-
-A new live sandbox write for recording requires explicit authorization. The public simulation never issues a GitHub write. Keep credentials off camera. If only the historical authorized issue is available, show its evidence and identify the replay as historical.
+| Time | Show | Say |
+| --- | --- | --- |
+| 0:00 | Open on “maybe we could ship Friday” | “AI note-takers can turn ‘maybe’ into a ticket. TraceHandoff requires evidence and human authorization.” |
+| 0:20 | Import a synthetic Zoom, Meet or Teams-format transcript | “Cue times let me find the exact wording. I confirm the speaker and the deadline.” |
+| 0:45 | Open the conditional task and show each challenger verdict | “Each model can veto independently. Here is the source clause that makes the task conditional.” |
+| 1:20 | Expand later notes, acknowledge them and approve under a named operator | “The approval binds to the excerpt, later context and commitment version.” |
+| 1:45 | Open the public sandbox issue and receipt, then replay | “One approved action made one issue. Replay returns the same receipt.” While public writes are disabled, show the historical real receipt and replay the labelled simulation. |
+| 2:15 | Apply the later lifecycle change and retry the stale approval | “The identity stays the same across meetings. A new version invalidates the earlier approval.” |
+| 2:35 | Open the Reliability Lab and verification report | State the measured independent results if available. Otherwise identify local scripted evidence and say the independent run is pending. |
+| 2:50 | Return to the issue and source quote | “No evidence. No action. The AI can stop an action but never start one alone.” |
