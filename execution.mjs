@@ -1,8 +1,6 @@
-import {createHash, randomUUID, timingSafeEqual} from 'node:crypto';
-import {verify} from './verify.mjs';
-import {extractLocally} from './local-extract.mjs';
+import {randomUUID, timingSafeEqual} from 'node:crypto';
+import {sourceHash as hash, statusEvidence, traceGuard} from './traceguard.mjs';
 
-const hash = (value) => createHash('sha256').update(value).digest('hex');
 const approvalLifetime = 30 * 60 * 1000;
 
 export async function configureExecution(env, request = fetch) {
@@ -10,18 +8,47 @@ export async function configureExecution(env, request = fetch) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !key || key.length < 24 || !path) return null;
   const {DatabaseSync} = await import('node:sqlite');
   const db = new DatabaseSync(path);
-  db.exec(`CREATE TABLE IF NOT EXISTS approvals (
+  db.exec(`PRAGMA busy_timeout = 5000;
+  CREATE TABLE IF NOT EXISTS approvals (
     id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL UNIQUE, details TEXT NOT NULL,
     state TEXT NOT NULL, receipt TEXT
+  );
+  CREATE TABLE IF NOT EXISTS commitments (
+    id TEXT PRIMARY KEY, version INTEGER NOT NULL, status TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS commitment_events (
+    commitment_id TEXT NOT NULL, version INTEGER NOT NULL, status TEXT NOT NULL,
+    evidence TEXT NOT NULL, occurred_at TEXT NOT NULL, PRIMARY KEY (commitment_id,version)
   )`);
   const read = db.prepare('SELECT * FROM approvals WHERE id = ?');
   const insert = db.prepare('INSERT OR IGNORE INTO approvals VALUES (?, ?, ?, ?, NULL)');
   const readFingerprint = db.prepare('SELECT * FROM approvals WHERE fingerprint = ?');
-  const claim = db.prepare("UPDATE approvals SET state = 'creating' WHERE id = ? AND state = 'approved'");
+  const claim = db.prepare("UPDATE approvals SET state = 'creating', details = ? WHERE id = ? AND state = 'approved'");
   const revokeApproval = db.prepare("UPDATE approvals SET state = 'revoked' WHERE id = ? AND state = 'approved'");
   const refresh = db.prepare("UPDATE approvals SET id = ?, details = ? WHERE id = ? AND state = 'approved'");
   const record = db.prepare("UPDATE approvals SET state = 'executed', receipt = ? WHERE id = ?");
+  const readCommitment = db.prepare('SELECT * FROM commitments WHERE id = ?');
+  const insertCommitment = db.prepare("INSERT OR IGNORE INTO commitments VALUES (?,1,'approved')");
+  const transition = db.prepare('UPDATE commitments SET version = version + 1, status = ? WHERE id = ?');
+  const events = db.prepare('SELECT version,status,evidence,occurred_at AS occurredAt FROM commitment_events WHERE commitment_id = ? ORDER BY version');
+  const addEvent = db.prepare('INSERT INTO commitment_events VALUES (?, ?, ?, ?, ?)');
   const expectedKey = Buffer.from(hash(key),'hex');
+
+  function atomic(operation) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = operation();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  function appendEvent(id,version,status,evidence) {
+    addEvent.run(id,version,status,JSON.stringify(evidence),new Date().toISOString());
+  }
 
   function authorize(req,res,next) {
     const supplied = req.get('X-Workspace-Key') || '';
@@ -36,25 +63,34 @@ export async function configureExecution(env, request = fetch) {
     if (typeof notes !== 'string' || notes.length > 12000 || typeof quote !== 'string') {
       return res.status(400).json({error:'Supply the exact excerpt and its source notes.'});
     }
-    const action = extractLocally(notes).items.find((item) => item.kind === 'action' &&
-      item.quote === quote && item.origin !== 'Classifier suggestion');
-    const verified = action && verify(notes,[action]).accepted[0];
-    if (!verified?.owner || !verified.due || !verified.title || verified.verification.occurrence) {
-      return res.status(422).json({error:'Issue creation needs an explicit action, owner, and deadline in one unique excerpt.'});
-    }
     const sourceHash = hash(notes);
+    const outcome = traceGuard({notes,quote,integrity:sourceHash,repository,destination:repository,authorized:true,
+      status:'approved',version:1,approvedVersion:1,approvalState:'approved',fresh:true});
+    if (!outcome.allowed) return res.status(422).json({error:'TraceGuard blocked this evidence.',policy:outcome.checks});
+    const verified = outcome.action;
     const fingerprint = hash(JSON.stringify([repository,sourceHash,verified.start,verified.end]));
+    const commitmentId = fingerprint;
     const now = Date.now();
     const details = {repository,sourceHash,approvedAt:new Date(now).toISOString(),
-      expiresAt:new Date(now + approvalLifetime).toISOString(),action:verified};
-    insert.run(randomUUID(),fingerprint,JSON.stringify(details),'approved');
-    let row = readFingerprint.get(fingerprint);
+      expiresAt:new Date(now + approvalLifetime).toISOString(),action:verified,commitmentId,version:1,notes};
+    const row = atomic(() => {
+      if (insertCommitment.run(commitmentId).changes) {
+        appendEvent(commitmentId,1,'approved',{sourceHash,quote,start:verified.start,end:verified.end});
+      }
+      const current = readCommitment.get(commitmentId);
+      if (!['approved','executed'].includes(current.status)) return null;
+      insert.run(randomUUID(),fingerprint,JSON.stringify(details),'approved');
+      const saved = readFingerprint.get(fingerprint);
+      const existing = JSON.parse(saved.details);
+      if (saved.state === 'approved' && (expired(existing) || !existing.commitmentId)) {
+        refresh.run(randomUUID(),JSON.stringify(details),saved.id);
+      }
+      return readFingerprint.get(fingerprint);
+    });
+    if (!row) return res.status(409).json({error:'This commitment is no longer eligible for approval.'});
     if (row.state === 'revoked') return res.status(409).json({error:'This source approval was revoked.'});
-    if (row.state === 'approved' && expired(JSON.parse(row.details))) {
-      refresh.run(randomUUID(),JSON.stringify(details),row.id);
-      row = readFingerprint.get(fingerprint);
-    }
-    return res.json({id:row.id,state:row.state,...JSON.parse(row.details)});
+    const {notes:privateNotes,...publicDetails} = JSON.parse(row.details);
+    return res.json({id:row.id,state:row.state,...publicDetails,policy:outcome.checks});
   }
 
   function expired(details) {
@@ -70,6 +106,87 @@ export async function configureExecution(env, request = fetch) {
     return res.json({state:'revoked'});
   }
 
+  function lifecycle(req,res) {
+    const {status,notes,quote,version} = req.body || {};
+    if (typeof notes !== 'string' || notes.length > 12000 || typeof quote !== 'string' || !Number.isInteger(version)) {
+      return res.status(400).json({error:'Supply the current version, source notes and exact status excerpt.'});
+    }
+    const evidence = statusEvidence(status,notes,quote);
+    if (!evidence) return res.status(422).json({error:'The exact excerpt must explicitly establish the new status.'});
+    const result = atomic(() => {
+      const row = readCommitment.get(req.params.id);
+      const approval = row && readFingerprint.get(row.id);
+      if (!approval || JSON.parse(approval.details).repository !== repository) return 404;
+      if (row.version !== version || !['approved','suspended','executed'].includes(row.status) ||
+          approval.state === 'creating') return 409;
+      transition.run(status,row.id);
+      appendEvent(row.id,row.version + 1,status,evidence);
+      return readCommitment.get(row.id);
+    });
+    if (typeof result === 'number') return res.status(result).json({error:'The commitment was not found or its version or state changed.'});
+    return res.json(result);
+  }
+
+  function timeline(req,res) {
+    const commitment = readCommitment.get(req.params.id);
+    const approval = commitment && readFingerprint.get(commitment.id);
+    if (!approval || JSON.parse(approval.details).repository !== repository) {
+      return res.status(404).json({error:'Commitment was not found.'});
+    }
+    return res.json({...commitment,events:events.all(commitment.id).map(({evidence,...event}) => ({...event,evidence:JSON.parse(evidence)}))});
+  }
+
+  const githubHeaders = {Authorization:'Bearer ' + token,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+  const issueEndpoint = 'https://api.github.com/repos/' + repository + '/issues';
+
+  function issueContent(action,id) {
+    const neutral = (value) => value.replaceAll('@','＠');
+    const sourceBlock = action.quote.split(/\r?\n/).map((line) => '    ' + line).join('\n');
+    return {title:neutral(action.title).slice(0,180),
+      body:'Owner: ' + neutral(action.owner) + '\nDue: ' + neutral(action.due) +
+        '\n\nSource evidence\n\n' + sourceBlock + '\n\nTracehandoff approval: ' + id};
+  }
+
+  function finish(row, details, number, checks, reconciled = false) {
+    const {notes:privateNotes,executionPolicy,...publicDetails} = details;
+    const receipt = {schemaVersion:2,id:row.id,...publicDetails,policy:checks,executedAt:new Date().toISOString(),
+      issueUrl:'https://github.com/' + repository + '/issues/' + number,...(reconciled ? {reconciled:true} : {})};
+    return atomic(() => {
+      const current = read.get(row.id);
+      if (current.receipt) return JSON.parse(current.receipt);
+      if (current.state !== 'creating') throw new Error('Execution claim was lost.');
+      record.run(JSON.stringify(receipt),row.id);
+      transition.run('executed',details.commitmentId);
+      appendEvent(details.commitmentId,details.version + 1,'executed',{issueUrl:receipt.issueUrl,approvalId:row.id});
+      return receipt;
+    });
+  }
+
+  async function reconcile(req,res) {
+    const number = req.body?.number;
+    if (!Number.isSafeInteger(number) || number < 1) return res.status(400).json({error:'Supply a GitHub issue number.'});
+    const row = read.get(req.params.id);
+    if (!row) return res.status(404).json({error:'Approval was not found.'});
+    if (row.receipt) return res.json(JSON.parse(row.receipt));
+    const details = JSON.parse(row.details);
+    if (row.state !== 'creating' || !details.commitmentId || details.repository !== repository) {
+      return res.status(409).json({error:'This approval does not have a reconcilable execution claim.'});
+    }
+    try {
+      const response = await request(issueEndpoint + '/' + number,{
+        method:'GET',headers:githubHeaders,signal:AbortSignal.timeout(12000),redirect:'error'});
+      if (response.status !== 200) return res.status(422).json({error:'Could not read that issue in the configured repository.'});
+      const issue = await response.json();
+      const expected = issueContent(details.action,row.id);
+      if (issue.number !== number || issue.pull_request || issue.title !== expected.title || issue.body !== expected.body) {
+        return res.status(422).json({error:'The issue does not match the recorded request and approval marker.'});
+      }
+      return res.json(finish(row,details,number,details.executionPolicy || [],true));
+    } catch {
+      return res.status(502).json({error:'GitHub reconciliation failed. The existing claim is preserved.'});
+    }
+  }
+
   async function execute(req,res) {
     const row = read.get(req.params.id);
     if (!row) return res.status(404).json({error:'Approval was not found.'});
@@ -80,33 +197,35 @@ export async function configureExecution(env, request = fetch) {
     if (row.state === 'approved' && expired(details)) {
       return res.status(410).json({error:'Approval expired. Review the commitment and approve it again.'});
     }
-    if (!claim.run(row.id).changes) {
-      return res.status(409).json({error:'This approval is already in progress or requires reconciliation in GitHub.'});
-    }
+    if (typeof details.notes !== 'string') return res.status(409).json({error:'Review this legacy approval again before execution.'});
+    const decision = atomic(() => {
+      const current = readCommitment.get(details.commitmentId);
+      const approval = read.get(row.id);
+      const result = traceGuard({notes:details.notes,quote:details.action.quote,action:details.action,
+        integrity:details.sourceHash,repository,destination:details.repository,authorized:true,
+        status:current?.status,version:current?.version,approvedVersion:details.version,
+        approvalState:approval?.state,fresh:!expired(details),claimed:approval?.state === 'creating'});
+      if (result.allowed && !claim.run(JSON.stringify({...details,executionPolicy:result.checks}),row.id).changes) {
+        throw new Error('Execution claim changed.');
+      }
+      return result;
+    });
+    if (!decision.allowed) return res.status(409).json({error:'TraceGuard blocked execution.',policy:decision.checks});
     const {action} = details;
-    // Render the source as a fenced block and neutralize mentions in generated issue fields.
-    const neutral = (value) => value.replaceAll('@','＠');
-    const sourceBlock = action.quote.split(/\r?\n/).map((line) => '    ' + line).join('\n');
     try {
-      const response = await request('https://api.github.com/repos/' + repository + '/issues',{
-        method:'POST',signal:AbortSignal.timeout(12000),
-        headers:{Authorization:'Bearer ' + token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
-        body:JSON.stringify({title:neutral(action.title).slice(0,180),
-          body:'Owner: ' + neutral(action.owner) + '\nDue: ' + neutral(action.due) +
-            '\n\nSource evidence\n\n' + sourceBlock + '\n\nTracehandoff approval: ' + row.id})
+      const response = await request(issueEndpoint,{
+        method:'POST',signal:AbortSignal.timeout(12000),redirect:'error',
+        headers:githubHeaders,body:JSON.stringify(issueContent(action,row.id))
       });
       if (response.status !== 201) throw new Error('GitHub declined the request');
       const issue = await response.json();
       if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw new Error('Invalid issue response');
-      const receipt = {schemaVersion:1,id:row.id,...details,executedAt:new Date().toISOString(),
-        issueUrl:'https://github.com/' + repository + '/issues/' + issue.number};
-      record.run(JSON.stringify(receipt),row.id);
-      return res.status(201).json(receipt);
+      return res.status(201).json(finish(row,details,issue.number,decision.checks));
     } catch {
       // A lost response can follow a successful create. Preserve the claim for manual reconciliation.
       return res.status(502).json({error:'Issue outcome could not be confirmed. Check GitHub for approval ' + row.id + ' before retrying.'});
     }
   }
 
-  return {repository,authorize,approve,execute,revoke};
+  return {repository,authorize,approve,execute,revoke,lifecycle,timeline,reconcile};
 }

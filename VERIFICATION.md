@@ -1,5 +1,11 @@
 # Tracehandoff V2 verification
 
+## TraceGuard candidate
+
+The scripted evaluation covers 34 synthetic meetings. It includes multi-speaker notes and an annotated paraphrase control. F1 was 81.7% before verification and 98.9% after. Unsupported or incomplete outputs moved from 10 to one, and all 45 reference items were recovered after verification. Pre-annotated paraphrases count as valid. Other differently worded titles remain mismatches pending human review and may be valid. Latency fields measure the live model and verification when the runner is invoked with `--live`. Scripted timings represent local computation only.
+
+All seven policy-denial fixtures were blocked. The HTTP test creates a file-backed claim, simulates a lost GitHub response, starts a fresh application instance on the same file, and verifies that only the matching existing issue can produce a receipt. It also verifies conflicting evidence and a superseded version are blocked before a GitHub write. The GitHub response in this test is simulated. The live Gemini figures below describe earlier releases.
+
 ## Current guided-demo and category release
 
 The current scripted evaluation covers 33 synthetic meetings, including three added multi-speaker cases. It scores evidence, category, assignee, deadline and title. The same scripted proposals scored 36 correct, 10 unsupported or incomplete, and seven missed before verification. After verification the counts were 43 correct, one unsupported or incomplete, and zero missed. F1 was 80.9% before and 98.9% after. Reproduce with `node evaluation/reliability.mjs`. The older 30-meeting live Gemini results below are from the prior release.

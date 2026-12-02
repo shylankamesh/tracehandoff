@@ -55,5 +55,16 @@
 <p id="issue-target" class="meta"></p><blockquote id="issue-evidence"></blockquote>
 <label>Workspace operator key <input id="issue-key" type="password" autocomplete="off"></label>
 <p id="issue-status" role="status"></p><div id="issue-result" class="controls"></div>
+<details id="traceguard-review" hidden><summary>TraceGuard policy decisions</summary><ul id="traceguard-checks"></ul></details>
+<details id="issue-lifecycle" hidden><summary>Commitment timeline</summary><ol id="issue-events"></ol>
+<div id="issue-change">
+<label>New status <select id="issue-next-status"><option value="suspended">Suspended</option><option value="cancelled">Cancelled</option><option value="superseded">Superseded</option><option value="completed">Completed</option></select></label>
+<label for="issue-status-evidence">Exact statement linking this commitment to its new status</label>
+<textarea id="issue-status-evidence" maxlength="500" rows="2"></textarea>
+<button id="issue-record-status" class="subtle">Confirm and record status</button>
+</div></details>
+<details id="issue-recovery" hidden><summary>Reconcile a lost GitHub response</summary>
+<label>Existing GitHub issue number <input id="issue-number" type="number" min="1" step="1"></label>
+<button id="issue-reconcile" class="subtle">Verify issue and recover receipt</button></details>
 <div class="controls"><button id="issue-approve" class="subtle">Approve evidence</button><button id="issue-create" class="primary" disabled>Create issue</button><button id="issue-revoke" class="quiet" disabled>Revoke approval</button></div></dialog>
 </body></html>

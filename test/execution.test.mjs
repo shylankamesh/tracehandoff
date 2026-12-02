@@ -115,6 +115,8 @@ test('GitHub execution requires operator approval, rejects ambiguous evidence an
   assert.equal((await post('approve',{notes:'If approved, ' + quote,quote})).status,422);
   assert.equal(calls.length,0);
   const approved = await (await post('approve',{notes:quote,quote,title:'Fabricated title'})).json();
+  assert.equal(approved.notes,undefined);
+  assert.ok(approved.policy.every(({passed}) => passed));
   const duplicate = await (await post('approve',{notes:quote,quote})).json();
   assert.equal(approved.id,duplicate.id);
   const result = await (await post(approved.id,{})).json();
@@ -144,4 +146,66 @@ test('GitHub execution requires operator approval, rejects ambiguous evidence an
   assert.notEqual(renewed.id,expiring.id);
   assert.equal((await post(expiring.id,{})).status,404);
   assert.equal(calls.length,1);
+});
+
+test('TraceGuard blocks conflicting and superseded work and reconciles a lost GitHub response after reopening storage', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(),'traceguard-policy-'));
+  t.after(async () => {
+    try { await rm(dir,{recursive:true}); } catch (error) { if (error.code !== 'EBUSY') throw error; }
+  });
+  const env = {ISSUE_REPOSITORY:'example/sandbox',ISSUE_TOKEN:'fake-token',
+    WORKSPACE_KEY:'fixture-operator-key-32-characters',EXECUTION_DB:join(dir,'traceguard.sqlite')};
+  let writes = 0, published;
+  const issueRequest = async (url,{method,body}) => {
+    if (method === 'POST') {
+      writes++;
+      published = JSON.parse(body);
+      throw new Error('Lost response after GitHub accepted the request');
+    }
+    const number = Number(url.split('/').at(-1));
+    return Response.json({number,...published,body:number === 56 ? published.body : 'Different issue'});
+  };
+  const serve = async () => {
+    const server = createServer({env,issueRequest}).listen(0,'127.0.0.1');
+    await once(server,'listening');
+    t.after(() => server.close());
+    const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/execution/';
+    return {server,request:(path,body) => fetch(endpoint + path,{
+      headers:{'Content-Type':'application/json','X-Workspace-Key':env.WORKSPACE_KEY},
+      ...(body === undefined ? {} : {method:'POST',body:JSON.stringify(body)})
+    })};
+  };
+  const {server,request} = await serve();
+  const quote = 'Priya will prepare the budget report by Friday.';
+  const conflicting = await request('approve',{notes:quote + '\nRavi will prepare the budget report by Monday.',quote});
+  assert.equal(conflicting.status,422);
+  assert.equal((await conflicting.json()).policy.find(({id}) => id === 'unresolved-conflicts').passed,false);
+  const approved = await (await request('approve',{notes:quote,quote})).json();
+  const next = 'The budget report task was superseded.';
+  const change = await request('commitments/' + approved.commitmentId + '/status',
+    {status:'superseded',version:1,notes:next,quote:next});
+  assert.equal((await change.json()).version,2);
+  const blocked = await request(approved.id,{});
+  assert.equal(blocked.status,409);
+  assert.equal((await blocked.json()).policy.find(({id}) => id === 'current-commitment').passed,false);
+  assert.equal(writes,0);
+
+  const readyQuote = 'Ravi will send the checklist by Monday.';
+  const ready = await (await request('approve',{notes:readyQuote,quote:readyQuote})).json();
+  assert.equal((await request(ready.id,{})).status,502);
+  assert.equal(writes,1);
+  await new Promise((resolve) => server.close(resolve));
+  const restarted = await serve();
+  assert.equal((await restarted.request(ready.id,{})).status,409);
+  assert.equal((await restarted.request(ready.id + '/reconcile',{number:55})).status,422);
+  const receipt = await (await restarted.request(ready.id + '/reconcile',{number:56})).json();
+  assert.equal(receipt.issueUrl,'https://github.com/example/sandbox/issues/56');
+  assert.equal(receipt.reconciled,true);
+  assert.ok(receipt.policy.every(({passed}) => passed));
+  assert.equal(receipt.notes,undefined);
+  assert.deepEqual(await (await restarted.request(ready.id,{})).json(),receipt);
+  const history = await (await restarted.request('commitments/' + approved.commitmentId)).json();
+  assert.deepEqual(history.events.map(({status}) => status),['approved','superseded']);
+  assert.equal(history.events[1].evidence.quote,next);
+  assert.equal(writes,1);
 });

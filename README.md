@@ -65,8 +65,10 @@ flowchart LR
     Rules --> Verify
     Verify --> Review
     Review --> History
-    Review -->|operator approval| SQLite[(Approval and receipt)]
+    Review -->|operator approval| TraceGuard
+    TraceGuard --> SQLite[(Version, approval, execution claim)]
     SQLite --> GitHub[GitHub issue]
+    GitHub --> Receipt
 ```
 
 `npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares identical proposals before and after verification across 33 synthetic meetings. The evaluator checks title wording against annotated alternatives and reports precision, recall, F1 and missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals. Alternative model paraphrases may fail the strict wording metric.
@@ -80,6 +82,10 @@ The verifier checks exact excerpts, sentence context and explicit owner/deadline
 Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to an Issues-write credential for that repository, `WORKSPACE_KEY` to a random operator key of at least 24 characters, and `EXECUTION_DB` to a SQLite file on a durable writable disk. Use one deployment with one shared database. Keep both secrets in the server environment.
 
 The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.
+
+TraceGuard returns one decision per policy on approval and execution. An atomic SQLite transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace.
+
+The commitment timeline records approval, execution and operator-confirmed changes to suspended, cancelled, completed or superseded status. A status change requires explicit source wording and the current version. The operator decides which commitment that evidence refers to. Browser meeting history still uses lexical matching and optional human confirmation. SQLite persistence requires a durable disk, and a shared cloud workspace has yet to be provisioned.
 
 Pending approvals expire after 30 minutes. Operators can revoke an approval before execution. Renewing an expired approval issues a new ID. GitHub writes require a uniquely matched source excerpt, even when the review interface can resolve a repeated quote by context.
 

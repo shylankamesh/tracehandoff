@@ -1,23 +1,31 @@
 export const benchmark = {
   "mode": "scripted regression",
-  "meetings": 33,
+  "meetings": 34,
   "baseline": {
-    "correct": 36,
+    "correct": 38,
     "unsupported": 10,
     "missed": 7,
     "titleMismatches": 1,
-    "precision": 0.782608695652174,
-    "recall": 0.8372093023255814,
-    "f1": 0.8089887640449438
+    "precision": 0.7916666666666666,
+    "recall": 0.8444444444444444,
+    "f1": 0.8172043010752689
   },
   "verified": {
-    "correct": 43,
+    "correct": 45,
     "unsupported": 1,
     "missed": 0,
     "titleMismatches": 0,
-    "precision": 0.9772727272727273,
+    "precision": 0.9782608695652174,
     "recall": 1,
-    "f1": 0.9885057471264368
+    "f1": 0.989010989010989
+  },
+  "medianMs": {
+    "baseline": 0,
+    "verified": 0
+  },
+  "execution": {
+    "denied": 7,
+    "total": 7
   },
   "cases": [
     {
@@ -34,7 +42,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 6,
+      "baselineMs": 1,
+      "verifiedMs": 6,
       "reasons": [
         "tentative"
       ]
@@ -53,7 +62,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -70,7 +80,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": [
         "tentative"
       ]
@@ -89,7 +100,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 2,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": [
         "quote-not-found"
       ]
@@ -108,7 +120,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -125,7 +138,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": [
         "tentative"
       ]
@@ -144,7 +158,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 1,
       "reasons": []
     },
     {
@@ -161,7 +176,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 1,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": [
         "category-conflict"
       ]
@@ -180,7 +196,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": [
         "category-conflict",
         "tentative"
@@ -200,7 +217,26 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
+      "reasons": []
+    },
+    {
+      "name": "Paraphrase control",
+      "baseline": {
+        "correct": 2,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      },
+      "verified": {
+        "correct": 2,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      },
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -217,7 +253,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -234,7 +271,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -251,7 +289,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -268,7 +307,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 1,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -285,7 +325,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -302,7 +343,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -319,7 +361,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -336,7 +379,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -353,7 +397,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -370,7 +415,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -387,7 +433,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -404,7 +451,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -421,7 +469,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -438,7 +487,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -455,7 +505,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -472,7 +523,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -489,7 +541,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -506,7 +559,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -523,7 +577,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -540,7 +595,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -557,7 +613,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -574,7 +631,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     },
     {
@@ -591,7 +649,8 @@ export const benchmark = {
         "missed": 0,
         "titleMismatches": 0
       },
-      "duration": 0,
+      "baselineMs": 0,
+      "verifiedMs": 0,
       "reasons": []
     }
   ]

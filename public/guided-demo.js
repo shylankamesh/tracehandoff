@@ -93,6 +93,10 @@ export const guidedDemo = {
       {
         "step": "Cross-check",
         "detail": "Rule engine found 1 explicit item the model missed."
+      },
+      {
+        "step": "TraceGuard",
+        "detail": "Execution blocked. The example still needs a version-bound operator approval. No GitHub request was made."
       }
     ],
     "mode": "agent",

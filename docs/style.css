@@ -19,6 +19,7 @@ h1 em { color:var(--lime); font-style:normal } .intro p { color:#e0e9e2; max-wid
 .history-body article { padding:12px; background:#f6f8f4; border-radius:8px; margin:8px 0; overflow-wrap:anywhere }
 .history-body blockquote { margin:8px 0 }
 #issue-dialog > * { margin-bottom:12px }
+#issue-status-evidence { min-height:4rem; width:100%; margin:8px 0 }
 .benchmark-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:10px }
 .benchmark-metrics article { margin:0 }
 .panel { background:white; border:1px solid var(--line); border-radius:20px; min-width:0; box-shadow:0 7px 28px #253b2810 }

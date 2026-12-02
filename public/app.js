@@ -69,6 +69,8 @@ function renderBenchmark() {
   const percent = (value) => Math.round(value * 100) + '%';
   get('benchmark-summary').textContent = benchmark.meetings + ' synthetic meetings · ' + benchmark.mode +
     ' · Both paths start with the same proposals.';
+  if (benchmark.execution) get('benchmark-summary').textContent +=
+    ' · TraceGuard denied ' + benchmark.execution.denied + '/' + benchmark.execution.total + ' simulated execution attempts.';
   for (const [label,key] of [['Before verification','baseline'],['After verification','verified']]) {
     const result = benchmark[key];
     const card = element('article');
@@ -275,6 +277,11 @@ function openIssue(item) {
   get('issue-evidence').textContent = item.quote;
   get('issue-status').textContent = '';
   get('issue-result').replaceChildren();
+  showPolicies([]);
+  get('issue-lifecycle').hidden = true;
+  get('issue-recovery').hidden = true;
+  get('issue-number').value = '';
+  get('issue-status-evidence').value = '';
   get('issue-key').value = '';
   get('issue-approve').disabled = false;
   get('issue-create').disabled = true;
@@ -288,9 +295,53 @@ async function issueRequest(path, body) {
     body:JSON.stringify(body)
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Issue request failed.');
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Issue request failed.'),{policy:data.policy,status:response.status});
   return data;
 }
+
+function showPolicies(checks = []) {
+  get('traceguard-review').hidden = !checks.length;
+  get('traceguard-review').open = checks.some(({passed}) => !passed);
+  get('traceguard-checks').replaceChildren(...checks.map(({passed,explanation}) =>
+    element('li',(passed ? 'Pass · ' : 'Blocked · ') + explanation)));
+}
+
+async function showTimeline(session) {
+  if (!session.commitmentId) return;
+  const result = await fetch('/api/execution/commitments/' + session.commitmentId,{
+    headers:{'X-Workspace-Key':get('issue-key').value}
+  });
+  if (!result.ok || session !== issueSession) return;
+  const commitment = await result.json();
+  if (session !== issueSession) return;
+  session.version = commitment.version;
+  get('issue-events').replaceChildren(...commitment.events.map((event) => {
+    const row = element('li','Version ' + event.version + ' · ' + event.status);
+    if (event.evidence.quote) row.append(element('blockquote',event.evidence.quote));
+    return row;
+  }));
+  get('issue-lifecycle').hidden = false;
+  get('issue-change').hidden = !['approved','suspended','executed'].includes(commitment.status);
+  if (commitment.status !== 'approved' && commitment.status !== 'executed') get('issue-create').disabled = true;
+}
+
+get('issue-record-status').onclick = async () => {
+  const session = issueSession;
+  if (!session?.commitmentId || !session.version) return;
+  const quote = get('issue-status-evidence').value.trim();
+  try {
+    await issueRequest('commitments/' + session.commitmentId + '/status',{
+      version:session.version,status:get('issue-next-status').value,notes:quote,quote
+    });
+    if (session !== issueSession) return;
+    get('issue-create').disabled = true;
+    get('issue-status').textContent = 'Status recorded. Earlier approvals cannot authorize the changed commitment.';
+    get('issue-status-evidence').value = '';
+    await showTimeline(session);
+  } catch (error) {
+    if (session === issueSession) get('issue-status').textContent = error.message;
+  }
+};
 
 get('issue-approve').onclick = async () => {
   const session = issueSession;
@@ -298,16 +349,20 @@ get('issue-approve').onclick = async () => {
   const button = get('issue-approve');
   button.disabled = true;
   try {
-    const {id,action,state} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote});
+    const {id,action,state,policy,commitmentId} = await issueRequest('approve',{notes:session.notes,quote:session.item.quote});
     if (session !== issueSession) return;
     session.id = id;
+    session.commitmentId = commitmentId;
     get('issue-evidence').textContent = action.quote;
+    showPolicies(policy);
     get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
     get('issue-create').disabled = false;
     get('issue-revoke').disabled = state !== 'approved';
+    await showTimeline(session).catch(() => {});
   } catch (error) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
+    showPolicies(error.policy);
     button.disabled = false;
   }
 };
@@ -320,24 +375,48 @@ get('issue-create').onclick = async () => {
   try {
     const receipt = await issueRequest(session.id,{});
     if (session !== issueSession) return;
-    const issue = element('a','Open GitHub issue');
-    issue.href = receipt.issueUrl;
-    const save = element('button','Download audit receipt','subtle');
-    save.onclick = () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));
-      const link = element('a');
-      link.href = url;
-      link.download = 'tracehandoff-' + receipt.id + '.json';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url),1000);
-    };
-    get('issue-result').replaceChildren(issue,save);
-    get('issue-status').textContent = 'Issue created. Audit receipt available.';
-    get('issue-revoke').disabled = true;
+    showReceipt(receipt);
+    await showTimeline(session).catch(() => {});
   } catch (error) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
-    button.disabled = false;
+    showPolicies(error.policy);
+    const claimed = error.status === 502 || error.policy?.some(({id,passed}) => id === 'execution-claim' && !passed);
+    get('issue-recovery').hidden = !claimed;
+    button.disabled = claimed;
+  }
+};
+
+function showReceipt(receipt) {
+  const issue = element('a','Open GitHub issue');
+  issue.href = receipt.issueUrl;
+  const save = element('button','Download audit receipt','subtle');
+  save.onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));
+    const link = element('a');
+    link.href = url;
+    link.download = 'tracehandoff-' + receipt.id + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  };
+  get('issue-result').replaceChildren(issue,save);
+  showPolicies(receipt.policy);
+  get('issue-status').textContent = receipt.reconciled ? 'GitHub issue verified. Audit receipt recovered.' : 'Issue created. Audit receipt available.';
+  get('issue-revoke').disabled = get('issue-create').disabled = true;
+  get('issue-recovery').hidden = true;
+}
+
+get('issue-reconcile').onclick = async () => {
+  const session = issueSession;
+  const number = get('issue-number').valueAsNumber;
+  if (!session?.id || !Number.isSafeInteger(number) || number < 1) return;
+  try {
+    const receipt = await issueRequest(session.id + '/reconcile',{number});
+    if (session !== issueSession) return;
+    showReceipt(receipt);
+    await showTimeline(session).catch(() => {});
+  } catch (error) {
+    if (session === issueSession) get('issue-status').textContent = error.message;
   }
 };
 

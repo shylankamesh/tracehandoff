@@ -1,5 +1,18 @@
 # Zyrelyx technical walkthrough
 
+## 90-second judge walkthrough
+
+- **0:00–0:20** Select **Run guided demo**. Point out the scripted demonstration label. Show the tentative shipment, the budget report and the open question in the source notes.
+- **0:20–0:45** Open the trace. Show the qualifier that blocked the shipment and the category check that recovered the open question. TraceGuard explains why the demo has no execution authorization.
+- **0:45–1:05** Approve Priya’s budget-report action and preview the handoff. The source wording stays visible throughout.
+- **1:05–1:30** Select **Extract handoff** with the same notes and show the Gemini provider in the live trace. If the model is unavailable, show the fallback state and use the scripted trace.
+
+For the three-minute recording, add the policy-to-receipt path in an authorized sandbox, then finish with the Reliability lab’s counts and metric limitations. If sandbox execution is still simulated, label it on screen. Show how an existing issue can be reconciled after a lost response.
+
+## Student team pilot
+
+Ask two student teams to compare a normal handoff with Tracehandoff on a consented, anonymized meeting. Have them label commitments independently first. Measure time to approved handoff, missed commitments and wrong owner or deadline assignments. Record one point of friction per team and delete saved excerpts once feedback is collected.
+
 Record against the deployed Cloud Run URL with Gemini running. Aim for under three minutes.
 
 ## Recording script
