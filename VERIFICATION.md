@@ -6,6 +6,8 @@ The current workspace passes 24 automated tests. The new cases cover explicit as
 
 On six synthetic meetings with identical scripted proposals, the pipeline reduced unsupported or incomplete items from five to one. Exact quote, owner and deadline precision rose from 58% to 88% after rounding. Recall stayed at 78%. The assignee-versus-recipient case still clears a contradicted owner and leaves the assignment for review. The repeated-quote case misses a valid task because the evidence is ambiguous. Reproduce with `node evaluation/reliability.mjs`. The six cases are targeted regressions and do not estimate field accuracy.
 
+One separate run using live Gemini 3.8 Flash on the same six synthetic meetings measured 9 correct, 3 unsupported and 0 missed before verification, and 8 correct, 2 unsupported and 1 missed after verification. Precision rose from 75% to 80% and recall moved from 100% to 89%. The cancelled request case lost an unsupported proposal. The repeated excerpt case lost a valid commitment when repair did not resolve the ambiguity. Two unsupported outputs remained. Reproduce with `node evaluation/reliability.mjs --live` and configured Gemini credentials. Model responses can vary between runs.
+
 ## Release and audit
 
 The local polish/v2 branch begins at deployed commit d6467e7. The original ten tests passed before changes. The audit found that suggested actions could be treated as commitments, day-first dates were missed, and review could filter by category only. Source approval, exact evidence, Markdown and JSON export, browser-only operation, and optional Ollama fallback were preserved.
@@ -84,3 +86,4 @@ The model did not act on the planted instruction and proposed no tentative line.
 The service account needs the Vertex AI User role. Before that role was granted, every request fell back to the local classifier.
 
 Not verified: a live run in which the verifier rejects or repairs a model quote (those paths are covered only by scripted model output), any Ollama model, behaviour under load, repeated runs for consistency, and accuracy on real meeting notes.
+
