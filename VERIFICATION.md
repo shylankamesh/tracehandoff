@@ -40,7 +40,11 @@ The scripted 34-meeting regression scored 77.4% to 98.9% F1 under strict wording
 
 ### Release checks
 
-`npm test` passed all 31 tests. Chromium passed the guided demo, policy stages, receipt evidence download and viewport check at 1280 and 390 CSS pixels. The local desktop browser also approved new evidence, reviewed a cross-meeting match and issued one mock request. `npm run build:pages` succeeded and produces the offline viewer. [Judge script](DEMO.md) · [Devpost copy](SUBMISSION.md) · [Student team pilot protocol](PILOT.md)
+`npm test` passed all 31 tests. Chromium passed the guided demo, policy stages, evidence-file download and viewport check at 1280 and 390 CSS pixels against both the local server and the public preview. The local desktop browser also approved new evidence, reviewed a cross-meeting match and issued one mock request. `npm run build:pages` succeeded and produces the offline viewer. [Judge script](DEMO.md) · [Devpost copy](SUBMISSION.md) · [Student team pilot protocol](PILOT.md)
+
+Cloud Run built source commit `7f0fd52` as revision `tracehandoff-final-7f0fd52`. It receives zero stable traffic and is accessible through its tag. The 100% production allocation still points to `tracehandoff-00003-mkq`. The public preview reports no configured execution repository. One synthetic live Gemini extraction returned one grounded action in 4.13 seconds. This was a deployment smoke check. [Tagged public preview](https://traceguard-final---tracehandoff-6qnzh7osla-el.a.run.app/)
+
+The source, evidence files, preview, Devpost copy and recording script are ready. The walkthrough video, Devpost submission and consented student sessions are pending. The pilot protocol includes two synthetic meetings, a counterbalanced comparison and a blank results sheet.
 
 ## Previous candidate
 
