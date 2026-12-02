@@ -19,6 +19,13 @@ Fallback and local-only extraction are explicitly labelled in the UI. Neither ex
 
 A separate full-suite Flash-Lite trial completed **34/34 first-pass** model requests at concurrency two. It needed zero retries, and had zero model failures. Measured provider and verification latency was **1.054 s median** and **1.360 s p95**. After verification, all 45 reference commitments were recovered and eight outputs remained unsupported or incomplete under strict scoring. Verified precision was 84.9%, recall 100% and F1 91.8%. The Flash-Lite report includes strict and pre-annotated-alias scoring. It did not receive a new AI-assisted title adjudication, so those results cannot be compared directly with the earlier Flash adjudicated scores. Flash-Lite is selected for the separate public release preview. [Full Flash-Lite data](evaluation/flash-lite-evidence.json)
 
+### Release audit
+
+- All 31 automated tests passed. `npm run build:pages` succeeded and `npm audit --omit=dev` reported zero known runtime dependency advisories on 2 December 2026.
+- The tagged preview passed the guided example, policy steps, sanitized evidence download and responsive overflow check in Chromium at 1440 and 390 CSS pixels and WebKit at 390 CSS pixels. Firefox failed to start in this test environment, so Firefox compatibility is unverified.
+- The browser run found no JavaScript page errors, failed app resources or broken internal anchors. Public source, verification and hackathon rules links resolved. The app returned an enforced Content Security Policy, no-store caching and `nosniff`. Public issue execution is disabled.
+- Four simultaneous preview requests completed with Flash-Lite in 1.79–2.05 seconds. On Cloud Run, `tracehandoff-release-34596c2` has zero production traffic. The stable revision `tracehandoff-00003-mkq` still receives 100%. [Release preview](https://traceguard-release---tracehandoff-6qnzh7osla-el.a.run.app/)
+
 ## Final release candidate
 
 ### Gemini operations and quality
