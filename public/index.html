@@ -397,21 +397,23 @@
       <p id="issue-target" class="meta"></p>
       <blockquote id="issue-evidence"></blockquote>
       <p id="issue-cue" class="meta" hidden></p>
+      <div class="issue-credentials">
       <label><span id="issue-key-label">Workspace operator key</span> <input id="issue-key" type="password" autocomplete="off" /></label>
       <label>Operator name or ID <input id="issue-operator" maxlength="60" autocomplete="off" /></label>
+      </div>
       <label id="issue-public-consent" hidden><input id="issue-publish" type="checkbox" /> The selected excerpt, owner, and deadline can appear on the public GitHub issue.</label>
-      <fieldset>
+      <fieldset class="issue-fields">
         <legend>Confirm exact source fields</legend>
         <label>Task text <input id="issue-task-span" maxlength="240" /></label>
         <label>Owner text <input id="issue-owner-span" maxlength="80" /></label>
         <label>Deadline text <input id="issue-due-span" maxlength="120" /></label>
         <label>Meeting date <input id="issue-date" type="date" /></label>
         <label
-          >Confirmed participants, one per line
+          class="issue-field-wide">Confirmed participants, one per line
           <textarea id="issue-participants" rows="3" maxlength="8000"></textarea>
         </label>
         <label
-          ><input id="issue-confirm" type="checkbox" /> I verified the fields and participant list against the
+          class="issue-field-wide"><input id="issue-confirm" type="checkbox" /> I verified the fields and participant list against the
           notes.</label
         >
       </fieldset>
@@ -425,10 +427,20 @@
         <legend>Acknowledge each related source mention</legend>
         <div id="issue-mention-list"></div>
       </fieldset>
-      <div id="issue-challenger" class="challenge-lanes" aria-live="polite"></div>
+      <section id="challenge-view" aria-label="Two-model challenge" hidden>
+        <div class="challenge-header">
+          <h3 id="challenge-title">Two-model challenge</h3>
+          <p id="issue-progress" class="meta issue-progress" hidden><span id="issue-elapsed"></span></p>
+        </div>
+        <div id="issue-challenger" class="challenge-lanes" aria-live="polite"></div>
+      </section>
+      <details id="traceguard-review" hidden>
+        <summary>TraceGuard policy decisions</summary>
+        <p id="traceguard-summary" role="status"></p>
+        <ul id="traceguard-checks"></ul>
+      </details>
       <div id="issue-holds"></div>
       <p id="issue-status" role="status"></p>
-      <p id="issue-progress" class="meta issue-progress" hidden><span id="issue-elapsed"></span></p>
       <div id="issue-result" class="controls"></div>
       <fieldset id="issue-identity" hidden>
         <legend>Confirm commitment identity</legend>
@@ -440,10 +452,6 @@
         <label>Commitment ID <input id="issue-match-id" maxlength="64" autocomplete="off" /></label
         ><button class="subtle" id="issue-find" type="button">Look up commitment</button>
         <div id="issue-known-match"></div>
-      </details>
-      <details id="traceguard-review" hidden>
-        <summary>TraceGuard policy decisions</summary>
-        <ul id="traceguard-checks"></ul>
       </details>
       <details id="issue-lifecycle" hidden>
         <summary>Commitment timeline</summary>

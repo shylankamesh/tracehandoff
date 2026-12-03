@@ -1,4 +1,4 @@
-import { cardFields, finishCards, initProduct, noteMode, notify, prepareCards, receiptDetails, registerCard, reportView, revealSource } from './product.js';
+import { cardFields, finishCards, initProduct, noteMode, notify, policyLabel, prepareCards, receiptDetails, registerCard, reportView, revealSource } from './product.js';
 import { readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting } from './history.js';
 import { benchmark } from './benchmark-results.js';
 import { guidedDemo } from './guided-demo.js';
@@ -156,7 +156,7 @@ function renderMetrics(title, rows) {
 }
 
 function commitmentChip(status) {
-  const label = { ready: 'Ready', held: 'Held', blocked: 'Blocked', executed: 'Executed', review: 'Review required' };
+  const label = { ready: 'Ready', held: 'Held', blocked: 'Blocked', executed: 'Executed', review: 'Needs review' };
   const chip = element('span', label[status], 'commitment-chip');
   chip.dataset.status = status;
   return chip;
@@ -181,14 +181,13 @@ function render(focus) {
     const card = element('article', '', 'card');
     card.dataset.state = item.state;
     registerCard(item, card);
-    const badge = element('span', singular[item.kind], 'kind');
-    badge.dataset.kind = item.kind;
-    const state = { pending: 'Needs review', accepted: 'Accepted', rejected: 'Rejected' };
     const top = element('div', '', 'card-top');
-    top.append(
-      badge,
-      element('span', state[item.state] + ' · ' + (item.origin || 'Model proposal'), 'badge'),
-    );
+    const display = item.state === 'rejected'
+      ? { status: 'blocked', detail: 'Rejected in review.' }
+      : item.executionDisplay || (staticMode && item.kind === 'action'
+        ? { status: 'held', detail: 'Challenger checks are unavailable offline.' }
+        : { status: 'review' });
+    top.append(element('span', singular[item.kind], 'commitment-kind'), commitmentChip(display.status));
     const label = element('label');
     const checkbox = element('input');
     checkbox.type = 'checkbox';
@@ -200,23 +199,18 @@ function render(focus) {
     };
     label.append(checkbox, element('strong', item.title));
     card.append(top, label);
-    if (item.kind === 'action') {
-      const due = item.due ? item.due + (relative(item.due) ? ' (relative, unresolved)' : '') : 'Unspecified';
-      card.append(element('p', 'Owner: ' + (item.owner || 'Unassigned') + ' · Due: ' + due, 'meta'));
-      const display = item.state === 'rejected'
-        ? { status: 'blocked', detail: 'Rejected in review.' }
-        : item.executionDisplay || (staticMode
-          ? { status: 'held', detail: 'Challenger checks are unavailable offline.' }
-          : { status: 'review' });
-      top.append(commitmentChip(display.status));
-      if (display.detail) card.append(element('p', display.detail, 'meta'));
-      if (display.issueUrl) {
-        const issue = element('a', 'View executed issue');
-        issue.href = display.issueUrl;
-        card.append(issue);
-      }
+    if (display.detail && ['held', 'blocked'].includes(display.status)) {
+      const reason = element('p', display.detail, 'commitment-reason');
+      reason.dataset.status = display.status;
+      card.append(reason);
     }
-    const quote = element('blockquote', item.quote);
+    card.append(element('p', item.origin || 'Model proposal', 'commitment-origin'));
+    if (display.issueUrl) {
+      const issue = element('a', 'View executed issue');
+      issue.href = display.issueUrl;
+      card.append(issue);
+    }
+    const quote = element('blockquote', item.quote, item.title === item.quote ? 'sr-only' : '');
     card.append(quote);
     const cue = evidenceTime(item);
     if (cue) card.append(element('p', cue, 'meta'));
@@ -497,7 +491,8 @@ function openIssue(item) {
   get('issue-later-statements').replaceChildren();
   get('issue-mentions').hidden = true;
   get('issue-mention-list').replaceChildren();
-  get('issue-challenger').replaceChildren();
+  displayChallenge(issueSession);
+  get('issue-progress').hidden = true;
   get('issue-holds').replaceChildren();
   updateIssueApproval();
   get('issue-create').disabled = true;
@@ -573,38 +568,50 @@ function displayMentions(session, mentions) {
 
 function displayChallenge(session, challenge) {
   const panel = get('issue-challenger');
-  if (!challenge) { panel.replaceChildren(); return; }
+  get('challenge-view').hidden = !challenge;
+  if (!challenge) {
+    panel.replaceChildren();
+    return;
+  }
+  get('challenge-title').textContent = 'Challenge · ' + challenge.status;
   (session.item.displayAudit ??= {}).challenge = challenge;
-  const rows = challenge.calls.map(({ model, framing, outcome, counterEvidence = [], failureCategory }, index) => {
+  const rows = challenge.calls.map(({ model, framing, outcome, counterEvidence = [], failureCategory, attempts }, index) => {
     const lane = element('article', '', 'challenge-lane');
-    lane.dataset.outcome = counterEvidence.length ? 'objection' : outcome === 'none-found' ? 'clear' : 'unavailable';
-    lane.append(
-      element('strong', 'Model ' + (index === 0 ? 'A' : 'B')),
-      element('p', (model || framing) + ' · ' + (outcome === 'none-found' ? 'Clear' : counterEvidence.length ? 'Verified objection' : 'No usable verdict') +
-        (failureCategory ? ' · ' + failureCategory : '')),
-    );
+    const status = counterEvidence.length ? 'objection' : outcome === 'none-found' ? 'clear' : 'unavailable';
+    lane.dataset.outcome = status;
+    const header = element('div', '', 'challenge-model-head');
+    const badge = element('span', { clear: 'Clear', objection: 'Objection', unavailable: 'Unavailable' }[status], 'challenge-badge');
+    header.append(element('strong', 'Model ' + (index === 0 ? 'A' : 'B')), badge);
+    lane.append(header, element('p', model || framing, 'challenge-model-name'));
+    if (attempts?.length) {
+      const time = attempts.reduce((sum, attempt) => sum + attempt.ms, 0);
+      lane.append(element('p', (time / 1000).toFixed(1) + ' s model time · ' + attempts.length + (attempts.length === 1 ? ' attempt' : ' attempts'), 'challenge-model-time'));
+    }
+    if (failureCategory) lane.append(element('p', 'Failure · ' + failureCategory, 'meta'));
     for (const { quote, start, end } of counterEvidence) {
-      const jump = element('button', 'Show in notes', 'subtle');
+      const jump = element('button', 'Show in notes', 'quiet');
       jump.onclick = () => {
         get('issue-evidence').replaceChildren(
           document.createTextNode(session.notes.slice(Math.max(0, start - 70), start)),
           element('mark', quote),
           document.createTextNode(session.notes.slice(end, end + 70)),
         );
-        get('issue-evidence').scrollIntoView({ block: 'nearest' });
+        get('issue-evidence').scrollIntoView?.({ block: 'nearest' });
       };
       const row = element('blockquote');
-      row.append(document.createTextNode(quote + ' '), jump);
+      row.append(element('mark', quote), jump);
       lane.append(row);
     }
     return lane;
   });
-  panel.replaceChildren(element('h3', 'Challenge · ' + challenge.status), ...rows);
+  panel.replaceChildren(...rows);
   finishCards();
 }
 
 function showChallengeProgress() {
   const panel = get('issue-challenger');
+  get('challenge-view').hidden = false;
+  get('challenge-title').textContent = 'Two-model challenge';
   panel.replaceChildren(...['A', 'B'].map((name) => {
     const lane = element('div', '', 'challenge-lane');
     const scan = element('div', '', 'scan-track');
@@ -688,19 +695,50 @@ async function issueRequest(path, body) {
   return data;
 }
 
-function showPolicies(checks = []) {
-  get('traceguard-review').hidden = !checks.length;
-  get('traceguard-review').open = checks.length > 0;
-  get('traceguard-checks').replaceChildren(
-    ...checks.map(({ id, passed, explanation, evidence }) => {
-      const row = element('li');
-      const label = id.replaceAll('-', ' ');
-      row.append(element('strong', (passed ? 'Pass · ' : 'Blocked · ') + label), element('p', explanation));
-      row.dataset.pass = String(Boolean(passed));
-      if (evidence?.quote) row.append(element('blockquote', evidence.quote));
-      return row;
-    }),
-  );
+function showPolicies(checks = [], { challenge, action, executed = false } = {}) {
+  const panel = get('traceguard-review');
+  const challengeBlocked = challenge && challenge.status !== 'clear';
+  panel.hidden = !checks.length && !challengeBlocked;
+  panel.open = !panel.hidden;
+  const failed = checks.find(({ passed }) => !passed);
+  const objections = challenge?.calls.flatMap(call => call.counterEvidence || []) || [];
+  const cancellation = objections.find(({ relation }) => relation === 'cancels');
+  let summary = '';
+  if (challengeBlocked) {
+    summary = cancellation
+      ? 'Blocked · Two-model challenge found ' + (cancellation.start >= action?.end ? 'a later cancellation' : 'a cancellation')
+      : objections.length ? 'Blocked · Two-model challenge found counter-evidence'
+        : 'Blocked · Two-model challenge unavailable';
+  } else if (failed) {
+    summary = 'Blocked · ' + policyLabel(failed.id) + ' — ' + failed.explanation;
+  } else if (checks.length) {
+    summary = checks.length + '/' + checks.length + ' checks passed · ' + (executed ? 'Executed' : 'Ready to execute');
+  }
+  const caption = get('traceguard-summary');
+  caption.textContent = summary;
+  caption.dataset.blocked = String(Boolean(failed || challengeBlocked));
+  const list = get('traceguard-checks');
+  list.replaceChildren(...checks.map(({ id, passed, explanation, evidence }) => {
+    const tile = element('li', '', 'policy-tile');
+    tile.dataset.pass = String(Boolean(passed));
+    tile.dataset.check = id;
+    const details = element('details');
+    const heading = element('summary');
+    const icon = element('span', passed ? '✓' : '×', 'policy-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    const result = element('span', passed ? 'Passed · ' : 'Blocked · ', 'sr-only');
+    heading.append(icon, result, element('span', policyLabel(id)));
+    details.append(heading, element('p', explanation));
+    if (evidence?.quote) details.append(element('blockquote', evidence.quote));
+    tile.append(details);
+    return tile;
+  }));
+  if (window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) {
+    [...list.children].forEach((tile, index) => tile.animate?.(
+      [{ opacity: .42, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 210, delay: index * 32, fill: 'both' },
+    ));
+  }
 }
 
 function lookupCommitment(id) {
@@ -793,14 +831,17 @@ async function approveIssue(identity, reviewOnly = false) {
     const progress = get('issue-progress');
     const started = performance.now();
     const updateElapsed = () => {
-      get('issue-elapsed').textContent = Math.floor((performance.now() - started) / 1000) + ' s elapsed';
+      get('issue-elapsed').textContent = ((performance.now() - started) / 1000).toFixed(1) + ' s elapsed';
     };
     updateElapsed();
     progress.hidden = false;
     const timer = setInterval(updateElapsed, 1000);
     session.stopProgress = () => {
       clearInterval(timer);
-      if (session === issueSession) progress.hidden = true;
+      if (session === issueSession) {
+        updateElapsed();
+        progress.hidden = get('challenge-view').hidden;
+      }
     };
   }
   try {
@@ -832,7 +873,7 @@ async function approveIssue(identity, reviewOnly = false) {
     else {
       get('issue-evidence').textContent = action.quote;
       displayIssueTime(action);
-      showPolicies(policy);
+      showPolicies(policy, { challenge, action });
       get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
       Object.assign(session.item.displayAudit ??= {}, {
         fields: { ...action.fields, deadline: action.fields?.due },
@@ -848,7 +889,7 @@ async function approveIssue(identity, reviewOnly = false) {
   } catch (error) {
     if (session !== issueSession) return;
     get('issue-status').textContent = error.message;
-    showPolicies(error.policy);
+    showPolicies(error.policy, { challenge: error.data?.challenge, action: session.item });
     if (Array.isArray(error.data?.mentions)) displayMentions(session, error.data.mentions);
     if (error.data?.laterContext) displayLaterContext(session, error.data.laterContext, error.data.mentions || []);
     if (error.data?.commitmentId) session.commitmentId = error.data.commitmentId;
@@ -924,13 +965,11 @@ get('issue-create').onclick = async () => {
   }
 };
 
-function showReceipt(receipt, replayed = false) {
+function showReceipt(receipt, reused = false, identical = false) {
   if (issueSession) {
-    Object.assign(issueSession.item.displayAudit ??= {}, { receipt, approvedAt: receipt.approvedAt, operator: receipt.operator });
+    Object.assign(issueSession.item.displayAudit ??= {}, { receipt, receiptIdentical: identical, approvedAt: receipt.approvedAt, operator: receipt.operator });
     showCommitmentState(issueSession, 'executed', '', receipt.issueUrl);
   }
-  const issue = element('a', 'Open GitHub issue');
-  issue.href = receipt.issueUrl;
   const save = element('button', 'Download audit receipt', 'subtle');
   save.onclick = () => {
     const url = URL.createObjectURL(
@@ -942,27 +981,27 @@ function showReceipt(receipt, replayed = false) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  get('issue-result').replaceChildren(issue, save, receiptDetails(receipt));
+  const replay = judgeSandbox ? async () => {
+    const session = issueSession;
+    try {
+      const existing = await issueRequest(receipt.id, {});
+      if (session !== issueSession) return;
+      if (JSON.stringify(existing) === JSON.stringify(receipt)) showReceipt(existing, true, true);
+      else get('issue-status').textContent = 'Replay returned a different receipt. Review both records before relying on it.';
+    } catch (error) {
+      if (session === issueSession) get('issue-status').textContent = error.message;
+    }
+  } : undefined;
+  get('issue-result').replaceChildren(receiptDetails(receipt, { identical, replay }), save);
   if (judgeSandbox) {
     const receiptLink = element('a', 'Open public receipt');
     receiptLink.href = '/api/execution/receipt/' + encodeURIComponent(receipt.id);
-    const replay = element('button', 'Replay receipt', 'subtle');
-    replay.onclick = async () => {
-      const session = issueSession;
-      try {
-        const existing = await issueRequest(receipt.id, {});
-        if (session !== issueSession) return;
-        if (JSON.stringify(existing) === JSON.stringify(receipt)) showReceipt(existing, true);
-        else get('issue-status').textContent = 'Replay returned a different receipt. Review both records before relying on it.';
-      } catch (error) {
-        if (session === issueSession) get('issue-status').textContent = error.message;
-      }
-    };
-    get('issue-result').append(receiptLink, replay);
+    get('issue-result').append(receiptLink);
   }
-  showPolicies(receipt.policy);
-  get('issue-status').textContent = replayed
+  showPolicies(receipt.policy, { executed: true });
+  get('issue-status').textContent = identical
     ? 'Existing issue and receipt reused. Replay matched the complete receipt.'
+    : reused ? 'Existing issue and receipt reused.'
     : receipt.reconciled
       ? 'GitHub issue verified. Audit receipt recovered.'
       : 'Issue created. Audit receipt available.';
@@ -1151,6 +1190,9 @@ get('clear').onclick = () => {
   invalidate();
   notes.focus();
 };
+get('meeting-date').addEventListener('input', () => {
+  if (proposals.length) render();
+});
 get('filter').onchange = () => render();
 get('state-filter').onchange = () => render();
 get('missing-filter').onchange = () => render();

@@ -1,3 +1,5 @@
+import { deadlineDate } from './deadline-display.js';
+
 const byId = (id) => document.getElementById(id);
 const nameOf = { owner: 'Owner', task: 'Task', deadline: 'Deadline', objection: 'Counter-evidence', later: 'Later mention', source: 'Source statement' };
 let actions, items = [], selected = null, toastTimer;
@@ -59,9 +61,19 @@ function fields(item) {
     return found ? [found] : [];
   });
 }
+const calendarFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
+
+function deadlineLabel(text) {
+  const resolved = deadlineDate(text, byId('meeting-date').value);
+  if (!resolved) return text;
+  const humanDate = calendarFormat.format(new Date(resolved + 'T00:00:00Z'));
+  return text === resolved || text === humanDate ? humanDate : text + ' · ' + humanDate;
+}
+
 function description(span) {
-  const resolved = span.field === 'deadline' && span.item.displayAudit?.due;
-  return nameOf[span.field] + ' · ' + span.quote + (resolved && resolved !== span.quote ? ' → ' + resolved : '');
+  return nameOf[span.field] + ' · ' + (span.field === 'deadline' ? deadlineLabel(span.quote) : span.quote);
 }
 function highlightDetail(span) {
   const panel = byId('highlight-detail');
@@ -133,12 +145,16 @@ export function registerCard(item, card) {
   card.addEventListener('click', () => select(item));
 }
 export function cardFields(item, card) {
-  const fieldsFound = fields(item);
-  if (fieldsFound.length) {
+  if (item.kind === 'action') {
+    const spans = new Map(fields(item).map(span => [span.field, span]));
     const row = create('div', '', 'field-group');
-    for (const span of fieldsFound) {
-      const pill = button(nameOf[span.field] + ' · ' + span.quote, () => jumpSpan(span), 'field-pill');
-      pill.dataset.field = span.field;
+    for (const [field, value] of [['owner', item.owner], ['task', item.taskSpan], ['deadline', item.due]]) {
+      const span = spans.get(field);
+      if (!span && !value && field === 'task') continue;
+      const text = span ? description(span) : nameOf[field] + ' · ' +
+        (value ? (field === 'deadline' ? deadlineLabel(value) : value) : 'Unspecified');
+      const pill = span ? button(text, () => jumpSpan(span), 'field-pill') : create('span', text, 'field-pill field-text');
+      pill.dataset.field = field;
       row.append(pill);
     }
     card.append(row);
@@ -181,9 +197,9 @@ function showInspector() {
     for (const entry of audit.acknowledged || []) detail('Acknowledged later line', entry.quote);
     if (audit.operator) detail('Approval · ' + audit.operator, audit.approvedAt || 'Named approval recorded.', 'ready');
     if (audit.receipt) {
-      const receipt = receiptDetails(audit.receipt);
+      const receipt = receiptDetails(audit.receipt, { identical: audit.receiptIdentical });
       auditDetails.append(receipt);
-      add('Receipt · ' + audit.receipt.id.slice(0, 13), () => { receipt.open = true; receipt.querySelector('summary').focus(); }, 'executed');
+      add('Receipt · ' + audit.receipt.id.slice(0, 13), () => { receipt.querySelector('h3').focus(); receipt.scrollIntoView?.({ block: 'nearest' }); }, 'executed');
       if (audit.receipt.issueUrl) add('GitHub issue', () => {
         const link = document.createElement('a');
         link.href = audit.receipt.issueUrl;
@@ -207,29 +223,89 @@ export function notify(text, issueUrl) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toast.hidden = true; }, 5500);
 }
-export function receiptDetails(receipt) {
-  const details = create('details', '', 'receipt-view');
-  const body = create('div');
-  details.append(create('summary', 'Audit receipt · ' + receipt.id.slice(0, 13)), body);
-  for (const [name, value] of [
-    ['Operator', receipt.operator], ['Approved', receipt.approvedAt], ['Executed', receipt.executedAt],
-    ['Model checks', receipt.challenge?.calls?.map(call => call.model || call.framing).join(' · ')],
-  ]) {
-    if (value) body.append(create('p', name + ' · ' + value));
+const policyLabels = {
+  'source-integrity': 'Source integrity',
+  'grounded-fields': 'Grounded fields',
+  challenge: 'Two-model challenge',
+  'related-mentions': 'Related mentions',
+  'later-context': 'Later context',
+  holds: 'Unresolved holds',
+  'current-commitment': 'Current version',
+  'human-authorization': 'Named approval',
+  'approval-state': 'Approval state',
+  'authorized-destination': 'Destination',
+  'execution-claim': 'Execution claim',
+};
+
+export function policyLabel(id) {
+  return policyLabels[id] || id.replaceAll('-', ' ');
+}
+
+const receiptDateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short',
+});
+function receiptDate(iso) {
+  const date = new Date(iso);
+  return iso && Number.isFinite(date.valueOf()) ? receiptDateFormat.format(date) : 'Unavailable';
+}
+
+export function receiptDetails(receipt, { identical = false, replay } = {}) {
+  const card = create('article', '', 'receipt-view');
+  const header = create('header', '', 'receipt-header');
+  const title = create('h3', receipt.action?.title || 'GitHub issue', 'receipt-title');
+  title.tabIndex = -1;
+  const chip = create('span', 'Executed', 'commitment-chip');
+  chip.dataset.status = 'executed';
+  header.append(title, chip);
+  if (receipt.issueUrl) {
+    const issue = create('a', 'Open GitHub issue');
+    issue.href = receipt.issueUrl;
+    header.append(issue);
   }
+  const fields = create('dl', '', 'receipt-fields');
+  const add = (label, value) => {
+    const cell = create('div');
+    const term = create('dt', label);
+    const description = create('dd', typeof value === 'string' ? value : '');
+    if (typeof value !== 'string') description.append(value);
+    cell.append(term, description);
+    fields.append(cell);
+  };
+  add('Operator', receipt.operator || 'Unavailable');
+  add('Approved at', receiptDate(receipt.approvedAt));
+  add('Executed at', receiptDate(receipt.executedAt));
+  const modelNames = create('div', '', 'receipt-models');
+  const calls = receipt.challenge?.calls || [];
+  for (const [index, call] of calls.entries()) {
+    modelNames.append(create('span', (index === 0 ? 'A' : 'B') + ' · ' + (call.model || call.framing)));
+  }
+  add('Models (A/B)', calls.length ? modelNames : 'Unavailable');
+  const hashRow = create('div', '', 'receipt-hash');
   if (receipt.sourceHash) {
-    const hash = create('p', 'Source SHA-256 · ' + receipt.sourceHash.slice(0, 14) + '…');
-    body.append(hash, button('Copy source hash', async () => {
+    const hash = create('code', receipt.sourceHash.slice(0, 14) + '…');
+    hashRow.append(hash, button('Copy source hash', async () => {
       try { await navigator.clipboard.writeText(receipt.sourceHash); notify('Source hash copied.'); }
-      catch { hash.textContent = 'Source SHA-256 · ' + receipt.sourceHash; }
-    }));
+      catch { hash.textContent = receipt.sourceHash; }
+    }, 'quiet'));
   }
-  const policy = create('ul');
-  for (const check of receipt.policy || []) {
-    policy.append(create('li', (check.passed ? 'Pass · ' : 'Blocked · ') + check.id + ' · ' + check.explanation));
+  add('Source hash', receipt.sourceHash ? hashRow : 'Unavailable');
+  const replayRow = create('div', '', 'receipt-replay');
+  const replayState = create('span', identical ? 'Identical ✓' : replay ? 'Awaiting replay' : 'Not verified');
+  replayState.dataset.identical = String(identical);
+  replayRow.append(replayState);
+  if (replay) replayRow.append(button('Replay receipt', replay, 'quiet'));
+  add('Replay', replayRow);
+  const details = create('details', '', 'receipt-policy');
+  const checks = receipt.policy || [];
+  const passed = checks.filter(check => check.passed).length;
+  const list = create('ul');
+  for (const check of checks) {
+    list.append(create('li', (check.passed ? 'Pass · ' : 'Blocked · ') + policyLabel(check.id) + ' — ' + check.explanation));
   }
-  body.append(policy);
-  return details;
+  details.append(create('summary', passed === checks.length ? passed + ' checks passed' : passed + '/' + checks.length + ' checks passed'), list);
+  details.hidden = !checks.length;
+  card.append(header, fields, details);
+  return card;
 }
 function commandRows() {
   return [

@@ -1,45 +1,35 @@
-# TraceHandoff product UI
+# TraceHandoff UI freeze
 
-Built on `680f003`. The five-chapter story leads into a navy workspace with a persistent light theme. The workspace includes a source read view with exact-span highlights, a commitment list, a desktop evidence drawer and a mobile inspector sheet. The original textarea, review controls and issue dialog still drive the existing flows.
+This final pass starts from `346c400`. The workspace displays resolved deadline dates using the same parser as TraceGuard, bundled for display. Approval and execution still use the server's existing policy checks. A fixed-clock walkthrough sets the guided demo meeting to 3 Dec 2026 and verifies that Friday resolves to 4 Dec 2026. The automated test also changes the meeting date and checks that the card updates.
 
-The evidence gate illustrates two cases from the guided demo. A grounded statement passes through a WebGL gate and appears as an issue card. A conditional statement is held. Three.js loads after desktop interaction, caps device pixel ratio at 2 and stops drawing when the hero or tab is hidden. Mobile, reduced motion and unavailable WebGL use the existing CSS illustration.
+Commitment cards show one status, a reason for holds or blocks, linked evidence fields, and one source attribution. The challenge view shows both models, elapsed time, verdicts, and verified quotes. An early hold shows the model outcome in the TraceGuard summary. The full 11-tile view appears when the API actually returns the 11 policy decisions. Tile details are collapsed until opened.
 
-The issue dialog shows both challenge lanes, elapsed time and the verified objection returned by each challenger. The policy checklist uses the API's returned decisions in order. The inspector links the selected item to its source, acknowledgements, objections, operator, receipt and issue as those records become available. The receipt shows the available metadata and reports whether a replay matched the complete receipt. It adds no authorization or execution path.
-
-The command palette and keyboard sheet use the existing controls. The guided demo preselects the local date. The Reliability Lab uses aggregate reports projected at build time from the committed files in `evaluation/results/`. The aggregate reports contain no per-case results, so there is no case explorer.
-
-## Payload and performance
-
-| Asset | Gzip bytes |
-| --- | ---: |
-| Initial live JavaScript, including theme and story loader | 27,319 |
-| Initial offline JavaScript | 28,359 |
-| Lazy evidence gate with Three.js 0.187.0 | 135,705 |
-| Lazy scroll story with GSAP 3.15.1 and Lenis 1.3.30 | 52,454 |
-| Lazy report renderer and aggregate data | 2,511 |
-
-Desktop Lighthouse against the local initial page at 1440 × 900 scored **100 Performance** and **100 Accessibility**. The audit measures the initial page, before the optional motion modules load. WebGL was exercised with Chromium's software renderer. The 8 ms frame budget on a desktop GPU remains unverified.
-
-Reduced motion preserves the story, highlighted source, review controls, model statuses, policies and report values without loading WebGL or the scroll timeline. The evidence inspector uses connected links in a lightweight graph, and the lab uses native meters and accessible text. All browser assets are served locally under the existing CSP.
+The receipt displays all six audit fields, the issue link, and a collapsed policy summary. It marks a replay identical only after comparing the returned receipt with the displayed receipt. The receipt keeps its 3D entrance. Reduced motion shows the same information with static tiles and receipt.
 
 ## Verification
 
-The Node suite passed 66 tests. Lint, type checking and the production static build passed. Desktop Chromium and 390 px WebKit passed transcript import and the existing walkthrough. A second synthetic browser fixture in both engines exercised a hold with verified counter-evidence, a clear approval, one mocked issue write, identical receipt replay, the evidence inspector, highlighted notes, command palette, and the interactive report. Light theme persistence and reduced motion passed separately. The offline build extracted locally and made zero API or external requests.
+- 66 automated tests, lint, type checking, and the production static build passed.
+- Chromium at 1440 px and WebKit at 390 px passed the existing import/review walkthroughs and the final UI walkthrough. The new walkthrough checks guided-demo date resolution, both challenge lanes, the verified cancellation, all 11 policy tiles, and identical receipt replay. The Full HD fixture also passed.
+- Desktop Lighthouse scored 100 Performance and 100 Accessibility on the initial page.
+- The offline build extracted notes locally with no API or external requests. The server, API, execution policy, evaluation runner, and CSP stayed at their previous versions.
+- Initial live JavaScript totals 47,883 gzip bytes. Offline initial JavaScript totals 47,478 gzip bytes. The date preview includes the existing Chrono parser and adds no dependency. The Three.js and scroll bundles still load after desktop interaction.
 
-The media uses a local synthetic fixture for the challenge and execution walkthrough. It does not show a real GitHub write or a new live model run. The report reads the already published live aggregate evidence.
+## Chrome hardware capture
 
-## Preview
+Chrome reported `ANGLE (NVIDIA GeForce RTX 3050 6GB Laptop GPU, Direct3D11)` for the 10-second hero recording. A separate 10-second `requestAnimationFrame` sample collected 604 intervals at an effective 60.3 fps. The median interval was 16.4 ms and the 95th percentile was 16.7 ms. The longest interval was 115 ms. These are browser display intervals. They do not measure GPU work per frame.
 
-| View | Desktop 1440 px | Mobile 390 px |
+The 53-second final walkthrough was captured at **1920 × 1080** and encoded at 30 fps. It uses a local synthetic fixture for the challenge and GitHub write. The Reliability Lab uses the already published live aggregates.
+
+[10-second GPU hero clip](hero.mp4) · [53-second Full HD walkthrough](demo-final.mp4)
+
+## Final screenshots
+
+| View | Chromium 1440 px | WebKit 390 px |
 | --- | --- | --- |
-| Hero | [Desktop](after/desktop.png) | [Mobile](after/mobile.png) |
-| Story | [Desktop](after/desktop-story.png) | [Mobile](after/mobile-story.png) |
-| Guided demo | [Desktop](after/desktop-guided.png) | [Mobile](after/mobile-guided.png) |
-| Workspace with held and executed commitments | [Desktop](after/desktop-workspace.png) | [Mobile](after/mobile-workspace.png) |
-| Challenge hold | [Desktop](after/desktop-hold.png) | [Mobile](after/mobile-hold.png) |
-| TraceGuard decisions | [Desktop](after/desktop-policy.png) | [Mobile](after/mobile-policy.png) |
-| Evidence graph | [Desktop](after/desktop-graph.png) | [Mobile](after/mobile-graph.png) |
-| Receipt | [Desktop](after/desktop-receipt.png) | [Mobile](after/mobile-receipt.png) |
-| Reliability Lab | [Desktop](after/desktop-lab.png) | [Mobile](after/mobile-lab.png) |
+| Guided demo date | [Desktop](final/desktop-guided.png) | [Mobile](final/mobile-guided.png) |
+| TraceGuard decision grid | [Desktop](final/desktop-policy.png) | [Mobile](final/mobile-policy.png) |
+| Receipt and identical replay | [Desktop](final/desktop-receipt.png) | [Mobile](final/mobile-receipt.png) |
+| Held and executed commitments | [Desktop](final/desktop-workspace.png) | [Mobile](final/mobile-workspace.png) |
+| Two-model challenge and cancellation | [Desktop](final/desktop-hold.png) | [Mobile](final/mobile-hold.png) |
 
-[Light theme preview](after/desktop-light.png) · [50-second walkthrough](demo.mp4)
+The earlier product pass remains in `docs/ui/after/` and `docs/ui/demo.mp4`. Further UI changes are limited to crash fixes.

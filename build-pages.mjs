@@ -23,6 +23,28 @@ await build({entryPoints:['ui/story-motion.mjs'],outfile:'public/story-motion.js
   format:'esm',minify:true,legalComments:'inline'});
 await build({entryPoints:['ui/gate-world.mjs'],outfile:'public/gate-world.js',bundle:true,
   format:'esm',minify:true,legalComments:'inline'});
+// Expose the existing pure date parser without bundling server hashing for the browser.
+const deadline = await build({
+  stdin: { contents: "export { deadlineDate } from './src/grounded-action.mjs';", resolveDir: process.cwd() },
+  bundle: true,
+  format: 'esm',
+  minify: true,
+  write: false,
+  plugins: [{
+    name: 'browser-date-only',
+    setup(bundle) {
+      bundle.onResolve({ filter: /^node:crypto$/ }, () => ({
+        path: 'server-hashing', namespace: 'date-only', sideEffects: false,
+      }));
+      bundle.onLoad({ filter: /^server-hashing$/, namespace: 'date-only' }, () => ({
+        contents: 'export function createHash() { throw new Error("Server hashing cannot run in a date preview."); }',
+      }));
+    },
+  }],
+});
+const dateCode = deadline.outputFiles[0].text;
+if (dateCode.includes('Server hashing cannot run')) throw new Error('Unexpected hashing in the date preview.');
+await writeFile('public/deadline-display.js', dateCode);
 const source = await readFile('public/index.html','utf8');
 const html = source.replace('href="/style.css"','href="./style.css"')
   .replace('href="/story.css"','href="./story.css"')

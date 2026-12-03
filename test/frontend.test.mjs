@@ -36,7 +36,16 @@ test('frontend loads notes, reviews proposals, exports only selected items and i
   get('notes').dispatchEvent(new window.Event('input'));
   assert.ok(get('download').disabled);
   assert.match(get('results').textContent,/Notes changed/);
+  const ActualDate = window.Date;
+  window.Date = class extends ActualDate {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-03T12:00:00Z'])); }
+  };
   get('guided-demo').click();
+  assert.equal(get('meeting-date').value, '2026-12-03');
+  assert.match(get('results').textContent, /Friday · 4 Dec 2026/);
+  get('meeting-date').value = '2026-12-07';
+  get('meeting-date').dispatchEvent(new window.Event('input'));
+  assert.match(get('results').textContent, /Friday · 11 Dec 2026/);
   assert.equal(get('demo-guide').hidden,false);
   assert.equal(get('trace').open,false);
   assert.match(get('status').textContent,/Scripted proposals/);
