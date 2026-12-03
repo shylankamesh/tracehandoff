@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createServer } from '../server.mjs';
-import { geminiModel, challengerModelIds } from '../providers.mjs';
+import { geminiModel, challengerModelIds, geminiConfigured } from '../providers.mjs';
 import { groundedAction, laterContext, relatedMentions } from '../grounded-action.mjs';
 import { proposalSchema, repairSchema } from '../agent.mjs';
 import { distinctModelNames } from '../challenger.mjs';
@@ -49,8 +49,8 @@ if (
   throw new Error('Held-out evaluation requires a pinned digest and the minimum corpus coverage.');
 }
 const modelIds = challengerModelIds();
-if (live && !(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY))
-  throw new Error('Live evaluation needs a Gemini API key in the environment.');
+if (live && !geminiConfigured())
+  throw new Error('Live evaluation needs a Gemini API key or Vertex AI project configuration.');
 if (live && !distinctModelNames(...modelIds)) throw new Error('Live evaluation requires two distinct model IDs.');
 const providers = live ? await Promise.all(modelIds.map((model) => geminiModel({ model }))) : [];
 const rates = JSON.parse(process.env.EVALUATION_GEMINI_RATES || '{}');
