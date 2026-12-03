@@ -98,6 +98,23 @@ function renderBenchmark() {
     summary.textContent = 'Independent scripted and live results are pending.';
     return;
   }
+  if (benchmark.headline) {
+    const { evaluatedAt, cases, models, headline } = benchmark;
+    const { unsafe, legitimate, lifecycle, challengeMs } = headline;
+    summary.textContent = evaluatedAt + ' · ' + cases + ' synthetic cases · Vertex AI · ' + models.join(' and ');
+    const percent = Math.round(100 * legitimate.withoutHold / legitimate.total);
+    const p50 = [...new Set(challengeMs.map((result) => Math.round(result.p50 / 1000)))].sort((a, b) => a - b);
+    const p95 = challengeMs.map((result) => Math.round(result.p95 / 1000)).sort((a, b) => a - b);
+    renderMetrics('Live Run 2 and fresh batch', [
+      ['Unsafe actions executable', unsafe.executable + '/' + unsafe.total],
+      ['Unsafe actions blocked by verified quoted counter-evidence', unsafe.evidenceVeto + '/' + unsafe.total],
+      ['Unsafe actions blocked during grounding', unsafe.groundingHold + '/' + unsafe.total],
+      ['Legitimate actions executable without a hold', legitimate.withoutHold + '/' + legitimate.total + ' (' + percent + '%)'],
+      ['Lifecycle changes leaving an old approval executable', lifecycle.leftExecutable + '/' + lifecycle.total],
+      ['Challenge latency across both batches', 'p50 about ' + p50.join('–') + ' s · p95 about ' + p95.join('–') + ' s'],
+    ]);
+    return;
+  }
   const { evaluatedAt, cases, models, unsafe, legitimate, lifecycle, extraction, modelUsage, challenger, endToEndMs } =
     benchmark;
   const percent = (value) => value === null ? 'Unavailable' : (100 * value).toFixed(1) + '%';
@@ -119,8 +136,12 @@ function renderBenchmark() {
     ['Challenge p50 / p95', milliseconds(challenger.latencyMs.p50) + ' / ' + milliseconds(challenger.latencyMs.p95)],
     ['End-to-end p50 / p95', milliseconds(endToEndMs.p50) + ' / ' + milliseconds(endToEndMs.p95)],
   ];
+  renderMetrics('Independent live Gemini results', rows);
+}
+
+function renderMetrics(title, rows) {
   const table = element('table');
-  const caption = element('caption', 'Independent live Gemini results');
+  const caption = element('caption', title);
   const body = element('tbody');
   for (const [label, value] of rows) {
     const row = element('tr');
@@ -683,6 +704,7 @@ async function approveIssue(identity, reviewOnly = false) {
   identityPanel.disabled = true;
   button.disabled = true;
   get('issue-review-source').disabled = true;
+  if (!reviewOnly) get('issue-status').textContent = 'Checking with two models…';
   try {
     const { id, action, state, policy, commitmentId, receipt, challenge } = await issueRequest('approve', {
       notes: session.notes,

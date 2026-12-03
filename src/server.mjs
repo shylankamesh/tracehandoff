@@ -147,12 +147,13 @@ export function createServer({
   const execution = configureExecution(env, issueRequest, async (input) => {
     await Promise.all([ready, readySecond]);
     const models = [llm, secondModel];
+    const onFailure = (failure) => console.error(JSON.stringify({ event: 'challenger-attempt-failed', ...failure }));
     if (!distinctModelNames(llm?.name, secondModel?.name) || running >= 4 || !budget(2)) {
-      return challenge(input, models.map((value) => value && { name: value.name }));
+      return challenge(input, models.map((value) => value && { name: value.name }), { onFailure });
     }
     running++;
     try {
-      return await challenge(input, models);
+      return await challenge(input, models, { reserveRetry: () => budget(), onFailure });
     } finally {
       running--;
     }

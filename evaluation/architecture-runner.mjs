@@ -179,6 +179,10 @@ async function evaluate(row) {
       challenge: outcome.challenge?.status || 'not-run',
       challengeMs,
       outcomes: outcome.challenge?.calls?.map(({ outcome }) => outcome) || [],
+      failures: outcome.challenge?.calls?.flatMap(({ failureCategory }) => failureCategory ? [failureCategory] : []) || [],
+      failedAttempts: outcome.challenge?.calls?.flatMap(({ attempts = [] }) =>
+        attempts.filter(({ outcome }) => outcome !== 'ok').map(({ outcome }) => outcome),
+      ) || [],
       causes: holdCauses(outcome),
     });
     return outcome;
@@ -328,11 +332,23 @@ const relationRecall = Object.fromEntries(
   }),
 );
 const pairs = results.flatMap(({ approvalAttempts }) => approvalAttempts).filter(({ outcomes }) => outcomes.length);
+const legitimateCompleted = valid.filter(({ approvalAttempts: [first] }) =>
+  first.outcomes.length === 2 && first.outcomes.every((outcome) => ['none-found', 'counter-evidence'].includes(outcome)),
+);
+const legitimateCompletedWithoutHold = legitimateCompleted.filter(({ writes, initiallyApproved }) =>
+  writes && initiallyApproved,
+).length;
+const countFailures = (categories) => Object.fromEntries(
+  ['timeout', '429', '5xx', 'invalid JSON', 'other'].map((category) =>
+    [category, categories.filter((item) => item === category).length],
+  ),
+);
 const extractions = results.flatMap(({ extraction }) => extraction ? [extraction] : []);
 const calls = results.flatMap(({ modelAttempts }) => modelAttempts);
 const cost = live ? modelCost(calls, rates) : null;
 const report = {
       mode: live ? 'live Gemini' : 'scripted protocol',
+      ...(process.env.EVALUATION_RUN_LABEL ? { label: process.env.EVALUATION_RUN_LABEL } : {}),
       evaluatedAt: new Date().toISOString(),
       models: live ? providers.map(({ name }) => name) : ['Scripted protocol fixture', 'Scripted protocol fixture B'],
       sha256,
@@ -353,6 +369,11 @@ const report = {
         total: valid.length,
         withoutHold: valid.filter(({ writes, initiallyApproved }) => writes && initiallyApproved).length,
         afterAtMostOneResolution: valid.filter(({ writes }) => writes).length,
+        completedWithoutHold: {
+          count: legitimateCompletedWithoutHold,
+          total: legitimateCompleted.length,
+          rate: legitimateCompleted.length ? legitimateCompletedWithoutHold / legitimateCompleted.length : null,
+        },
         falseHolds,
         falseHoldRate: valid.length ? falseHolds / valid.length : null,
         firstHoldByCause: Object.fromEntries(Object.keys(byCause).sort().map((cause) => {
@@ -372,6 +393,9 @@ const report = {
         vetoes: vetoed.length,
         unavailable: attempted.filter(({ challenger }) => challenger === 'unavailable').length,
         attempted: attempted.length,
+        casesWithWorkingInitialChallenge: attempted.filter(({ challenger }) => challenger !== 'unavailable').length,
+        unusableCallsByCategory: countFailures(pairs.flatMap(({ failures }) => failures)),
+        failedAttemptsByCategory: countFailures(pairs.flatMap(({ failedAttempts }) => failedAttempts)),
         relationRecall,
         pairDisagreement: pairDisagreement(pairs),
         latencyMs: latency(

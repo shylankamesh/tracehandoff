@@ -37,11 +37,11 @@ export async function geminiModel({model = 'gemini-3.8-flash', client, wait = de
     const {GoogleGenAI} = await import('@google/genai');
     client = new GoogleGenAI({});
   }
-  return {name:model,label:'Gemini',async generate({system,user,schema,retry = true,observe}) {
-    const timeouts = retry ? proposalTimeouts : [10000];
+  return {name:model,label:'Gemini',async generate({system,user,schema,retry = true,observe,timeoutMs = 10000,signal: requestSignal = undefined}) {
+    const timeouts = retry ? proposalTimeouts : [timeoutMs];
     for (const [index,timeout] of timeouts.entries()) {
       const started = performance.now();
-      const signal = AbortSignal.timeout(timeout);
+      const signal = requestSignal ?? AbortSignal.timeout(timeout);
       try {
         const response = await client.models.generateContent({model,contents:user,config:{
           systemInstruction:system,temperature:0,responseMimeType:'application/json',

@@ -170,6 +170,9 @@ test('hold stays bound to the source until named resolution and a fresh two-call
   assert.equal(receipt.code, 201);
   assert.equal(receipt.schemaVersion, 3);
   assert.deepEqual(receipt.challenge.calls.map(({ model }) => model), ['fixture', 'fixture B']);
+  assert.deepEqual(receipt.challenge.calls.map(({ attempts }) => attempts.map(({ outcome }) => outcome)), [
+    ['ok'], ['ok'],
+  ]);
   assert.equal(receipt.operator, 'Fixture reviewer');
   assert.equal(receipt.action.parsedDeadline, '2026-12-04');
   assert.equal(receipt.holdResolutions.length, 1);

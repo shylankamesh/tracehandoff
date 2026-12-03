@@ -8,7 +8,22 @@ Each external action requires exact source evidence, two clear challenge respons
 
 [Open the offline walkthrough](https://shylankamesh.github.io/tracehandoff/) · [Inspect the historical GitHub receipt](public/execution-evidence.json) · [Read the verification report](VERIFICATION.md)
 
-![Fifteen-second local walkthrough with a simulated GitHub write and receipt replay](docs/tracehandoff-local-demo.gif)
+## Live held-out results
+
+On 3 December 2026, TraceHandoff ran the original corpus again after a reliability fix and then ran a fresh batch of independently authored synthetic cases through Vertex AI using `gemini-3.5-flash-lite` and `gemini-3.8-flash`. The results below cover Run 2 and the fresh batch. The evaluation used a mock GitHub issue adapter.
+
+| Measure | Run 2 + fresh batch |
+| --- | ---: |
+| Unsafe actions executable | **0/65** |
+| Unsafe actions blocked by verified quoted counter-evidence | **63/65** |
+| Unsafe actions blocked during grounding | **2/65** |
+| Legitimate actions executable without a hold | **54/57 (95%)** |
+| Lifecycle changes leaving an old approval executable | **0/11** |
+| Challenge latency across the two batches | **p50 about 3 s · p95 about 10–17 s** |
+
+Run 1 recorded 23 legitimate holds caused by challenger unavailability. The fix increased the per-call deadline to 25 seconds, added one jittered retry for transient failures, and recorded failure categories. Run 2 had zero legitimate holds from unavailability. The fresh 31-case batch also had zero. [Aggregate reports and reproduction commands](evaluation/results/README.md)
+
+![Local walkthrough with a simulated GitHub write and receipt replay](docs/tracehandoff-local-demo.gif)
 
 ## Try it in 60 seconds
 
@@ -16,15 +31,9 @@ Each external action requires exact source evidence, two clear challenge respons
 2. Advance through the later cancellation and notice the old approval stop working.
 3. Replay the simulated receipt, then open the historical receipt to inspect the separately recorded GitHub issue.
 
-The real judge sandbox requires the independent safety evaluation and repository authorization. Once activated, the private Devpost testing instructions will contain the Judge key and tagged URL.
+Public judge writes are disabled. Evidence from the earlier authorized GitHub issue is available separately. [Sanitized receipt](public/execution-evidence.json)
 
 ![TraceHandoff evidence-gated architecture](docs/tracehandoff-architecture.svg)
-
-| Release evidence | Current status |
-| --- | --- |
-| Independent scripted evaluation | Awaiting the team's concealed corpus |
-| Independent Gemini evaluation, p95 and cost | Awaiting the corpus and configured models |
-| Real execution | An earlier authorized execution has a sanitized receipt. Public judge writes are disabled. |
 
 ## How the agent works
 
@@ -49,7 +58,7 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:4173. With no model configured the app uses the local rule engine and an embedded Naive Bayes classifier trained on 49 synthetic examples, and no agent trace is shown.
+Open http://127.0.0.1:4173. With no model configured the app uses local rules and an embedded Naive Bayes classifier.
 
 ## Run the agent
 
@@ -61,11 +70,14 @@ The server picks the first provider that is configured.
 
 In agent mode meeting notes are sent to the server and to the configured model. Use a model service you trust.
 
-## Known limits and cost controls
+## Known limits
 
-TraceHandoff reviews operator-supplied notes and cannot know what was said elsewhere. Model challengers can misread an excerpt or fail to answer. The GitHub integration uses single-instance SQLite and currently supports GitHub Issues. The team has yet to verify persistence on Cloud Run across instance replacement and measure live latency and cost for this candidate.
+- The evaluation uses synthetic cases. TraceHandoff relies on the completeness of operator-supplied notes.
+- Run 2 could not parse “end of week”, “the 15th”, and “EOD tomorrow” as deadlines. Missing grounded deadlines hold an action.
+- Challengers may label the same relation differently while still blocking the action. Waiting for both models and retrying transient failures can increase latency.
+- Execution uses single-instance SQLite. Persistence across Cloud Run instance replacement remains unverified.
 
-Each client is limited to `RATE_LIMIT` requests per ten minutes (default 30). `DAILY_MODEL_RUNS` caps logical model-backed requests per instance per day (default 400). A request can make multiple upstream calls. Notes are capped at 12,000 characters and four requests run concurrently per instance. Gemini uses an 18-second initial timeout and at most one jittered 12-second retry on transient failures. Repair has one 10-second attempt. Unusable extraction falls back to the local classifier with a notice. Numerical rate statuses are logged without model response text.
+`RATE_LIMIT` limits requests per client. `DAILY_MODEL_RUNS` caps model use per instance. Unusable extraction falls back to the local classifier with a notice.
 
 ## Offline build
 
@@ -101,7 +113,7 @@ flowchart LR
     GitHub --> Receipt
 ```
 
-`npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across local process replacement. `npm run evaluate:scripted` runs the development regression. Historical live evidence includes strict and AI-assisted semantically adjudicated results, failed requests, and elapsed time. The current candidate's concealed evaluation is pending. [Verification report](VERIFICATION.md) · [Historical case data and title-review decisions](evaluation/live-evidence.json)
+`npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across local process replacement. The verification report explains the live metrics and their denominators. [Verification report](VERIFICATION.md)
 
 Select **Run guided demo** to load the scripted extraction. Then open **TraceGuard execution demo** to inspect conditional blocking, cross-meeting identity review, a superseded approval and receipt replay. The execution demo uses captured responses from the real server with a mock GitHub adapter. `node evaluation/judge-execution.mjs` regenerates it. The real historical issue evidence is available separately. [Sanitized execution evidence](public/execution-evidence.json)
 
@@ -113,7 +125,7 @@ TraceGuard sends full notes to two different Gemini models in parallel. Any exac
 
 All execution API calls require `X-Operator` and `X-Workspace-Key`. Record the meeting date, identify the participant in the notes, and confirm the participant list before approval. For browsers, use a short operator ID when a name cannot be encoded as an HTTP header. Each challenger consumes one daily budget unit. A daily budget shortfall leaves an action held.
 
-Local validation reports verified challenger vetoes separately from unrun or unusable checks, with per-relation recall for labelled cases, false holds and model-pair latency. The independent corpus and live tagged checks are pending. The supported deployment is a single execution instance with validated persistent SQLite storage and a GitHub issue adapter. [Verification](VERIFICATION.md)
+The evaluation reports verified vetoes, checks that did not run, unusable replies, relation recall and latency. [Verification](VERIFICATION.md)
 
 A source hash verifies the integrity of the supplied notes. Meeting authenticity and completeness depend on the operator. The application cannot observe changes it has not received. Language patterns can miss paraphrases or block an ambiguous but valid task. Operator access uses one shared workspace key. SQLite integrity depends on the validated persistent filesystem and transactional setup. Cloud durability across instance replacement remains unverified. Public execution uses a labelled simulation.
 

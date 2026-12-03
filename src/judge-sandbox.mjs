@@ -58,6 +58,8 @@ export function publicJudgeReceipt(receipt, evaluation) {
     version: receipt.version,
     laterContextCount: receipt.laterContextCount,
     policy: receipt.policy.map(({ id, passed }) => ({ id, passed })),
-    models: receipt.challenge?.calls?.map(({ model, outcome }) => ({ model, outcome })) ?? [],
+    models: receipt.challenge?.calls?.map(({ model, outcome, attempts }) => ({
+      model, outcome, ...(attempts ? { attempts } : {}),
+    })) ?? [],
   };
 }
