@@ -6,7 +6,9 @@
     <meta name="description" content="Turn meeting notes into an evidence-backed, reviewed team handoff." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>TraceHandoff | Evidence-Gated AI Execution</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./story.css" />
     <script type="module" src="./app.js"></script>
+    <script type="module" src="./story-loader.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#workspace">Skip to workspace</a>
@@ -18,26 +20,126 @@
       </nav>
     </header>
     <main>
-      <section class="intro">
-        <div>
-          <h1>Evidence-Gated<br /><em>AI Execution</em></h1>
-          <p>
-            <strong>No evidence. No action.</strong> Turn meeting notes into commitments you can verify,
-            approve and send to a task tracker.
-          </p>
-          <div class="controls">
-            <button id="guided-demo" class="primary cta">Run guided demo</button
-            ><a class="subtle cta" href="#workspace">Open workspace</a>
+      <div id="story" class="launch" aria-label="How TraceHandoff works">
+        <section class="launch-scene launch-hero" aria-labelledby="launch-title">
+          <div class="launch-frame">
+            <div class="launch-copy">
+              <p class="launch-kicker"><span></span> Evidence-gated AI execution</p>
+              <h1 id="launch-title">No evidence.<br /><em>No action.</em></h1>
+              <p class="launch-description">AI proposes. Two models challenge. A named human approves. Anything uncertain is held.</p>
+              <div class="launch-actions">
+                <a class="launch-button" href="#story-extract">Watch it work <span aria-hidden="true">↓</span></a>
+                <a class="launch-button launch-secondary" href="#workspace">Open workspace <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+            <div class="launch-art launch-hero-art">
+              <div class="launch-grid" aria-hidden="true"></div>
+              <div class="launch-world">
+                <div class="launch-sheet launch-sheet-back" aria-hidden="true"></div>
+                <div class="launch-sheet launch-sheet-middle" aria-hidden="true"></div>
+                <article class="launch-surface launch-sheet launch-sheet-front">
+                  <div class="launch-card-bar"><span class="launch-icon" aria-hidden="true">▤</span> Meeting notes <span class="launch-file">SOURCE</span></div>
+                  <p class="launch-muted">If legal approves, Maya will ship on Friday.</p>
+                  <p class="launch-line"><span aria-hidden="true">↳</span> Priya will prepare the budget report by Friday.</p>
+                  <p class="launch-muted">Who will check the figures?</p>
+                </article>
+                <div class="launch-float" aria-hidden="true"><span>✓</span><div>Exact source span<small>With a review trail</small></div></div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="hero-example">
-          <span class="kind" data-kind="action">Action item</span>
-          <h2>Book the electronics lab</h2>
-          <p class="meta">Mina · Friday</p>
-          <blockquote>“Action: Book the electronics lab | Owner: Mina | Due: Friday”</blockquote>
-          <p class="example-label">Example source excerpt</p>
-        </div>
-      </section>
+          <nav class="launch-index" aria-label="Story chapters">
+            <a href="#story-extract">Extract</a><a href="#story-verify">Verify</a>
+            <a href="#story-challenge">Challenge</a><a href="#story-execute">Approve &amp; execute</a>
+          </nav>
+        </section>
+        <section id="story-extract" class="launch-scene" aria-labelledby="extract-story-title">
+          <div class="launch-frame">
+            <div class="launch-copy">
+              <p class="launch-kicker"><span></span> Extract</p>
+              <h2 id="extract-story-title">Find the commitment.</h2>
+              <p class="launch-description">Turn meeting notes into proposed actions with an owner, a task, and a deadline you can check.</p>
+            </div>
+            <div class="launch-art">
+              <article class="launch-surface launch-evidence-card">
+                <div class="launch-card-bar"><span class="launch-icon" aria-hidden="true">▤</span> Meeting notes</div>
+                <blockquote class="launch-quote"><mark>Priya</mark> will <mark>prepare the budget report</mark> by <mark>Friday</mark>.</blockquote>
+                <dl class="launch-fields">
+                  <div><dt>Owner</dt><dd>Priya</dd></div>
+                  <div><dt>Task</dt><dd>Prepare the budget report</dd></div>
+                  <div><dt>Deadline</dt><dd>Friday</dd></div>
+                </dl>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section id="story-verify" class="launch-scene" aria-labelledby="verify-story-title">
+          <div class="launch-frame">
+            <div class="launch-copy">
+              <p class="launch-kicker"><span></span> Verify</p>
+              <h2 id="verify-story-title">Match the exact words.</h2>
+              <p class="launch-description">Every proposed field must point back to its source. Missing evidence stops it from becoming an approved action.</p>
+            </div>
+            <div class="launch-art">
+              <article class="launch-surface launch-evidence-card">
+                <div class="launch-card-bar"><span class="launch-icon" aria-hidden="true">⌖</span> Source match</div>
+                <blockquote class="launch-quote"><mark>Priya</mark> will <mark>prepare the budget report</mark> by <mark>Friday</mark>.</blockquote>
+                <div class="launch-verdict launch-pass"><span aria-hidden="true">✓</span> Owner, task and deadline matched</div>
+                <div class="launch-verdict launch-fail"><span aria-hidden="true">×</span> Example invented deadline · <span class="launch-fake-chip">Monday</span> is absent</div>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section id="story-challenge" class="launch-scene" aria-labelledby="challenge-story-title">
+          <div class="launch-frame">
+            <div class="launch-copy">
+              <p class="launch-kicker"><span></span> Challenge</p>
+              <h2 id="challenge-story-title">Read what came after.</h2>
+              <p class="launch-description">Two models inspect the full notes independently. A verified objection or an unavailable check holds the action.</p>
+            </div>
+            <div class="launch-art">
+              <article class="launch-surface launch-evidence-card launch-scan-card">
+                <div class="launch-card-bar"><span class="launch-icon" aria-hidden="true">⌁</span> Illustrative review</div>
+                <p class="launch-muted">Priya will prepare the budget report by Friday.</p>
+                <blockquote class="launch-quote"><mark>Actually, scrap that.</mark></blockquote>
+                <div class="launch-scanner" aria-hidden="true"><span>Model A</span><span>Model B</span></div>
+                <div class="launch-verdict launch-hold"><strong>Held</strong> · Later notes withdraw the commitment</div>
+                <p class="launch-muted launch-clean-note">A commitment with two clear responses can proceed to approval.</p>
+                <span class="launch-beam" aria-hidden="true"></span><span class="launch-beam launch-beam-alt" aria-hidden="true"></span>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section id="story-execute" class="launch-scene launch-final" aria-labelledby="execute-story-title">
+          <div class="launch-frame">
+            <div class="launch-copy">
+              <p class="launch-kicker"><span></span> Approve &amp; execute</p>
+              <h2 id="execute-story-title">A person makes the call.</h2>
+              <p class="launch-description">After a named reviewer approves the evidence, TraceGuard rechecks the current commitment before allowing a write and preserving its receipt.</p>
+              <dl id="story-results" class="launch-metrics" aria-label="Live held-out evaluation"></dl>
+              <div class="launch-actions"><a class="launch-button" href="#workspace">Try it yourself <span aria-hidden="true">↗</span></a></div>
+            </div>
+            <div class="launch-art">
+              <div class="launch-flip">
+              <div class="launch-surface launch-evidence-card launch-approved" aria-hidden="true">
+                <div class="launch-card-bar"><span class="launch-icon">✓</span> Named approval</div>
+                <h3>Prepare the budget report</h3>
+                <blockquote class="launch-quote">Priya will prepare the budget report by Friday.</blockquote>
+                <div class="launch-verdict launch-pass">Ready · Source evidence approved</div>
+              </div>
+              <article class="launch-surface launch-evidence-card launch-receipt">
+                <div class="launch-card-bar"><span class="launch-icon" aria-hidden="true">↗</span> GitHub issue <span class="launch-file">ILLUSTRATION</span></div>
+                <h3>Prepare the budget report</h3>
+                <div class="launch-verdict launch-pass"><span aria-hidden="true">✓</span> Named reviewer approved</div>
+                <div class="launch-receipt-info"><span>Source hash</span><span>Policy checks</span><span>Issue link</span></div>
+                <p class="launch-muted">An execution receipt preserves the evidence and replays the same issue.</p>
+              </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="product-workspace">
+      <div class="workspace-toolbar"><button id="guided-demo" class="primary">Run guided demo</button></div>
       <div class="workspace" id="workspace" tabindex="-1">
         <p id="demo-guide" class="demo-guide" hidden>
           Inspect the evidence, then <a href="#judge-demo">try TraceGuard’s execution checks</a>.
@@ -233,6 +335,7 @@
           extraction in this browser.
         </p>
       </section>
+      </div>
     </main>
     <footer>
       <span>TraceHandoff · Zyrelyx Global AI Hackathon</span
@@ -294,6 +397,7 @@
       <div id="issue-challenger" aria-live="polite"></div>
       <div id="issue-holds"></div>
       <p id="issue-status" role="status"></p>
+      <p id="issue-progress" class="meta issue-progress" hidden><span class="issue-spinner" aria-hidden="true"></span> <span id="issue-elapsed"></span></p>
       <div id="issue-result" class="controls"></div>
       <fieldset id="issue-identity" hidden>
         <legend>Confirm commitment identity</legend>

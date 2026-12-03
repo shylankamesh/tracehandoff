@@ -154,6 +154,18 @@ function renderMetrics(title, rows) {
   get('benchmark-metrics').replaceChildren(table);
 }
 
+function commitmentChip(status) {
+  const label = { ready: 'Ready', held: 'Held', blocked: 'Blocked', executed: 'Executed', review: 'Review required' };
+  const chip = element('span', label[status], 'commitment-chip');
+  chip.dataset.status = status;
+  return chip;
+}
+
+function showCommitmentState(session, status, detail = '', issueUrl) {
+  session.item.executionDisplay = { status, detail, issueUrl };
+  render();
+}
+
 function render(focus) {
   results.replaceChildren();
   const displayed = visible();
@@ -184,7 +196,18 @@ function render(focus) {
     if (item.kind === 'action') {
       const due = item.due ? item.due + (relative(item.due) ? ' (relative, unresolved)' : '') : 'Unspecified';
       card.append(element('p', 'Owner: ' + (item.owner || 'Unassigned') + ' · Due: ' + due, 'meta'));
-      if (staticMode) card.append(element('p', 'HOLD · challenge-unavailable in offline mode', 'meta'));
+      const display = item.state === 'rejected'
+        ? { status: 'blocked', detail: 'Rejected in review.' }
+        : item.executionDisplay || (staticMode
+          ? { status: 'held', detail: 'Challenger checks are unavailable offline.' }
+          : { status: 'review' });
+      top.append(commitmentChip(display.status));
+      if (display.detail) card.append(element('p', display.detail, 'meta'));
+      if (display.issueUrl) {
+        const issue = element('a', 'View executed issue');
+        issue.href = display.issueUrl;
+        card.append(issue);
+      }
     }
     const quote = element('blockquote', item.quote);
     card.append(quote);
@@ -234,6 +257,7 @@ function render(focus) {
           return;
         }
         item.title = field.value.trim();
+        delete item.executionDisplay;
         item.state = 'pending';
         render([item, 'edit']);
       };
@@ -254,6 +278,9 @@ function render(focus) {
       }
       notes.focus();
       notes.setSelectionRange(item.start, item.end);
+      if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        notes.animate([{ backgroundColor: '#fff1c9' }, { backgroundColor: getComputedStyle(notes).backgroundColor }], 230);
+      }
     };
     actions.append(edit, reject, locate);
     if (issueRepository && item.kind === 'action' && item.state === 'accepted' && item.owner && item.due) {
@@ -553,6 +580,14 @@ function displayChallenge(session, challenge) {
 
 function displayHolds(session, holds = []) {
   session.pendingHolds = holds.some(({ resolved_at }) => !resolved_at);
+  const pending = holds.find(({ resolved_at }) => !resolved_at);
+  if (pending && session.item.executionDisplay?.status !== 'executed') {
+    const reason = {
+      'challenge-unavailable': 'A challenger did not return usable results.',
+      'counter-evidence': 'The notes contain evidence against execution.',
+    }[pending.reason] || 'Review the changed evidence before renewing approval.';
+    showCommitmentState(session, 'held', reason);
+  }
   get('issue-holds').replaceChildren(
     ...holds.map((hold) => {
       const card = element('article', '', 'card');
@@ -666,8 +701,16 @@ async function showTimeline(session) {
   );
   get('issue-lifecycle').hidden = false;
   get('issue-change').hidden = !['approved', 'suspended', 'executed'].includes(commitment.status);
-  if (commitment.status !== 'approved' && commitment.status !== 'executed')
+  if (commitment.status !== 'approved' && commitment.status !== 'executed') {
     get('issue-create').disabled = true;
+    const statusReason = {
+      suspended: ['held', 'This commitment is suspended.'],
+      cancelled: ['blocked', 'This commitment was cancelled.'],
+      superseded: ['blocked', 'A newer version replaced this commitment.'],
+      completed: ['blocked', 'This commitment was already marked complete.'],
+    }[commitment.status];
+    if (statusReason) showCommitmentState(session, ...statusReason);
+  }
 }
 
 get('issue-record-status').onclick = async () => {
@@ -704,7 +747,21 @@ async function approveIssue(identity, reviewOnly = false) {
   identityPanel.disabled = true;
   button.disabled = true;
   get('issue-review-source').disabled = true;
-  if (!reviewOnly) get('issue-status').textContent = 'Checking with two models…';
+  if (!reviewOnly) {
+    get('issue-status').textContent = 'Checking with two models…';
+    const progress = get('issue-progress');
+    const started = performance.now();
+    const updateElapsed = () => {
+      get('issue-elapsed').textContent = Math.floor((performance.now() - started) / 1000) + ' s elapsed';
+    };
+    updateElapsed();
+    progress.hidden = false;
+    const timer = setInterval(updateElapsed, 1000);
+    session.stopProgress = () => {
+      clearInterval(timer);
+      if (session === issueSession) progress.hidden = true;
+    };
+  }
   try {
     const { id, action, state, policy, commitmentId, receipt, challenge } = await issueRequest('approve', {
       notes: session.notes,
@@ -736,6 +793,7 @@ async function approveIssue(identity, reviewOnly = false) {
       displayIssueTime(action);
       showPolicies(policy);
       get('issue-status').textContent = action.title + ' · ' + action.owner + ' · ' + action.due;
+      showCommitmentState(session, 'ready', 'Evidence approved for this commitment version.');
       get('issue-create').disabled = false;
       get('issue-revoke').disabled = state !== 'approved';
     }
@@ -763,6 +821,8 @@ async function approveIssue(identity, reviewOnly = false) {
     }
   } finally {
     session.approving = false;
+    session.stopProgress?.();
+    session.stopProgress = undefined;
     if (session === issueSession) {
       identityPanel.disabled = false;
       updateIssueApproval();
@@ -811,12 +871,14 @@ get('issue-create').onclick = async () => {
     showPolicies(error.policy);
     const claimed =
       error.status === 502 || error.policy?.some(({ id, passed }) => id === 'execution-claim' && !passed);
+    if (claimed || error.policy) showCommitmentState(session, claimed ? 'held' : 'blocked', error.message);
     get('issue-recovery').hidden = !claimed;
     button.disabled = claimed;
   }
 };
 
 function showReceipt(receipt, replayed = false) {
+  if (issueSession) showCommitmentState(issueSession, 'executed', '', receipt.issueUrl);
   const issue = element('a', 'Open GitHub issue');
   issue.href = receipt.issueUrl;
   const save = element('button', 'Download audit receipt', 'subtle');
@@ -880,12 +942,15 @@ get('issue-revoke').onclick = async () => {
     get('issue-create').disabled = true;
     get('issue-revoke').disabled = true;
     get('issue-status').textContent = 'Pending approval revoked.';
+    showCommitmentState(session, 'blocked', 'Approval revoked. A new approval is required.');
   } catch (error) {
     if (session === issueSession) get('issue-status').textContent = error.message;
   }
 };
 
 get('issue-dialog').addEventListener('close', () => {
+  issueSession?.stopProgress?.();
+  if (issueSession) issueSession.stopProgress = undefined;
   issueSession = null;
   get('issue-key').value = '';
 });
