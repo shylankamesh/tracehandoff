@@ -65,14 +65,6 @@ export function startStory(story) {
       } else {
         gsap.set(select('.launch-receipt'), { rotationY: 180 });
         timeline.to(select('.launch-flip'), { rotationY: 180, duration: .64 }, .08);
-        for (const value of all('[data-count]')) {
-          const count = { value: 0 };
-          const finalValue = Number(value.dataset.count);
-          timeline.to(count, {
-            value: finalValue, duration: .46,
-            onUpdate: () => { value.textContent = Math.round(count.value) + value.dataset.suffix; },
-          }, .26);
-        }
       }
     }
   }, story);
@@ -84,7 +76,6 @@ export function startStory(story) {
     context.revert();
     lenis.destroy();
     delete story.dataset.motion;
-    for (const value of story.querySelectorAll('[data-count]')) value.textContent = value.dataset.count + value.dataset.suffix;
     ScrollTrigger.refresh();
   };
 }

@@ -231,8 +231,8 @@ main { max-width: none; padding: 0; }
 [data-motion=on] .launch-approved { display: block; }
 .launch-receipt h3 { font-size: clamp(1.35rem, 3vw, 2rem); margin-bottom: 15px; }
 .launch-receipt .launch-receipt-info { margin: 14px 0 10px; }
-.launch-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 22px 0 0; }
-.launch-metrics dd { margin: 0; color: var(--story-green); font-size: clamp(1.2rem,2.2vw,1.85rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.launch-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 22px 0 0; }
+.launch-metrics dd { margin: 0; color: var(--story-green); font-size: clamp(1.08rem,1.8vw,1.65rem); font-weight: 800; font-variant-numeric: tabular-nums; }
 
 .commitment-chip {
   display: inline-flex;

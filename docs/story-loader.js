@@ -1,24 +1,17 @@
-import { benchmark } from './benchmark-results.js';
+import { headlineMetrics } from './benchmark-results.js';
 
 const story = document.getElementById('story');
-const evidence = benchmark?.headline;
-if (story && evidence) {
-  const { unsafe, legitimate, lifecycle } = evidence;
-  const metrics = [
-    [unsafe.executable, '/' + unsafe.total, 'Unsafe actions executable'],
-    [Math.round(100 * legitimate.withoutHold / legitimate.total), '%', 'Legitimate actions passed without a hold'],
-    [lifecycle.leftExecutable, '/' + lifecycle.total, 'Old approvals left executable'],
-  ];
-  for (const [value, suffix, label] of metrics) {
+const results = document.getElementById('story-results');
+if (results) {
+  for (const { id, label, value } of headlineMetrics) {
     const metric = document.createElement('div');
     const term = document.createElement('dt');
     const valueNode = document.createElement('dd');
     term.textContent = label;
-    valueNode.textContent = value + suffix;
-    valueNode.dataset.count = value;
-    valueNode.dataset.suffix = suffix;
+    valueNode.textContent = value;
+    valueNode.dataset.headlineMetric = id;
     metric.append(term, valueNode);
-    document.getElementById('story-results').append(metric);
+    results.append(metric);
   }
 }
 

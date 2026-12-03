@@ -1,4 +1,4 @@
-import { benchmark } from './benchmark-results.js';
+import { headlineMetrics } from './benchmark-results.js';
 
 const container = document.getElementById('reliability-comparison');
 function node(tag, text = '', className = '') {
@@ -17,30 +17,14 @@ function metric(label, count, total) {
   row.append(caption, meter);
   return row;
 }
-function animateCount(target, value, suffix) {
-  if (!window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return;
-  const started = performance.now();
-  function draw(now) {
-    const progress = Math.min(1, (now - started) / 500);
-    target.textContent = Math.round(progress * value) + suffix;
-    if (progress < 1) requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-}
 export function showReliability(runs) {
   const counters = node('div', '', 'lab-counters');
-  const { unsafe, legitimate, lifecycle } = benchmark.headline;
-  const profile = [
-    ['Unsafe actions executable', unsafe.executable, '/' + unsafe.total],
-    ['Legitimate without a hold', Math.round(100 * legitimate.withoutHold / legitimate.total), '%'],
-    ['Old approvals left executable', lifecycle.leftExecutable, '/' + lifecycle.total],
-  ];
-  for (const [label, value, suffix] of profile) {
+  for (const { id, label, value } of headlineMetrics) {
     const tile = node('article');
-    const counter = node('strong', value + suffix);
+    const counter = node('strong', value);
+    counter.dataset.headlineMetric = id;
     tile.append(counter, node('p', label));
     counters.append(tile);
-    animateCount(counter, value, suffix);
   }
   const grid = node('div', '', 'lab-runs');
   for (const { name, evaluatedAt, models, sha256, unsafe, legitimate, holdCauses, relations } of runs) {

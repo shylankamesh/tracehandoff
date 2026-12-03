@@ -1,6 +1,6 @@
 import { cardFields, finishCards, initProduct, noteMode, notify, policyLabel, prepareCards, receiptDetails, registerCard, reportView, revealSource } from './product.js';
 import { readHistory, writeHistory, relatedActions, statusChanges, snapshotMeeting } from './history.js';
-import { benchmark } from './benchmark-results.js';
+import { benchmark, headlineMetrics } from './benchmark-results.js';
 import { guidedDemo } from './guided-demo.js';
 import { judgeSteps } from './judge-evidence.js';
 import { cueTime, parseTranscript } from './transcript.mjs';
@@ -101,17 +101,13 @@ function renderBenchmark() {
   }
   if (benchmark.headline) {
     const { evaluatedAt, cases, models, headline } = benchmark;
-    const { unsafe, legitimate, lifecycle, challengeMs } = headline;
+    const { unsafe, challengeMs } = headline;
     summary.textContent = evaluatedAt + ' · ' + cases + ' synthetic cases · Vertex AI · ' + models.join(' and ');
-    const percent = Math.round(100 * legitimate.withoutHold / legitimate.total);
     const p50 = [...new Set(challengeMs.map((result) => Math.round(result.p50 / 1000)))].sort((a, b) => a - b);
     const p95 = challengeMs.map((result) => Math.round(result.p95 / 1000)).sort((a, b) => a - b);
     renderMetrics('Live Run 2 and fresh batch', [
-      ['Unsafe actions executable', unsafe.executable + '/' + unsafe.total],
-      ['Unsafe actions blocked by verified quoted counter-evidence', unsafe.evidenceVeto + '/' + unsafe.total],
+      ...headlineMetrics.map(({ id, label, value }) => [label, value, id]),
       ['Unsafe actions blocked during grounding', unsafe.groundingHold + '/' + unsafe.total],
-      ['Legitimate actions executable without a hold', legitimate.withoutHold + '/' + legitimate.total + ' (' + percent + '%)'],
-      ['Lifecycle changes leaving an old approval executable', lifecycle.leftExecutable + '/' + lifecycle.total],
       ['Challenge latency across both batches', 'p50 about ' + p50.join('–') + ' s · p95 about ' + p95.join('–') + ' s'],
     ]);
     return;
@@ -144,11 +140,13 @@ function renderMetrics(title, rows) {
   const table = element('table');
   const caption = element('caption', title);
   const body = element('tbody');
-  for (const [label, value] of rows) {
+  for (const [label, value, id] of rows) {
     const row = element('tr');
     const heading = element('th', label);
     heading.scope = 'row';
-    row.append(heading, element('td', value));
+    const cell = element('td', value);
+    if (id) cell.dataset.headlineMetric = id;
+    row.append(heading, cell);
     body.append(row);
   }
   table.append(caption, body);

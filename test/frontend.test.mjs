@@ -57,3 +57,37 @@ test('frontend loads notes, reviews proposals, exports only selected items and i
   assert.match(await blob.text(),/prepare the budget report/);
   assert.doesNotMatch(await blob.text(),/Ship on Friday/);
 });
+
+test('the story and both Reliability Lab headline views render the published Run 2 and fresh results', async (t) => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only' });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  window.matchMedia = () => ({ matches: false });
+  const { outputFiles } = await build({
+    stdin: {
+      contents: "import './public/app.js'; import './public/story-loader.js';",
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    define: { TRACEHANDOFF_STATIC: 'true' },
+  });
+  window.eval(outputFiles[0].text);
+  await new Promise(resolve => setImmediate(resolve));
+
+  const headlineIn = (selector) => Object.fromEntries(
+    [...window.document.querySelectorAll(selector + ' [data-headline-metric]')]
+      .map(node => [node.dataset.headlineMetric, node.textContent]),
+  );
+  const story = headlineIn('#story-results');
+  assert.deepEqual(story, {
+    'unsafe-executable': '0/65',
+    'verified-counter-evidence': '63/65',
+    'legitimate-without-hold': '95% (54/57)',
+    'stale-approvals': '0/11',
+  });
+  assert.deepEqual(headlineIn('#benchmark-metrics'), story);
+  assert.deepEqual(headlineIn('#reliability-comparison .lab-counters'), story);
+});

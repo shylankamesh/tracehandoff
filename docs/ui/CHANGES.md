@@ -6,6 +6,8 @@ Commitment cards show one status, a reason for holds or blocks, linked evidence 
 
 The receipt displays all six audit fields, the issue link, and a collapsed policy summary. It marks a replay identical only after comparing the returned receipt with the displayed receipt. The receipt keeps its 3D entrance. Reduced motion shows the same information with static tiles and receipt.
 
+The story and Reliability Lab share the published Run 2 plus fresh-batch headline (0/65, 63/65, 95% (54/57), and 0/11). Their values stay fixed while scrolling. The recordings that show the story use the corrected strip.
+
 ## Verification
 
 - 66 automated tests, lint, type checking, and the production static build passed.
