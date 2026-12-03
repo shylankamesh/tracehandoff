@@ -1,35 +1,45 @@
-# TraceHandoff scroll story
+# TraceHandoff product UI
 
-Five chapters demonstrate extraction, exact source verification, the two-model challenge, and human approval before execution. The fifth chapter uses the published Reliability Lab results. The GitHub card illustrates a receipt. The workspace and guided demo are available from the hero and at the end of the story.
+Built on `680f003`. The five-chapter story leads into a navy workspace with a persistent light theme. The workspace includes a source read view with exact-span highlights, a commitment list, a desktop evidence drawer and a mobile inspector sheet. The original textarea, review controls and issue dialog still drive the existing flows.
 
-Desktop uses CSS 3D for the meeting-note cards, cursor parallax and the receipt flip. The motion bundle loads after the visitor interacts with the story. GSAP and ScrollTrigger pin and scrub the chapters. Lenis handles wheel motion within the story, leaving the workspace and dialogs on native scrolling.
+The evidence gate illustrates two cases from the guided demo. A grounded statement passes through a WebGL gate and appears as an issue card. A conditional statement is held. Three.js loads after desktop interaction, caps device pixel ratio at 2 and stops drawing when the hero or tab is hidden. Mobile, reduced motion and unavailable WebGL use the existing CSS illustration.
 
-The workspace shows commitment states, plain-language reasons for holds, executed issue links, and elapsed seconds during challenger checks. Evidence navigation selects the source wording and briefly highlights the notes field. The server and Content Security Policy were retained.
+The issue dialog shows both challenge lanes, elapsed time and the verified objection returned by each challenger. The policy checklist uses the API's returned decisions in order. The inspector links the selected item to its source, acknowledgements, objections, operator, receipt and issue as those records become available. The receipt shows the available metadata and reports whether a replay matched the complete receipt. It adds no authorization or execution path.
 
-## Assets and performance
+The command palette and keyboard sheet use the existing controls. The guided demo preselects the local date. The Reliability Lab uses aggregate reports projected at build time from the committed files in `evaluation/results/`. The aggregate reports contain no per-case results, so there is no case explorer.
 
-| Added asset | Bytes | Gzip bytes |
-| --- | ---: | ---: |
-| Story CSS | 11,556 | 3,386 |
-| Story loader | 2,336 | 934 |
-| On-demand motion bundle | 140,122 | 52,454 |
+## Payload and performance
 
-The motion bundle includes GSAP and ScrollTrigger 3.15.1 and Lenis 1.3.30. All three assets are served locally in the production app and offline build. Sizes exclude the existing benchmark data.
+| Asset | Gzip bytes |
+| --- | ---: |
+| Initial live JavaScript, including theme and story loader | 27,319 |
+| Initial offline JavaScript | 28,359 |
+| Lazy evidence gate with Three.js 0.187.0 | 135,705 |
+| Lazy scroll story with GSAP 3.15.1 and Lenis 1.3.30 | 52,454 |
+| Lazy report renderer and aggregate data | 2,511 |
 
-Desktop Lighthouse against the local preview at 1440 × 900 scored **100 Performance** and **100 Accessibility**. Two runs measured 320–330 ms LCP, 0 ms total blocking time and zero layout shift. This measures the initial page, before the optional motion bundle loads. The 60 fps hardware target was not measured on a separate mid-range laptop.
+Desktop Lighthouse against the local initial page at 1440 × 900 scored **100 Performance** and **100 Accessibility**. The audit measures the initial page, before the optional motion modules load. WebGL was exercised with Chromium's software renderer. The 8 ms frame budget on a desktop GPU remains unverified.
 
-## Accessibility and verification
+Reduced motion preserves the story, highlighted source, review controls, model statuses, policies and report values without loading WebGL or the scroll timeline. The evidence inspector uses connected links in a lightweight graph, and the lab uses native meters and accessible text. All browser assets are served locally under the existing CSP.
 
-At 390 px the scenes stack with the same text and controls. Reduced motion shows all five chapters in normal document flow without pinning, scrubbing, parallax or smooth scrolling. The skip link goes directly to the workspace. Both desktop and mobile used the same strict CSP. WebKit emitted four inline-style warnings on native select elements in both the base version and this version.
+## Verification
 
-The Node suite passed 66 tests. Lint, type checking and the production static build passed. Chromium desktop and WebKit mobile walkthroughs exercised transcript upload, review and the guided demo. The desktop walkthrough also exercised later-context acknowledgement, a held action, a mocked GitHub write and receipt replay. These checks did not write to GitHub Issues.
+The Node suite passed 66 tests. Lint, type checking and the production static build passed. Desktop Chromium and 390 px WebKit passed transcript import and the existing walkthrough. A second synthetic browser fixture in both engines exercised a hold with verified counter-evidence, a clear approval, one mocked issue write, identical receipt replay, the evidence inspector, highlighted notes, command palette, and the interactive report. Light theme persistence and reduced motion passed separately. The offline build extracted locally and made zero API or external requests.
+
+The media uses a local synthetic fixture for the challenge and execution walkthrough. It does not show a real GitHub write or a new live model run. The report reads the already published live aggregate evidence.
 
 ## Preview
 
-| | Desktop at 1440 px | Mobile at 390 px |
+| View | Desktop 1440 px | Mobile 390 px |
 | --- | --- | --- |
-| Before | [Desktop](before/desktop.png) | [Mobile](before/mobile.png) |
-| After | [Desktop](after/desktop.png) | [Mobile](after/mobile.png) |
-| Workspace detail | [Desktop](after/desktop-workspace.png) | [Mobile](after/mobile-workspace.png) |
+| Hero | [Desktop](after/desktop.png) | [Mobile](after/mobile.png) |
+| Story | [Desktop](after/desktop-story.png) | [Mobile](after/mobile-story.png) |
+| Guided demo | [Desktop](after/desktop-guided.png) | [Mobile](after/mobile-guided.png) |
+| Workspace with held and executed commitments | [Desktop](after/desktop-workspace.png) | [Mobile](after/mobile-workspace.png) |
+| Challenge hold | [Desktop](after/desktop-hold.png) | [Mobile](after/mobile-hold.png) |
+| TraceGuard decisions | [Desktop](after/desktop-policy.png) | [Mobile](after/mobile-policy.png) |
+| Evidence graph | [Desktop](after/desktop-graph.png) | [Mobile](after/mobile-graph.png) |
+| Receipt | [Desktop](after/desktop-receipt.png) | [Mobile](after/mobile-receipt.png) |
+| Reliability Lab | [Desktop](after/desktop-lab.png) | [Mobile](after/mobile-lab.png) |
 
-[25-second walkthrough](story.mp4)
+[Light theme preview](after/desktop-light.png) · [50-second walkthrough](demo.mp4)

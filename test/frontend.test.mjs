@@ -38,7 +38,7 @@ test('frontend loads notes, reviews proposals, exports only selected items and i
   assert.match(get('results').textContent,/Notes changed/);
   get('guided-demo').click();
   assert.equal(get('demo-guide').hidden,false);
-  assert.equal(get('trace').open,true);
+  assert.equal(get('trace').open,false);
   assert.match(get('status').textContent,/Scripted proposals/);
   assert.match(get('trace-rejected').textContent,/Category supported by the wording: Open question/);
   assert.equal(window.document.querySelectorAll('.card').length,2);

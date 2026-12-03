@@ -7,6 +7,8 @@
     <title>TraceHandoff | Evidence-Gated AI Execution</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/story.css" />
+    <link rel="stylesheet" href="/product.css" />
+    <script src="/theme.js"></script>
     <script type="module" src="/app.js"></script>
     <script type="module" src="/story-loader.js"></script>
   </head>
@@ -33,6 +35,8 @@
               </div>
             </div>
             <div class="launch-art launch-hero-art">
+              <canvas id="gate-world" aria-hidden="true" hidden></canvas>
+              <span class="gate-label">Illustration · Evidence gate</span>
               <div class="launch-grid" aria-hidden="true"></div>
               <div class="launch-world">
                 <div class="launch-sheet launch-sheet-back" aria-hidden="true"></div>
@@ -139,8 +143,18 @@
         </section>
       </div>
       <div class="product-workspace">
-      <div class="workspace-toolbar"><button id="guided-demo" class="primary">Run guided demo</button></div>
       <div class="workspace" id="workspace" tabindex="-1">
+      <div class="workspace-toolbar">
+        <div><p class="product-eyebrow">TraceHandoff workspace</p><h2>Commitment review</h2></div>
+        <div class="controls"><button id="command-open" class="subtle" type="button">Commands <kbd>Ctrl K</kbd></button>
+          <button id="theme-toggle" class="quiet" type="button">Light theme</button>
+          <button id="guided-demo" class="primary">Run guided demo</button></div>
+      </div>
+      <nav class="workspace-tabs" aria-label="Workspace views">
+        <button type="button" data-workspace-tab="notes" aria-pressed="true">Notes</button>
+        <button type="button" data-workspace-tab="commitments" aria-pressed="false">Commitments</button>
+        <button type="button" data-workspace-tab="inspector" aria-haspopup="dialog">Inspector</button>
+      </nav>
         <p id="demo-guide" class="demo-guide" hidden>
           Inspect the evidence, then <a href="#judge-demo">try TraceGuard’s execution checks</a>.
         </p>
@@ -151,6 +165,7 @@
               <p id="mode">Loading extraction mode…</p>
             </div>
             <div class="controls">
+              <button id="notes-view-toggle" class="subtle" type="button" aria-controls="notes notes-read" aria-pressed="false">Read notes</button>
               <button id="sample" class="subtle">Load sample</button
               ><button id="sample-prose" class="subtle">Load messy notes</button
               ><button id="clear" class="quiet">Clear</button>
@@ -167,6 +182,8 @@
             placeholder="Paste your meeting notes here…"
             spellcheck="false"
           ></textarea>
+          <div id="notes-read" class="notes-read" tabindex="-1" aria-label="Meeting notes with source evidence" hidden></div>
+          <p id="highlight-detail" class="highlight-detail" aria-live="polite" hidden></p>
           <div class="panel-foot">
             <div class="controls">
               <button id="transcript-import" class="subtle" type="button">Import transcript</button>
@@ -290,6 +307,7 @@
         </div>
         <div class="history-body">
           <div id="benchmark-metrics" class="benchmark-metrics"></div>
+          <div id="reliability-comparison"></div>
           <p class="meta">
             Independent evaluation uses team-authored synthetic meetings and a mock GitHub adapter.
             Challenger vetoes and holds caused by unavailable checks are reported separately.
@@ -343,6 +361,19 @@
         >Candidate source and credits</a
       >
     </footer>
+    <div id="product-toast" class="product-toast" role="status" hidden></div>
+    <dialog id="commands-dialog" aria-labelledby="commands-title">
+      <form method="dialog"><h2 id="commands-title">Quick commands</h2><button class="quiet" aria-label="Close commands">Close</button></form>
+      <label>Search commands <input id="command-search" type="search" autocomplete="off" placeholder="Find an action or commitment" /></label>
+      <div id="command-options" class="command-options"></div>
+      <details id="shortcuts"><summary>Keyboard shortcuts</summary>
+        <p>Ctrl/Cmd K opens commands. J and K move between commitments. A accepts for review, R rejects, E edits wording, and ? opens this sheet.</p>
+      </details>
+    </dialog>
+    <dialog id="product-inspector" aria-labelledby="inspector-title">
+      <form method="dialog"><h2 id="inspector-title">Commitment inspector</h2><button class="quiet" aria-label="Close inspector">Close</button></form>
+      <div id="inspector-content"></div>
+    </dialog>
     <dialog id="followup-dialog" aria-labelledby="followup-title">
       <form method="dialog">
         <h2 id="followup-title">Follow-up drafts</h2>
@@ -394,10 +425,10 @@
         <legend>Acknowledge each related source mention</legend>
         <div id="issue-mention-list"></div>
       </fieldset>
-      <div id="issue-challenger" aria-live="polite"></div>
+      <div id="issue-challenger" class="challenge-lanes" aria-live="polite"></div>
       <div id="issue-holds"></div>
       <p id="issue-status" role="status"></p>
-      <p id="issue-progress" class="meta issue-progress" hidden><span class="issue-spinner" aria-hidden="true"></span> <span id="issue-elapsed"></span></p>
+      <p id="issue-progress" class="meta issue-progress" hidden><span id="issue-elapsed"></span></p>
       <div id="issue-result" class="controls"></div>
       <fieldset id="issue-identity" hidden>
         <legend>Confirm commitment identity</legend>

@@ -28,17 +28,37 @@ if (story && 'IntersectionObserver' in window) {
   let loaded;
   let visible = false;
   let engaged = false;
+  let gate = null;
+  let gateLoading = false;
+  let gateModule;
+  const gateCanvas = document.getElementById('gate-world');
+  const webGL = async () => {
+    if (!gateCanvas || !motionAllowed.matches || !('ResizeObserver' in window) || gate || gateLoading) return;
+    gateLoading = true;
+    try {
+      gateModule ??= import('./gate-world.js');
+      const { startGate } = await gateModule;
+      if (motionAllowed.matches) gate = startGate(gateCanvas, gateCanvas.closest('.launch-hero'));
+    } catch {
+      // The existing CSS illustration remains visible if WebGL fails.
+    } finally {
+      gateLoading = false;
+    }
+  };
   const intentEvents = ['pointermove', 'pointerdown', 'wheel', 'focusin'];
   const engageStory = () => {
     if (!motionAllowed.matches) return;
     engaged = true;
     for (const type of intentEvents) story.removeEventListener(type, engageStory);
     applyPreference();
+    (window.requestIdleCallback ?? window.setTimeout)(webGL);
   };
   const applyPreference = async () => {
     if (!motionAllowed.matches) {
       motion?.();
       motion = undefined;
+      gate?.();
+      gate = null;
       return;
     }
     if (!visible || !engaged || motion) return;
@@ -55,5 +75,30 @@ if (story && 'IntersectionObserver' in window) {
     if (visible) applyPreference();
   }).observe(story);
   for (const type of intentEvents) story.addEventListener(type, engageStory, { passive: true });
-  motionAllowed.addEventListener('change', applyPreference);
+  motionAllowed.addEventListener('change', () => {
+    applyPreference();
+    if (engaged) webGL();
+  });
+}
+
+const lab = document.getElementById('reliability');
+if (lab) {
+  const loadComparison = async () => {
+    try {
+      const [{ showReliability }, { runs }] = await Promise.all([import('./reliability-report.js'), import('./reliability-data.js')]);
+      showReliability(runs);
+    } catch {
+      // The base results table stays available.
+    }
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      loadComparison();
+    });
+    observer.observe(lab);
+  } else {
+    loadComparison();
+  }
 }
