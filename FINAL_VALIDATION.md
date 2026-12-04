@@ -131,3 +131,9 @@ Use the raw result's `unsafe`, `legitimate`, `challenger.relationRecall`, and `*
 
 
 **Final verdict B. Ready after documentation or presentation corrections, on the scope of the published evidence. The new independent acceptance run has no result.**
+
+## Submission package review
+
+The [Devpost description](SUBMISSION.md) and [three-minute narration](DEMO.md) use the published results and state that the independent acceptance run could not be completed. The narration reserves 34 seconds for the existing real sandbox clip and labels the public simulation separately. The pilot remains pending. The organizer asks for a public repository and a 2–4 minute public or unlisted YouTube or Vimeo walkthrough. The repository, v1.1.1 tag, live deployment, issue, and supporting evidence were verified without signing in. The complete technical walkthrough still needs to be recorded and given a public link. [Organizer guidance](https://zyrelyx-global-ai-hackathon.devpost.com/resources)
+
+The submission link check found zero broken local targets across 88 references. Thirty-six of 37 distinct external links passed the unauthenticated automated check. The Otter documentation returned HTTP 403 to that client and was verified separately in the browsing source. The final secret review checked each unpublished revision of changed text and SVG files, PNG metadata and the six screenshots, plus video metadata and sampled frames from both clips used in the narration. It found no credential-pattern matches or visible credential values. Both source clips have video only. The unpublished diff is limited to documentation, synthetic evaluation evidence and demonstration assets.
