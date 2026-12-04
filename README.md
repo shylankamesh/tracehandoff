@@ -72,10 +72,11 @@ In agent mode meeting notes are sent to the server and to the configured model. 
 
 ## Known limits
 
-- The evaluation uses synthetic cases. TraceHandoff relies on the completeness of operator-supplied notes.
-- Run 2 could not parse “end of week”, “the 15th”, and “EOD tomorrow” as deadlines. Missing grounded deadlines hold an action.
-- Challengers may label the same relation differently while still blocking the action. Waiting for both models and retrying transient failures can increase latency.
-- SQLite is the default for single-process workspaces. The opt-in PostgreSQL adapter was tested against Cloud SQL. See [verification](VERIFICATION.md#release-verification--e63b54b).
+- Both challengers are Gemini models and can make the same mistake. We measure disagreement where both replies can be compared and require the operator to acknowledge later notes when present. A non-Gemini challenger is the next step.
+- Operators use a shared workspace key and supply an operator label. Per-user sign-in through SSO/OIDC is the next step.
+- The test Cloud SQL instance is a single-zone `db-f1-micro` with automatic backups and no high availability. Failover has not been verified. SQLite remains the default for single-process workspaces.
+- Extraction can include the deadline inside the task span. The verifier can trim an exact trailing deadline. Remaining overlaps hold the action. Unparsed deadlines also hold the action.
+- The test corpora are synthetic. The app depends on complete notes supplied by the operator.
 
 `RATE_LIMIT` limits requests per client. `DAILY_MODEL_RUNS` caps model use. PostgreSQL shares those limits across instances. Unusable extraction falls back to the local classifier with a notice.
 
@@ -108,9 +109,9 @@ flowchart LR
     Challenge --> Mentions[Operator acknowledges related mentions]
     Mentions --> Identity[Operator resolves identity and holds]
     Identity --> Approve[Named approval and fail-closed gate]
-    Approve --> SQLite[(Atomic execution claim)]
-    SQLite -->|one write| GitHub[GitHub issue]
-    GitHub --> Receipt
+    Approve --> Store[(Atomic execution claim in SQLite or PostgreSQL)]
+    Store -->|one write| Destination[GitHub issue or signed webhook]
+    Destination --> Receipt
 ```
 
 `npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across local process replacement. The verification report explains the live metrics and their denominators. [Verification report](VERIFICATION.md)
@@ -127,7 +128,7 @@ All execution API calls require `X-Operator` and `X-Workspace-Key`. Record the m
 
 The evaluation reports verified vetoes, checks that did not run, unusable replies, relation recall and latency. [Verification](VERIFICATION.md)
 
-A source hash verifies the integrity of the supplied notes. Meeting authenticity and completeness depend on the operator. The application cannot observe changes it has not received. Language patterns can miss paraphrases or block an ambiguous but valid task. Operator access uses one shared workspace key. SQLite integrity depends on the validated persistent filesystem and transactional setup. Cloud durability across instance replacement remains unverified. Public execution uses a labelled simulation.
+A source hash verifies the integrity of the supplied notes. Meeting authenticity and completeness depend on the operator. The application cannot observe changes it has not received. Language patterns can miss paraphrases or block an ambiguous but valid task. SQLite integrity depends on the validated persistent filesystem and transactional setup. Public execution uses a labelled simulation.
 
 Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to an Issues-write credential for that repository, `WORKSPACE_KEY` to a random operator key of at least 24 characters, and `EXECUTION_DB` to a SQLite file on a durable writable disk. Use one deployment with one shared database. Keep both secrets in the server environment.
 
@@ -135,7 +136,7 @@ The operator reviews an approved action, authenticates, and asks the server to v
 
 TraceGuard returns one decision per policy on approval and execution. An atomic transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace. The optional PostgreSQL adapter passed a two-process write and restart test against Cloud SQL. An authorized workspace can select GitHub or a signed webhook. See [deployment setup](DEPLOY.md#opt-in-postgresql-execution-storage) and [webhook setup](DEPLOY.md#signed-webhook-destination).
 
-Each commitment receives a stable UUID. The evidence fingerprint still binds the decision to one document hash and exact offsets. Compatible wording across meetings is used to suggest a match. The operator must confirm a candidate or confirm distinct work. A confirmed update increments the server version atomically, so a prior approval cannot claim a write. An existing execution returns its original receipt. Legacy IDs are retained and indexed on startup. Matching is lexical and can miss unfamiliar paraphrases, so the operator still owns the identity decision. SQLite was tested across separate server processes on durable local disk. Cloud Run instance replacement with durable state remains unverified.
+Each commitment receives a stable UUID. The evidence fingerprint still binds the decision to one document hash and exact offsets. Compatible wording across meetings is used to suggest a match. The operator must confirm a candidate or confirm distinct work. A confirmed update increments the server version atomically, so a prior approval cannot claim a write. An existing execution returns its original receipt. Legacy IDs are retained and indexed on startup. Matching is lexical and can miss unfamiliar paraphrases, so the operator still owns the identity decision. SQLite was tested across separate server processes on local disk. The Cloud SQL test verified replay after replacing both application processes.
 
 Pending approvals expire after 30 minutes. Operators can revoke an approval before execution. Renewing an expired approval issues a new ID. GitHub writes require a uniquely matched source excerpt, even when the review interface can resolve a repeated quote by context.
 

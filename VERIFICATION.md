@@ -60,10 +60,11 @@ Autocannon ran each cell for 20 seconds on isolated tags. These timings characte
 
 ## Known limits
 
-- The corpora contain synthetic meeting cases. TraceHandoff depends on operator-supplied notes and their completeness.
-- Run 2 could not parse the deadline phrases “end of week”, “the 15th”, and “EOD tomorrow”.
-- Two-model latency varies, especially when requests retry. The challenge figures exclude attempts that never reached the models.
-- SQLite remains the default. PostgreSQL needs a durable Cloud SQL configuration for multi-instance execution. The live synthetic webhook receiver is temporary. [Separate historical GitHub execution evidence](public/execution-evidence.json)
+- Both challengers are Gemini models, so their errors can be correlated. We measure disagreement where both replies can be compared and require the operator to acknowledge later notes when present. A non-Gemini challenger is the next step.
+- Operator identity is a shared workspace key and an operator label. Per-user SSO/OIDC is the next step.
+- The test Cloud SQL instance is a single-zone `db-f1-micro` with automatic backups and no high availability. The two-process test verified receipt replay after replacing the app processes. Cloud SQL failover has not been verified. SQLite remains the default.
+- Extraction can put the deadline inside the task span. Exact trailing deadlines can be trimmed. Any remaining overlap holds the action. Unparsed dates also hold it, including the three phrases that failed in Run 2.
+- The test corpora are synthetic. Results depend on the completeness of the supplied notes.
 
 ## Local verification
 
