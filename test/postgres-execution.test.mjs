@@ -50,6 +50,8 @@ test('two application processes claim one PostgreSQL write and replay one durabl
           EXECUTION_STORE: 'postgres',
           EXECUTION_DATABASE_URL: databaseUrl,
           EXECUTION_DATABASE_SCHEMA: schema,
+          DAILY_MODEL_RUNS: '4',
+          RATE_LIMIT: '24',
           FIXTURE_DESTINATION: 'http://127.0.0.1:' + destination.address().port,
         },
         stdio: ['ignore', 'pipe', 'inherit'],
@@ -108,8 +110,16 @@ test('two application processes claim one PostgreSQL write and replay one durabl
     const timeline = await fresh.request('commitments/' + first.body.commitmentId);
     assert.deepEqual(timeline.body.events.map(({ version, status }) => [version, status]),
       [[1, 'approved'], [2, 'approved'], [3, 'executed']]);
+    const bounded = await fresh.request('approve', fixtureEvidence('Mina will restore the damaged mural by Friday.'));
+    assert.equal(bounded.status, 409);
+    assert.equal(bounded.body.challenge.status, 'unavailable');
+    const another = await startWorker();
+    const capacity = await Promise.all(Array.from({ length: 8 }, (_, index) =>
+      (index % 2 ? fresh : another).request('approve', {})));
+    assert.equal(capacity.filter(result => result.status === 400).length, 6);
+    assert.equal(capacity.filter(result => result.status === 429).length, 2);
     assert.equal(posts, 1);
-    await fresh.stop();
+    await Promise.all([fresh.stop(), another.stop()]);
   } finally {
     await admin.query('DROP SCHEMA "' + schema + '" CASCADE');
     await admin.end();

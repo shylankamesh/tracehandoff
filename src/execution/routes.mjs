@@ -7,16 +7,28 @@ import { createIdentityMatcher } from './identity.mjs';
 import { createHolds } from './holds.mjs';
 import { createApproval } from './approvals.mjs';
 import { createLifecycle } from './lifecycle.mjs';
-import { createGitHub } from './github.mjs';
+import { createDelivery } from './delivery.mjs';
+import { githubDestination, webhookDestination } from './destinations.mjs';
+import { postgresCounters } from './counters.mjs';
 
 /** @param {NodeJS.ProcessEnv} env @param {typeof fetch} [request] @param {(input: any) => Promise<any>} [evaluateChallenge] */
 export async function configureExecution(env, request = fetch, evaluateChallenge) {
-  const { ISSUE_REPOSITORY: repository, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path,
+  const { ISSUE_REPOSITORY, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path,
     EXECUTION_STORE, EXECUTION_DATABASE_SCHEMA = 'public' } = env;
   const sandbox = judgeSandboxConfig(env);
   const accessKey = sandbox ? env.JUDGE_KEY : key;
-  if ((env.JUDGE_SANDBOX === 'true' || repository === judgeRepository) && !sandbox) return null;
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !accessKey || accessKey.length < 24) return null;
+  if ((env.JUDGE_SANDBOX === 'true' || ISSUE_REPOSITORY === judgeRepository) && !sandbox) return null;
+  if (!accessKey || accessKey.length < 24) return null;
+  let destination;
+  if (env.EXECUTION_DESTINATION === 'webhook' && !sandbox) {
+    destination = webhookDestination(env.EXECUTION_WEBHOOK_URL, env.EXECUTION_WEBHOOK_SECRET, request);
+  } else if (!env.EXECUTION_DESTINATION || env.EXECUTION_DESTINATION === 'github') {
+    if (/^[\w.-]+\/[\w.-]+$/.test(ISSUE_REPOSITORY || '') && token) {
+      destination = githubDestination(ISSUE_REPOSITORY, token, sandbox, request);
+    }
+  }
+  if (!destination) return null;
+  const { id: repository } = destination;
   if (EXECUTION_STORE && !['sqlite', 'postgres'].includes(EXECUTION_STORE)) return null;
   const databaseUrl = env.EXECUTION_DATABASE_URL || cloudSqlUrl(env);
   const storage = EXECUTION_STORE === 'postgres'
@@ -30,7 +42,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
   const matchCommitments = await createIdentityMatcher({ store, repository });
   const approve = createApproval({ store, repository, sandbox, evaluateChallenge, holds, matchCommitments });
   const lifecycle = createLifecycle({ store, repository, holds });
-  const github = createGitHub({ store, repository, sandbox, token, request });
+  const delivery = createDelivery({ store, destination, sandbox });
 
   /** @param {import('express').Request<Record<string, string>> & {operator?: string}} req @param {import('express').Response} res @param {import('express').NextFunction} next */
   function authorize(req, res, next) {
@@ -49,7 +61,9 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     next();
   }
 
-  return { repository, sandbox: Boolean(sandbox), authorize, approve, ...lifecycle, ...github, resolveHold: holds.resolveHold };
+  return { repository, destination, sandbox: Boolean(sandbox), authorize, approve, ...lifecycle, ...delivery,
+    close: store.db.close,
+    counters: store.postgres ? postgresCounters(store) : null, resolveHold: holds.resolveHold };
 }
 
 /** @param {NodeJS.ProcessEnv} env */

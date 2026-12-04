@@ -200,7 +200,7 @@ function showInspector() {
       const receipt = receiptDetails(audit.receipt, { identical: audit.receiptIdentical });
       auditDetails.append(receipt);
       add('Receipt · ' + audit.receipt.id.slice(0, 13), () => { receipt.querySelector('h3').focus(); receipt.scrollIntoView?.({ block: 'nearest' }); }, 'executed');
-      if (audit.receipt.issueUrl) add('GitHub issue', () => {
+      if (audit.receipt.issueUrl) add(audit.receipt.destination?.label || 'GitHub issue', () => {
         const link = document.createElement('a');
         link.href = audit.receipt.issueUrl;
         link.target = '_blank';
@@ -258,7 +258,7 @@ export function receiptDetails(receipt, { identical = false, replay } = {}) {
   chip.dataset.status = 'executed';
   header.append(title, chip);
   if (receipt.issueUrl) {
-    const issue = create('a', 'Open GitHub issue');
+    const issue = create('a', receipt.destination?.kind === 'webhook' ? 'Open stored delivery' : 'Open GitHub issue');
     issue.href = receipt.issueUrl;
     header.append(issue);
   }

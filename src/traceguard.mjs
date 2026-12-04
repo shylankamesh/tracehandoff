@@ -212,7 +212,7 @@ export function traceGuard(input = {}) {
     policy(
       'authorized-destination',
       typeof repository === 'string' && repository.length > 0 && repository === destination,
-      'The destination must match the configured repository.',
+      'The destination must match the configured workspace destination.',
     ),
     policy(
       'execution-claim',

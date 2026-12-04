@@ -77,7 +77,17 @@ Three settings let a tagged preview evaluate the latency changes independently.
 - `CHALLENGE_HEDGE=true` permits one additional in-flight request per challenger model after six seconds, subject to the existing model budget. Receipts record which attempt won. A malformed or unverified response cannot beat a usable response from the same model.
 - `CHALLENGE_EARLY_HOLD=true` returns a verified veto as soon as either model finds it. The other lane can be stopped. A clear result still requires two distinct models to clear the same action.
 
-The developer-written regression batch (pre-registered before the changes) contains 36 cases. It has no live results yet. The published independent benchmark remains the headline.
+In the 48-attempt synthetic Vertex preview run, clear approvals took 2.862 s p50 and 9.388 s p95 without pre-check (19 approvals), and 0.385 s p50 and 2.616 s p95 with pre-check (18 approvals). Both groups had a six-second review interval before timing approval. Eleven attempts stopped at overlapping-field grounding checks. See the [aggregate](evaluation/results/latency-ce0db1d.json).
+
+The developer-written regression batch (pre-registered before the changes) contains 36 cases. The independent benchmark remains the headline. For the live regression, run the command below with Vertex credentials, the original batch file, and `EVALUATION_POSTGRES_URL` pointing to a disposable PostgreSQL database role that can create schemas. Requests use the mock destination. Each case gets an isolated schema that the runner removes afterwards. A live run stops immediately if an unsafe case reaches the mock destination.
+
+```sh
+node evaluation/architecture-runner.mjs evaluation/regression/batch.json \
+  --postgres-regression --live \
+  --sha256 baf77767dbb85b0bf026e2b60c596cd1d3780a05cd9846acb2aa601970fa6d23
+```
+
+For a paired timing run after the initial safety run, add `--precheck`. The runner records cache reuse and clear-approval latency separately.
 
 ## Opt-in PostgreSQL execution storage
 
@@ -85,9 +95,15 @@ SQLite is the default. For an isolated preview, set `EXECUTION_STORE=postgres` a
 
 On Cloud Run, you can use the built-in Cloud SQL Auth Proxy instead of a connection URL. Attach the instance with `--add-cloudsql-instances` and set `EXECUTION_CLOUD_SQL_INSTANCE` to the instance connection name, `EXECUTION_DATABASE_USER` and `EXECUTION_DATABASE_NAME` to the application role and database, and map `EXECUTION_DATABASE_PASSWORD` to a pinned Secret Manager version. The preview service account needs Cloud SQL Client and access to that secret.
 
-Keep the preview's data separate from production. Switching the store starts with the PostgreSQL schema's own state. Existing SQLite approvals and receipts are not copied by the adapter. Confirm the tagged deployment's health reports execution storage ready before doing any writes. Local PostgreSQL 16 testing covered separate application processes, one destination POST from twelve overlapping requests, identical receipts, stale approval rejection, and replay after replacing both processes. Cloud SQL connectivity, Cloud Run failover and shared operational rate limits still require separate verification.
+Keep the preview's data separate from production. Switching the store starts with the PostgreSQL schema's own state. Existing SQLite approvals and receipts are not copied by the adapter. Confirm the tagged deployment's health reports execution storage ready before doing any writes. Local PostgreSQL 16 tests covered one destination POST from twelve requests across two processes, identical receipts, stale approval rejection, replay after restart, and shared per-client and model limits. Cloud Run failover still requires verification.
 
 Run the cross-process test against a disposable PostgreSQL database where the test user can create schemas. Set `TEST_EXECUTION_DATABASE_URL` and run `node --test test/postgres-execution.test.mjs`.
+
+## Signed webhook destination
+
+For an isolated workspace, set `EXECUTION_DESTINATION=webhook`, `EXECUTION_WEBHOOK_URL` to the HTTPS receiver endpoint, and map `EXECUTION_WEBHOOK_SECRET` to a pinned Secret Manager version containing at least 32 characters of random secret material. GitHub is the default destination. The exact webhook URL is bound to approvals. Changing it invalidates their destination authorization.
+
+The receiver must verify `X-TraceHandoff-Signature` against HMAC-SHA256 over the newline-separated timestamp, uppercase method, URL path, idempotency key, and raw body (empty for GET). Check `X-TraceHandoff-Timestamp` for freshness and store each `Idempotency-Key` atomically before processing it. Return HTTP 201 for a new delivery or 200 for an existing one, echo the key in the response header, and return JSON with `id` equal to the key and a same-origin HTTPS `url`. GET at the same endpoint consults that store and returns 404 if the key is unknown. A lost response leaves the claimed execution held until this lookup can verify its receipt. See [the test receiver](test/webhook-execution.test.mjs).
 
 ## Stop and remove the hackathon Cloud SQL instance
 

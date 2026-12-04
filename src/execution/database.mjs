@@ -43,6 +43,7 @@ function sqlite(path, schema) {
     return next;
   }
   return {
+    close: () => queue(() => db.close()),
     prepare: (sql) => ({
       get: (...bindings) => queue(() => connection.get(sql, bindings)),
       all: (...bindings) => queue(() => connection.all(sql, bindings)),
@@ -113,6 +114,7 @@ async function postgres({ connectionString, schema }) {
     return inside.getStore() ? execute() : transaction(false, execute);
   }
   return {
+    close: () => pool.end(),
     prepare(sql) {
       const statement = postgresQuery(sql);
       return {

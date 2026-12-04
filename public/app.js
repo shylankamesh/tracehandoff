@@ -38,6 +38,7 @@ let proposals = [],
   source = '',
   busy = false;
 let issueRepository = null,
+  webhookDestination = null,
   judgeSandbox = false,
   issueSession = null;
 let importedTranscript = null;
@@ -164,7 +165,7 @@ function showCommitmentState(session, status, detail = '', issueUrl) {
   const previous = session.item.executionDisplay?.status;
   session.item.executionDisplay = { status, detail, issueUrl };
   if (previous !== status && status !== 'review') {
-    notify({ ready: 'Evidence approved.', held: 'Commitment held.', blocked: 'Execution blocked.', executed: 'GitHub issue recorded.' }[status], issueUrl);
+    notify({ ready: 'Evidence approved.', held: 'Commitment held.', blocked: 'Execution blocked.', executed: webhookDestination ? 'Webhook delivery recorded.' : 'GitHub issue recorded.' }[status], issueUrl);
   }
   render();
 }
@@ -287,8 +288,8 @@ function render(focus) {
     edit.dataset.commitmentAction = 'edit';
     reject.dataset.commitmentAction = 'reject';
     checkbox.dataset.commitmentAction = 'accept';
-    if (issueRepository && item.kind === 'action' && item.state === 'accepted' && item.owner && item.due) {
-      const issue = element('button', 'Prepare GitHub issue', 'subtle');
+    if ((issueRepository || webhookDestination) && item.kind === 'action' && item.state === 'accepted' && item.owner && item.due) {
+      const issue = element('button', webhookDestination ? 'Prepare webhook delivery' : 'Prepare GitHub issue', 'subtle');
       issue.onclick = () => openIssue(item);
       actions.append(issue);
     }
@@ -449,6 +450,14 @@ get('save-meeting').onclick = async () => {
 function openIssue(item) {
   issueSession = { item, notes: notes.value, id: null, mentions: [], acknowledged: new Set(), later: null };
   get('issue-target').textContent = 'Repository · ' + issueRepository;
+  if (webhookDestination) {
+    get('issue-target').textContent = 'Signed webhook · ' + webhookDestination.label;
+    get('issue-title').textContent = 'Deliver this commitment';
+    get('issue-create').textContent = 'Send to webhook';
+    get('issue-recovery').querySelector('summary').textContent = 'Find a stored webhook delivery';
+    get('issue-number').closest('label').hidden = true;
+    get('issue-reconcile').textContent = 'Look up delivery and recover receipt';
+  }
   get('issue-evidence').textContent = item.quote;
   displayIssueTime(item);
   get('issue-status').textContent = '';
@@ -999,7 +1008,9 @@ function showReceipt(receipt, reused = false, identical = false) {
     get('issue-result').append(receiptLink);
   }
   showPolicies(receipt.policy, { executed: true });
-  get('issue-status').textContent = identical
+  get('issue-status').textContent = receipt.destination?.kind === 'webhook'
+    ? 'Webhook delivery recorded · ' + receipt.destination.label
+    : identical
     ? 'Existing issue and receipt reused. Replay matched the complete receipt.'
     : reused ? 'Existing issue and receipt reused.'
     : receipt.reconciled
@@ -1012,9 +1023,9 @@ function showReceipt(receipt, reused = false, identical = false) {
 get('issue-reconcile').onclick = async () => {
   const session = issueSession;
   const number = get('issue-number').valueAsNumber;
-  if (!session?.id || !Number.isSafeInteger(number) || number < 1) return;
+  if (!session?.id || (!webhookDestination && (!Number.isSafeInteger(number) || number < 1))) return;
   try {
-    const receipt = await issueRequest(session.id + '/reconcile', { number });
+    const receipt = await issueRequest(session.id + '/reconcile', webhookDestination ? {} : { number });
     if (session !== issueSession) return;
     showReceipt(receipt);
     await showTimeline(session).catch(() => {});
@@ -1554,9 +1565,10 @@ if (!staticMode)
 if (!staticMode)
   fetch('/api/execution/status')
     .then((response) => response.json())
-    .then(({ repository, judgeSandbox: enabled }) => {
-      if (repository) {
+    .then(({ repository, destination, judgeSandbox: enabled }) => {
+      if (repository || destination?.kind === 'webhook') {
         issueRepository = repository;
+        webhookDestination = destination?.kind === 'webhook' ? destination : null;
         judgeSandbox = enabled === true;
         get('judge-real').hidden = !judgeSandbox;
         if (proposals.length) render();

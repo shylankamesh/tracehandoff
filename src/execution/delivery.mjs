@@ -9,39 +9,12 @@ import { expired } from './store.mjs';
 /** @typedef {import('express').Request<Record<string, string>> & {operator: string}} OperatorRequest */
 /** @typedef {import('express').Response} Response */
 
-/** @param {{store: Store, repository: string, sandbox: Sandbox, token: string, request: typeof fetch}} context */
-export function createGitHub(context) {
-  const { store, repository, sandbox, token, request } = context;
+/** @param {{store: Store, destination: import('./destinations.mjs').Destination, sandbox: Sandbox}} context */
+export function createDelivery(context) {
+  const { store, destination, sandbox } = context;
+  const { id: repository, kind, label } = destination;
   const { db, read, atomic, record, transition, appendEvent, readCommitment, pendingHolds, claim } = store;
   const reserveJudgeWrite = sandbox ? judgeQuota(db) : null;
-
-  const githubHeaders = {
-    Authorization: 'Bearer ' + token,
-    Accept: 'application/vnd.github+json',
-    'Content-Type': 'application/json',
-  };
-  const issueEndpoint = 'https://api.github.com/repos/' + repository + '/issues';
-
-  function issueContent(action, id) {
-    const neutral = (value) => value.replaceAll('@', '＠');
-    const sourceBlock = action.quote
-      .split(/\r?\n/)
-      .map((line) => '    ' + line)
-      .join('\n');
-    return {
-      title: ((sandbox ? '[TraceHandoff judge sandbox] ' : '') + neutral(action.title)).slice(0, 180),
-      body:
-        'Owner: ' +
-        neutral(action.owner) +
-        '\nDue: ' +
-        neutral(action.due) +
-        '\n\nSource evidence\n\n' +
-        sourceBlock +
-        '\n\nTracehandoff approval: ' +
-        id +
-        (sandbox ? '\n\nPublic audit receipt: ' + sandbox.origin + '/api/execution/receipt/' + id : ''),
-    };
-  }
 
   /** @param {OperatorRequest} req @param {Response} res */
   async function receipt(req, res) {
@@ -51,7 +24,7 @@ export function createGitHub(context) {
     return res.json(publicJudgeReceipt(JSON.parse(saved.receipt), sandbox.evaluation));
   }
 
-  async function finish(row, details, number, checks, reconciled = false) {
+  async function finish(row, details, url, checks, reconciled = false) {
     const { notes: _privateNotes, grounding, executionPolicy: _executionPolicy, ...publicDetails } = details;
     const receipt = {
       schemaVersion: grounding ? 3 : 2,
@@ -59,7 +32,8 @@ export function createGitHub(context) {
       ...publicDetails,
       policy: checks,
       executedAt: new Date().toISOString(),
-      issueUrl: 'https://github.com/' + repository + '/issues/' + number,
+      issueUrl: url,
+      ...(kind === 'webhook' ? { destination: { kind, label } } : {}),
       ...(reconciled ? { reconciled: true } : {}),
     };
     return atomic(async () => {
@@ -79,7 +53,7 @@ export function createGitHub(context) {
   /** @param {OperatorRequest} req @param {Response} res */
   async function reconcile(req, res) {
     const number = req.body?.number;
-    if (!Number.isSafeInteger(number) || number < 1)
+    if (kind === 'github' && (!Number.isSafeInteger(number) || number < 1))
       return res.status(400).json({ error: 'Supply a GitHub issue number.' });
     const row = await read.get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Approval was not found.' });
@@ -93,31 +67,17 @@ export function createGitHub(context) {
       return res.status(409).json({ error: 'This approval does not have a reconcilable execution claim.' });
     }
     try {
-      const response = await request(issueEndpoint + '/' + number, {
-        method: 'GET',
-        headers: githubHeaders,
-        signal: AbortSignal.timeout(12000),
-        redirect: 'error',
+      const url = await destination.find(row.id, details.action, number);
+      if (!url) return res.status(422).json({
+        error: kind === 'github'
+          ? 'The issue does not match the recorded request and approval marker.'
+          : 'The receiver has no matching stored delivery.',
       });
-      if (response.status !== 200)
-        return res.status(422).json({ error: 'Could not read that issue in the configured repository.' });
-      const issue = await response.json();
-      const expected = issueContent(details.action, row.id);
-      if (
-        issue.number !== number ||
-        issue.pull_request ||
-        issue.title !== expected.title ||
-        issue.body !== expected.body
-      ) {
-        return res
-          .status(422)
-          .json({ error: 'The issue does not match the recorded request and approval marker.' });
-      }
-      return res.json(await finish(row, details, number, details.executionPolicy || [], true));
+      return res.json(await finish(row, details, url, details.executionPolicy || [], true));
     } catch {
       return res
         .status(502)
-        .json({ error: 'GitHub reconciliation failed. The existing claim is preserved.' });
+        .json({ error: (kind === 'github' ? 'GitHub' : 'Webhook') + ' reconciliation failed. The existing claim is preserved.' });
     }
   }
 
@@ -190,26 +150,18 @@ export function createGitHub(context) {
       return res.status(409).json({ error: 'TraceGuard blocked execution.', policy: decision.checks });
     const { action } = decision;
     try {
-      const response = await request(issueEndpoint, {
-        method: 'POST',
-        signal: AbortSignal.timeout(12000),
-        redirect: 'error',
-        headers: githubHeaders,
-        body: JSON.stringify(issueContent(action, row.id)),
-      });
-      if (response.status !== 201) throw new Error('GitHub declined the request');
-      const issue = await response.json();
-      if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw new Error('Invalid issue response');
-      return res
-        .status(201)
-        .json(await finish(row, { ...details, action, executor: req.operator }, issue.number, decision.checks));
+      const url = await destination.create(row.id, action);
+      return res.status(201).json(
+        await finish(row, { ...details, action, executor: req.operator }, url, decision.checks));
     } catch {
       // A lost response can follow a successful create. Preserve the claim for manual reconciliation.
       return res
         .status(502)
         .json({
           error:
-            'Issue outcome could not be confirmed. Check GitHub for approval ' + row.id + ' before retrying.',
+            kind === 'github'
+              ? 'Issue outcome could not be confirmed. Check GitHub for approval ' + row.id + ' before retrying.'
+              : 'Delivery outcome could not be confirmed. Look up the stored delivery before retrying.',
         });
     }
   }

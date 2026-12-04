@@ -103,7 +103,7 @@ async function hedgedVerdict(model, request, notes, timeoutMs, stop, afterMs, re
       timer = setTimeout(() => resolve(waiting), afterMs);
     })]);
     if (first !== waiting) return { ...first, hedge: null };
-    if (stop.aborted || !reserve()) return { ...await primary, hedge: null };
+    if (stop.aborted || !(await reserve()) || stop.aborted) return { ...await primary, hedge: null };
 
     const backup = send();
     const replies = [primary, backup];
@@ -122,7 +122,7 @@ async function hedgedVerdict(model, request, notes, timeoutMs, stop, afterMs, re
   }
 }
 
-/** @typedef {{timeoutMs?: number, wait?: (ms: number) => Promise<unknown>, reserveRetry?: () => boolean, earlyHold?: boolean, hedgeAfterMs?: number, onFailure?: (failure: {framing: string, model: string, attempt: number, category: string}) => void}} ChallengeOptions */
+/** @typedef {{timeoutMs?: number, wait?: (ms: number) => Promise<unknown>, reserveRetry?: () => boolean | Promise<boolean>, earlyHold?: boolean, hedgeAfterMs?: number, onFailure?: (failure: {framing: string, model: string, attempt: number, category: string}) => void}} ChallengeOptions */
 /** @param {{notes: string, claim: object}} input @param {any[]} [models] @param {ChallengeOptions} [options] */
 export async function challenge({ notes, claim }, models = [], {
   timeoutMs = 25000, wait = delay, reserveRetry = () => true, earlyHold = false, hedgeAfterMs = 0, onFailure,
@@ -164,7 +164,7 @@ export async function challenge({ notes, claim }, models = [], {
         if (stop.signal.aborted) return { ...base, outcome: 'skipped-after-veto' };
         const category = failure(categorizeFailure(error), attempt);
         record(category);
-        if (attempt === 1 && ['timeout', '429', '5xx'].includes(category) && reserveRetry()) {
+        if (attempt === 1 && ['timeout', '429', '5xx'].includes(category) && await reserveRetry()) {
           await wait(1000 + Math.random() * 1000);
           continue;
         }

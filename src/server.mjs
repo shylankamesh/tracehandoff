@@ -84,7 +84,12 @@ export function createServer({
     day = '',
     used = 0;
   const limited = clientLimiter({ limit: perClient });
-  const budget = (calls = 1) => {
+  const sharedLimits = env.EXECUTION_STORE === 'postgres';
+  const budget = async (calls = 1) => {
+    if (sharedLimits) {
+      try { return await (await execution)?.counters?.model(dailyModelRuns, calls) ?? false; }
+      catch { return false; }
+    }
     const today = new Date().toISOString().slice(0, 10);
     if (today !== day) {
       day = today;
@@ -139,9 +144,19 @@ export function createServer({
     }
     return res.json({ model: Boolean(model), available });
   });
-  const guard = (req, res, next) => {
+  const guard = async (req, res, next) => {
     if (!req.is('application/json')) return res.status(415).json({ error: 'Expected JSON.' });
-    if (limited(req.ip))
+    let rateLimited;
+    try {
+      if (sharedLimits) {
+        const counters = (await execution)?.counters;
+        if (!counters) return res.status(503).json({ error: 'Shared request limits are unavailable.' });
+        rateLimited = !(await counters.client(req.ip, perClient));
+      } else rateLimited = limited(req.ip);
+    } catch {
+      return res.status(503).json({ error: 'Shared request limits are unavailable.' });
+    }
+    if (rateLimited)
       return res.status(429).json({ error: 'Too many requests. Try again in a few minutes.' });
     if (running >= 4) return res.status(429).json({ error: 'Extraction is busy. Try again shortly.' });
     return next();
@@ -150,11 +165,14 @@ export function createServer({
     await Promise.all([ready, readySecond]);
     const models = [llm, secondModel];
     const onFailure = (failure) => console.error(JSON.stringify({ event: 'challenger-attempt-failed', ...failure }));
-    if (!distinctModelNames(llm?.name, secondModel?.name) || running >= 4 || !budget(2)) {
+    if (!distinctModelNames(llm?.name, secondModel?.name) || running >= 4) {
       return challenge(input, models.map((value) => value && { name: value.name }), { onFailure });
     }
     running++;
     try {
+      if (!(await budget(2))) {
+        return challenge(input, models.map((value) => value && { name: value.name }), { onFailure });
+      }
       return await challenge(input, models, {
         reserveRetry: () => budget(), earlyHold: env.CHALLENGE_EARLY_HOLD === 'true',
         hedgeAfterMs: env.CHALLENGE_HEDGE === 'true' ? 6000 : 0, onFailure,
@@ -174,6 +192,7 @@ export function createServer({
     console.error('Issue execution storage could not be opened.');
     return null;
   });
+  app.locals.closeExecution = async () => (await execution)?.close();
   app.get('/api/health', async (_req, res) => {
     const [, , integration] = await Promise.all([ready, readySecond, execution]);
     const modelReady = Boolean(llm);
@@ -193,7 +212,9 @@ export function createServer({
   app.get('/api/execution/status', async (_req, res) => {
     const integration = await execution;
     return res.json({
-      repository: integration?.repository || null,
+      repository: integration?.destination.kind === 'github' ? integration.repository : null,
+      ...(integration?.destination.kind === 'webhook'
+        ? { destination: { kind: 'webhook', label: integration.destination.label } } : {}),
       ...(integration?.sandbox ? { judgeSandbox: true } : {}),
     });
   });
@@ -204,7 +225,7 @@ export function createServer({
   const executionRoute = (handler) => async (req, res, next) => {
     const integration = await execution;
     if (!integration)
-      return res.status(503).json({ error: 'GitHub execution is unavailable in this workspace.' });
+      return res.status(503).json({ error: 'Execution is unavailable in this workspace.' });
     return integration.authorize(req, res, () => Promise.resolve(integration[handler](req, res)).catch(next));
   };
   app.post('/api/execution/approve', express.json({ limit: '80kb' }), guard, executionRoute('approve'));
@@ -241,7 +262,7 @@ export function createServer({
         return res.json(
           gemini ? local(notes, 'model-unavailable', 'Gemini could not start. ') : local(notes),
         );
-      if (!budget()) {
+      if (!(await budget())) {
         res.locals.providerOutcome = 'budget-exceeded';
         return res.json(local(notes, 'model-budget', 'The shared demo reached its daily model limit. '));
       }
@@ -292,7 +313,7 @@ export function createServer({
     try {
       await ready;
       return res.json(
-        llm && budget() ? await draftFollowups(items, title, llm) : templateFollowups(items, title),
+        llm && await budget() ? await draftFollowups(items, title, llm) : templateFollowups(items, title),
       );
     } catch {
       return res.json(templateFollowups(items, title));
