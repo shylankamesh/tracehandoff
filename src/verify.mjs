@@ -166,12 +166,14 @@ export function verify(notes, proposals, taken = new Set()) {
       (quote.includes(value) || (allowSpeaker && priorLine === value + ':'))
         ? value
         : '';
+    const proposedDue = boundedSpan(item.dueSpan);
+    const proposedTask = boundedSpan(item.taskSpan);
     const suggestedSpans =
       item.kind === 'action'
         ? {
-            taskSpan: boundedSpan(item.taskSpan),
+            taskSpan: withoutDeadlineSuffix(proposedTask, proposedDue, quote),
             ownerSpan: boundedSpan(item.ownerSpan, true) || owner,
-            dueSpan: boundedSpan(item.dueSpan) || due,
+            dueSpan: proposedDue || due,
           }
         : {};
     accepted.push({
@@ -199,4 +201,19 @@ export function verify(notes, proposals, taken = new Set()) {
     });
   }
   return { accepted, rejected, cleared };
+}
+
+/** Keep offsets recoverable from the original evidence. Interior dates remain for grounding to review. */
+function withoutDeadlineSuffix(task, due, evidence) {
+  if (!task || !due) return task;
+  const suffixEnd = task.trimEnd().length;
+  // Sentence punctuation may follow the date in the task proposal.
+  const end = task.slice(0, suffixEnd).endsWith(due)
+    ? suffixEnd
+    : task.slice(0, suffixEnd).replace(/[.!?]+$/, '').trimEnd().length;
+  if (!task.slice(0, end).endsWith(due)) return task;
+  const prefix = task.slice(0, end - due.length);
+  if (!/\s$/u.test(prefix)) return task;
+  const trimmed = prefix.replace(/\s+(?:no\s+later\s+than|before|until|by|on)\s*$/iu, '').trim();
+  return trimmed && evidence.includes(trimmed) ? trimmed : task;
 }

@@ -77,6 +77,7 @@ export const extractPrompt = [
   'Write a short title in your own words. Set owner and due to the exact wording in the quote, or an empty string.',
   'You may include fieldEvidence with exact owner and due substrings when those fields are explicit.',
   'For actions include taskSpan, ownerSpan and dueSpan copied verbatim, or use empty strings for unclear fields. The immediately preceding speaker-label line may establish the owner.',
+  'taskSpan must not include the owner or the deadline.',
   'Never infer a commitment, an owner, or a deadline. Skip tentative ideas, suggestions and conditional plans.',
   'Return an empty list if nothing qualifies.',
 ].join(' ');
