@@ -36,6 +36,10 @@ test('HTTP workflow serves the frontend, rejects bad input and extracts a reprod
   assert.match(page.headers.get('content-security-policy'),/frame-ancestors/);
   assert.equal((await fetch(base+'/style.css')).status,200);
   assert.equal((await fetch(base+'/app.js')).status,200);
+  const favicon = await fetch(base+'/favicon.ico');
+  assert.equal(favicon.status,200);
+  assert.match(favicon.headers.get('content-type'),/^image\//);
+  assert.deepEqual([...new Uint8Array(await favicon.arrayBuffer()).slice(0,4)],[0,0,1,0]);
   const post = (body) => fetch(base+'/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await post({notes:'  '})).status,400);
   assert.equal((await post({notes:'a'.repeat(12001)})).status,400);
