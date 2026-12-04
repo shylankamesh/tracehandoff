@@ -161,6 +161,8 @@ test('server runs the agent, drafts follow-ups, falls back on failure and limits
   fail = true;
   const fallback = await (await post('/api/extract',{notes})).json();
   assert.match(fallback.status,/Test model did not return usable output\. Local classifier used/);
+  assert.equal(fallback.mode,'fallback');
+  assert.equal(fallback.fallbackReason,'model-failed');
   assert.equal(fallback.items.length,5);
   assert.equal((await (await post('/api/followups',{items:[{kind:'action',title:'Book the lab',owner:'Mina',due:''}]})).json()).messages[0].source,'template');
   assert.equal((await post('/api/extract',{notes})).status,200);

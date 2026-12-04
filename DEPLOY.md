@@ -52,3 +52,19 @@ gcloud projects add-iam-policy-binding PROJECT_ID --member "serviceAccount:PROJE
 ## 6. After deploying
 
 Open the service URL in a signed-out browser window, run the messy notes, and confirm the trace appears. Use that URL as the live demo link. The GitHub Pages site stays as the offline build.
+
+## TraceGuard final preview
+
+Run the tests and generate the browser assets before deploying. Use `--no-traffic --tag traceguard-correction --max-instances 1` on a distinct revision and set `GEMINI_MODEL=gemini-3.5-flash-lite`. Verify that all nonzero traffic allocations still point to the original revisions. Keep the four execution settings absent on the public revision and confirm `/api/execution/status` returns `repository: null`. The public demo uses a recorded simulation and links to the separate historical evidence.
+
+For a separately authorized write-enabled deployment, use the repository, operator key, Issues-write credential and SQLite path described in the README. The Cloud Run instance filesystem is ephemeral. Use one process with a durable filesystem whose locking semantics SQLite supports, or implement and test a shared transactional backing store before enabling multiple writers. If an issue create times out, use **Reconcile a lost GitHub response** with the matching issue number. The claim is held while the outcome is unknown.
+
+## Public judge sandbox activation
+
+Keep public writes disabled until the team approves the independent evaluation and authorizes creating the dedicated public repository. The existing private execution sandbox is a separate destination.
+
+Use the dedicated `shylankamesh/tracehandoff-judge-sandbox` repository with a fine-grained token scoped to that repository with Issues read/write. Store the token and a distinct, randomly generated Judge key in Secret Manager and grant the tagged revision's service account access to those two secrets only. Pin exact secret versions in the revision's `ISSUE_TOKEN` and `JUDGE_KEY` mappings.
+
+Use `--no-traffic --tag judge-sandbox --max-instances 1` and pin `JUDGE_REVISION` to the exact Cloud Run revision name (including its revision suffix). Set `JUDGE_SANDBOX=true`, `ISSUE_REPOSITORY` to the dedicated repository, `JUDGE_RECEIPT_ORIGIN` to the bare HTTPS tag origin and `JUDGE_EVALUATION_SHA256` to the accepted corpus digest. Set `EXECUTION_DB` on durable storage with SQLite locking tested across process replacement. Quotas and duplicate prevention depend on retaining that database. Treat the digest as a release configuration supplied by the operator after acceptance.
+
+From a signed-out browser on the tag, enter the key in the Judge dialog with synthetic evidence. Confirm public disclosure, approve, execute once, open the sanitized public receipt from GitHub, replay, and confirm there is still one issue. Claims consume quota even when the GitHub outcome is uncertain. The cap is three per network client per rolling hour and 20 total per UTC day. Share the Judge key through the private judging instructions once this check is complete.

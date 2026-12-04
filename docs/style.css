@@ -19,8 +19,19 @@ h1 em { color:var(--lime); font-style:normal } .intro p { color:#e0e9e2; max-wid
 .history-body article { padding:12px; background:#f6f8f4; border-radius:8px; margin:8px 0; overflow-wrap:anywhere }
 .history-body blockquote { margin:8px 0 }
 #issue-dialog > * { margin-bottom:12px }
+#issue-status-evidence { min-height:4rem; width:100%; margin:8px 0 }
 .benchmark-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:10px }
 .benchmark-metrics article { margin:0 }
+.benchmark-metrics table { width:100%; border-collapse:collapse; text-align:left; }
+.benchmark-metrics caption { text-align:left; padding:.5em 0; font-weight:700; }
+.benchmark-metrics th,.benchmark-metrics td { padding:.6em .45em; border-bottom:1px solid #d6e1d7; vertical-align:top; }
+.benchmark-metrics td { min-width:7em; }
+.result-origin { padding:4px 9px; border-radius:6px; background:#edf4ed; color:var(--green); font-weight:650 }
+.result-origin[data-mode="fallback"] { background:#fff4db; color:#624410 }
+.ops-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:8px; margin:0 }
+.ops-metrics div { padding:10px 12px; background:#f6f8f4; border:1px solid var(--line); border-radius:8px }
+.ops-metrics dt { color:var(--muted); font-size:.86rem }
+.ops-metrics dd { margin:3px 0 0; color:var(--ink); font-size:1.18rem; font-weight:750; font-variant-numeric:tabular-nums }
 .panel { background:white; border:1px solid var(--line); border-radius:20px; min-width:0; box-shadow:0 7px 28px #253b2810 }
 .panel-head,.panel-foot,.review-tools { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:16px 18px }
 .panel-head,.review-tools { border-bottom:1px solid var(--line) } .panel-foot { border-top:1px solid var(--line) }

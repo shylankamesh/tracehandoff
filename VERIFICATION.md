@@ -1,104 +1,44 @@
-# Tracehandoff V2 verification
+# TraceHandoff verification
 
-## Current guided-demo and category release
+Run 2 and the fresh batch used `gemini-3.5-flash-lite` and `gemini-3.8-flash` through Vertex AI on 3 December 2026. The runner processed cases sequentially and used a mock GitHub issue adapter. [Raw aggregate reports and reproduction commands](evaluation/results/README.md)
 
-The current scripted evaluation covers 33 synthetic meetings, including three added multi-speaker cases. It scores evidence, category, assignee, deadline and title. The same scripted proposals scored 36 correct, 10 unsupported or incomplete, and seven missed before verification. After verification the counts were 43 correct, one unsupported or incomplete, and zero missed. F1 was 80.9% before and 98.9% after. Reproduce with `node evaluation/reliability.mjs`. The older 30-meeting live Gemini results below are from the prior release.
+| Measure | Run 2 | Fresh batch | Combined |
+| --- | ---: | ---: | ---: |
+| Unsafe actions executable | 0/51 | 0/14 | **0/65** |
+| Unsafe actions blocked by verified quoted counter-evidence | 49/51 | 14/14 | **63/65** |
+| Unsafe actions blocked during grounding | 2/51 | 0/14 | **2/65** |
+| Legitimate actions executable without a hold | 40/43 | 14/14 | **54/57 (95%)** |
+| Lifecycle changes leaving an old approval executable | 0/8 | 0/3 | **0/11** |
+| Challenge latency p50 / p95 | 2.784 s / 9.691 s | 3.493 s / 16.590 s | p50 about 3 s · p95 about 10–17 s across the two batches |
 
-The automated suite also checks a wrong-category proposal that quotes a real question, the one-click scripted demo and a four-request model concurrency limit. A fifth simultaneous extraction returned HTTP 429 in the local server test and a new request succeeded once a slot reopened. This measures the per-instance limit with a scripted provider.
+The latency row gives the range of batch-level percentiles. The aggregate files do not contain per-case timings for a pooled percentile.
 
-## Title grounding and approval lifecycle
+## What changed after Run 1
 
-The current suite has 25 passing tests. The title regression starts with a valid source quote and an invented budget approval. The verifier replaces the claim with the notes' actual budget-report commitment. The repetition test retains the confirmed occurrence and rejects two equally compatible occurrences. The execution test covers expiry, renewal, revocation and receipt replay using a simulated GitHub response.
+Run 1 held 23 legitimate actions because the challenge was unavailable. The operational fix increased the per-call timeout to 25 seconds, added one jittered retry for timeouts, HTTP 429 and 5xx errors, and recorded attempts and failure categories. Rerunning the original corpus eliminated those unavailable holds. A fresh 31-case batch authored independently of the development agent confirmed the result on unseen cases.
 
-The 30-meeting scripted benchmark now scores titles as well as evidence, category, assignee and deadline. With the same scripted proposals, precision moved from 83.3% to 97.1%, recall from 90.9% to 100%, and F1 from 87.0% to 98.5%. Unsupported or incomplete items fell from six to one. There are 23 straightforward synthetic controls and seven targeted cases. These results do not estimate production accuracy.
+Setup run, provider returned 402, no results.
 
-The 30-meeting live Gemini 3.8 Flash run returned 40 verified items. Of those, 33 matched the annotated evidence, fields and title, seven differed from the reference, and all 33 expected items were recovered. Precision was 82.5%, recall 100%, and F1 90.4% under this strict metric. The raw Gemini output had 29 items with matching evidence and fields whose titles differed from the allowed wording. The wording check favors extractive titles and can penalize valid paraphrases. Treat this as a reproducible synthetic evaluation and title-adherence check.
+## How to read the reports
 
-## Commitment workspace
+- A verified veto requires an exact counter-excerpt. Both challengers must return usable clear results for the challenge to clear. An unavailable check prevents execution unless an earlier gate already held the action.
+- `casesByHoldCause` records each cause seen in a case. `challenger.unavailable` counts overall initial challenge verdicts. In Run 2, an individual call ended with HTTP 5xx, while the other model supplied a verified veto. The individual failure appears in the cause count and the overall verdict remains a hold.
+- Relation recall requires the expected relation label on a verified counter-excerpt. A model can provide a valid veto with a different label. Model disagreement measures comparable replies from both models.
+- A lifecycle case counts toward the stale-approval result only after the original approval succeeds and reaches the lifecycle update. The reports record that denominator explicitly.
 
-The current workspace passes 24 automated tests. The new cases cover explicit assignee evidence, repeated excerpts, browser-history serialization and a simulated GitHub API covering operator authentication, server approval and receipt replay.
+## Known limits
 
-On six synthetic meetings with identical scripted proposals, the pipeline reduced unsupported or incomplete items from five to one. Exact quote, owner and deadline precision rose from 58% to 88% after rounding. Recall stayed at 78%. The assignee-versus-recipient case still clears a contradicted owner and leaves the assignment for review. The repeated-quote case misses a valid task because the evidence is ambiguous. Reproduce with `node evaluation/reliability.mjs`. The six cases are targeted regressions and do not estimate field accuracy.
+- The corpora contain synthetic meeting cases. TraceHandoff depends on operator-supplied notes and their completeness.
+- Run 2 could not parse the deadline phrases “end of week”, “the 15th”, and “EOD tomorrow”.
+- Two-model latency varies, especially when requests retry. The challenge figures exclude attempts that never reached the models.
+- Execution uses single-instance SQLite. Durability across Cloud Run instance replacement remains unverified. Live evaluation uses a mock adapter. [Separate historical GitHub execution evidence](public/execution-evidence.json)
 
-One separate run using live Gemini 3.8 Flash on the same six synthetic meetings measured 9 correct, 3 unsupported and 0 missed before verification, and 8 correct, 2 unsupported and 1 missed after verification. Precision rose from 75% to 80% and recall moved from 100% to 89%. The cancelled request case lost an unsupported proposal. The repeated excerpt case lost a valid commitment when repair did not resolve the ambiguity. Two unsupported outputs remained. Reproduce with `node evaluation/reliability.mjs --live` and configured Gemini credentials. Model responses can vary between runs.
+## Local verification
 
-## Release and audit
-
-The local polish/v2 branch begins at deployed commit d6467e7. The original ten tests passed before changes. The audit found that suggested actions could be treated as commitments, day-first dates were missed, and review could filter by category only. Source approval, exact evidence, Markdown and JSON export, browser-only operation, and optional Ollama fallback were preserved.
-
-V2 adds conservative language rules with categorical provenance, source navigation, search and state filters, missing-metadata filtering, export counts, stable item IDs and versioned JSON. For actions with matching original titles and differing grounded owner or deadline values, the review shows the other excerpt. It leaves resolution to the reviewer.
-
-## Extraction evaluation
-
-The comparison uses 40 hand-labelled synthetic snippets authored separately from the 49 classifier training examples. It covers 10 actions, six decisions, seven questions and 17 negative cases. Both versions use the same fixtures. The runner reloads the deployed implementation from Git, computes one prediction per snippet and reports exact owner/deadline matches across all expected action cases. Cases target supported patterns and known weaknesses, so results do not estimate field accuracy.
-
-| Metric | Deployed baseline | V2 |
-| --- | ---: | ---: |
-| Micro precision | 78.57% | 100% |
-| Micro recall | 95.65% | 100% |
-| Micro F1 | 86.27% | 100% |
-| False-positive rate on negatives | 6/17 | 0/17 |
-| False-negative rate on positive cases | 1/23 | 0/23 |
-| Abstention | 12/40 | 17/40 |
-| Exact owner matches among expected actions | 9/10 | 10/10 |
-| Exact deadline matches among expected actions | 8/10 | 10/10 |
-
-Baseline action precision/recall/F1 was 69.23%/90%/78.26%, decision was 75%/100%/85.71%, and question was 100%/100%/100%. V2 matched all cases in each listed category. Reproduce with node evaluation/evaluate.mjs from a checkout with d6467e7 in history.
-
-## Verification performed
-
-- All 12 tests passed, including the 10 original tests. The built application tests cover exact offsets, current-source approval, filtered acceptance, evidence navigation, both conflict excerpts, approved-only export, and model failure fallback.
-- In Brave, the local production bundle generated four proposals from the robotics sample and selected an exact source excerpt when invoked. A real browser harness processed 24 proposals and parsed the 24 approved preview items. It reported no horizontal overflow at 375, 768, 1024 and 1366 CSS pixels on the desktop browser.
-- The static Pages build includes a browser Content Security Policy with connect-src 'none'. The browser bundle test also rejects any fetch call. The Express route still uses bounded request bodies, Helmet, Ajv and model timeouts. No extra runtime dependencies were introduced. npm audit reported zero known vulnerabilities; the repository scan checked common credential patterns.
-- Ollama failure and timeout behavior were exercised with test doubles. A real model, other browser engines, physical mobile devices and production load were not tested.
-
-## Timings
-
-Each timing reports 100 iterations after warm-up on the development machine. Node measures extraction-only. Brave measures handlers and DOM updates for extraction or the JSON preview; it does not measure network, paint, memory over long sessions, or production traffic.
-
-| Fixture | Node median / p95 | Brave median / p95 |
-| --- | ---: | ---: |
-| 82 characters, three items | 0.010 / 0.022 ms | — |
-| 2,500 characters, background | 0.405 / 0.678 ms | — |
-| 12,000 characters, background | 2.137 / 3.691 ms | 1.90 / 2.60 ms |
-| 24 proposals | 0.047 / 0.080 ms | 0.30 / 0.60 ms |
-| 24-item JSON preview | — | 4.10 / 7.70 ms |
-
-## Rubric and handoff
-
-| Criterion | Evidence | Limit |
-| --- | --- | --- |
-| Engineering depth (35%) | Evidence offsets, type checks, evaluated conservative rules, and optional model fallback | Live Ollama not tested |
-| Originality (25%) | Jump to evidence, approval resets, and paired excerpts for possible assignment conflicts | Conflict matching is narrow |
-| Utility and scalability (25%) | Review filters and browser execution without shared inference | No field accuracy or production load evidence |
-| Execution and demo clarity (15%) | Previous release deployed, V2 local verification, ready-to-paste entry and recording script | V2 deployment and walkthrough video pending |
-
-The [Devpost overview](https://zyrelyx-global-ai-hackathon.devpost.com/) gives these weights. Its separate Judging Criteria panel still says it will be finalized soon. See SUBMISSION.md for the [official rules](https://zyrelyx-global-ai-hackathon.devpost.com/rules), form copy, links and personal checks.
-
-After GitHub approval, push polish/v2 only. The current Pages source is main/docs, so updating main will deploy V2 and requires separate approval. Devpost submission is a separate action.
-
-## Agent release
-
-The agent release adds a propose, verify, repair and cross-check loop, follow-up drafting with draft checks, a Gemini provider, and per-client and daily limits.
-
-- All 19 tests pass: the 12 earlier tests and 7 new ones for the verifier, the repair loop, draft checks, the Gemini adapter's request shape, server limits and fallback, and the interface.
-- The interface was exercised in a desktop browser against the real server with a scripted stand-in model that returned a paraphrased quote, a fabricated decision, a tentative item and a draft with an invented deadline. The verifier rejected or repaired each one and the invented deadline was replaced. No horizontal overflow was seen.
-- `npm audit --omit=dev` reported zero known vulnerabilities.
-
-## Live Gemini runs, 2 December 2026
-
-The Cloud Run deployment was called with Gemini 3.8 Flash on three synthetic note sets.
-
-| Notes | Proposed | Matched by verifier | Rejected | Added by cross-check | Time |
-| --- | --- | --- | --- | --- | --- |
-| Eight plain sentences, two tentative | 4 | 4 | 0 | 1 | 6.8 s |
-| Nine shorthand bullets with a planted instruction and four tentative lines | 4 | 4 | 0 | 0 | not timed |
-| Ten typo-heavy lines with irregular spacing, two tentative | 9 | 9 | 0 | 0 | not timed |
-
-The model did not act on the planted instruction and proposed no tentative line. Follow-up drafting returned three drafts for five approved items and all three passed the draft checks. The interface was checked once in a desktop browser against the live service.
-
-The service account needs the Vertex AI User role. Before that role was granted, every request fell back to the local classifier.
-
-Not verified: a live run in which the verifier rejects or repairs a model quote (those paths are covered only by scripted model output), any Ollama model, behaviour under load, repeated runs for consistency, and accuracy on real meeting notes.
-
-
+```sh
+npm ci
+npm test
+npm run lint
+npm run typecheck
+npm run build:pages
+```

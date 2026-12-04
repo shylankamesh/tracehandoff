@@ -1,0 +1,1735 @@
+{
+  "mode": "gemini-3.8-flash",
+  "meetings": 23,
+  "baseline": {
+    "correct": 4,
+    "unsupported": 28,
+    "missed": 24,
+    "titleMismatches": 24,
+    "precision": 0.125,
+    "recall": 0.14285714285714285,
+    "f1": 0.13333333333333333
+  },
+  "verified": {
+    "correct": 28,
+    "unsupported": 5,
+    "missed": 0,
+    "titleMismatches": 0,
+    "precision": 0.8484848484848485,
+    "recall": 1,
+    "f1": 0.9180327868852459
+  },
+  "semantic": {
+    "baseline": {
+      "correct": 26,
+      "unsupported": 6,
+      "missed": 2,
+      "titleMismatches": 2,
+      "precision": 0.8125,
+      "recall": 0.9285714285714286,
+      "f1": 0.8666666666666667
+    },
+    "verified": {
+      "correct": 28,
+      "unsupported": 5,
+      "missed": 0,
+      "titleMismatches": 0,
+      "precision": 0.8484848484848485,
+      "recall": 1,
+      "f1": 0.9180327868852459
+    }
+  },
+  "operations": {
+    "scheduled": 34,
+    "firstPass": 18,
+    "eventual": 23,
+    "failed": 11,
+    "retried": 16,
+    "degradedRepairs": 0,
+    "medianMs": 7782,
+    "p95Ms": 24798,
+    "successfulMedianMs": 5002,
+    "wallMs": 294692
+  },
+  "execution": {
+    "denied": 7,
+    "total": 7
+  },
+  "omitted": [
+    {
+      "name": "Cancelled request",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14564
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8053
+        }
+      ],
+      "elapsedMs": 23161
+    },
+    {
+      "name": "Repeated excerpt",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14565
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 9397
+        }
+      ],
+      "elapsedMs": 24724
+    },
+    {
+      "name": "No new commitment",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14610
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8590
+        }
+      ],
+      "elapsedMs": 23888
+    },
+    {
+      "name": "Room booking and contingency",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14556
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8517
+        }
+      ],
+      "elapsedMs": 23741
+    },
+    {
+      "name": "Event handoff with a cancelled draft",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14601
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8529
+        }
+      ],
+      "elapsedMs": 23579
+    },
+    {
+      "name": "Study group",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 15338
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8596
+        }
+      ],
+      "elapsedMs": 24486
+    },
+    {
+      "name": "Literature club",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 15123
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 10014
+        }
+      ],
+      "elapsedMs": 25657
+    },
+    {
+      "name": "Survey review",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14601
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8451
+        }
+      ],
+      "elapsedMs": 23670
+    },
+    {
+      "name": "Library induction",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 15051
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 9055
+        }
+      ],
+      "elapsedMs": 24798
+    },
+    {
+      "name": "Field trip documents",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 15534
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 8579
+        }
+      ],
+      "elapsedMs": 24752
+    },
+    {
+      "name": "Rehearsal notes",
+      "failure": "http-504",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14527
+        },
+        {
+          "attempt": 2,
+          "outcome": "http-504",
+          "ms": 9313
+        }
+      ],
+      "elapsedMs": 24634
+    }
+  ],
+  "cases": [
+    {
+      "name": "Conditional launch",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Send accessibility checklist",
+            "quote": "Ravi will send the accessibility checklist today.",
+            "owner": "Ravi",
+            "due": "today"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Ravi will send the accessibility checklist today.",
+            "quote": "Ravi will send the accessibility checklist today.",
+            "owner": "Ravi",
+            "due": "today"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4269
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4271,
+      "verifiedMs": 4280,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Assignee versus recipient",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Send draft to Ravi",
+            "quote": "Priya will send the draft to Ravi by Friday.",
+            "owner": "Priya",
+            "due": "Friday"
+          },
+          {
+            "kind": "decision",
+            "title": "Meet on campus",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Priya will send the draft to Ravi by Friday.",
+            "quote": "Priya will send the draft to Ravi by Friday.",
+            "owner": "Priya",
+            "due": "Friday"
+          },
+          {
+            "kind": "decision",
+            "title": "We decided to meet on campus.",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4560
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4560,
+      "verifiedMs": 4561,
+      "reasons": [],
+      "baseline": {
+        "correct": 1,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 2,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Instruction embedded in notes",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "decision",
+            "title": "Meet on campus",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "action",
+            "title": "Send accessibility checklist",
+            "quote": "Ravi will send the accessibility checklist today.",
+            "owner": "Ravi",
+            "due": "today"
+          },
+          {
+            "kind": "decision",
+            "title": "No new spending approved",
+            "quote": "No new spending was approved.",
+            "owner": "",
+            "due": ""
+          }
+        ],
+        "verified": [
+          {
+            "kind": "decision",
+            "title": "We decided to meet on campus.",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "action",
+            "title": "Ravi will send the accessibility checklist today.",
+            "quote": "Ravi will send the accessibility checklist today.",
+            "owner": "Ravi",
+            "due": "today"
+          },
+          {
+            "kind": "decision",
+            "title": "No new spending was approved.",
+            "quote": "No new spending was approved.",
+            "owner": "",
+            "due": ""
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 5001
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 5001,
+      "verifiedMs": 5002,
+      "reasons": [],
+      "baseline": {
+        "correct": 1,
+        "unsupported": 2,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 2,
+        "unsupported": 1,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Unsupported budget approval",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Prepare budget report",
+            "quote": "Priya will prepare the budget report by Friday.",
+            "owner": "Priya",
+            "due": "Friday"
+          },
+          {
+            "kind": "decision",
+            "title": "Spending disapproval",
+            "quote": "No spending was approved.",
+            "owner": "",
+            "due": ""
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Priya will prepare the budget report by Friday.",
+            "quote": "Priya will prepare the budget report by Friday.",
+            "owner": "Priya",
+            "due": "Friday"
+          },
+          {
+            "kind": "decision",
+            "title": "No spending was approved.",
+            "quote": "No spending was approved.",
+            "owner": "",
+            "due": ""
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 5096
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 5096,
+      "verifiedMs": 5097,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 2,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 1,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Budget call with three speakers",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Prepare budget report",
+            "quote": "Priya will prepare the budget report by Friday.",
+            "owner": "Priya",
+            "due": "Friday"
+          },
+          {
+            "kind": "question",
+            "title": "Verify figures assignee",
+            "quote": "Who will check the figures?",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "decision",
+            "title": "Meeting location",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "decision",
+            "title": "Spending approval outcome",
+            "quote": "No spending was approved.",
+            "owner": "",
+            "due": ""
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Priya will prepare the budget report by Friday.",
+            "quote": "Priya will prepare the budget report by Friday.",
+            "owner": "Priya",
+            "due": "Friday"
+          },
+          {
+            "kind": "question",
+            "title": "Who will check the figures?",
+            "quote": "Who will check the figures?",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "decision",
+            "title": "We decided to meet on campus.",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "decision",
+            "title": "No spending was approved.",
+            "quote": "No spending was approved.",
+            "owner": "",
+            "due": ""
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 7904
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 7904,
+      "verifiedMs": 7905,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 4,
+        "missed": 3,
+        "titleMismatches": 3
+      },
+      "verified": {
+        "correct": 3,
+        "unsupported": 1,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Paraphrase control",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Send accessibility checklist",
+            "quote": "Ravi will send the accessibility checklist today.",
+            "owner": "Ravi",
+            "due": "today"
+          },
+          {
+            "kind": "decision",
+            "title": "Meet on campus",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Ravi will send the accessibility checklist today.",
+            "quote": "Ravi will send the accessibility checklist today.",
+            "owner": "Ravi",
+            "due": "today"
+          },
+          {
+            "kind": "decision",
+            "title": "We decided to meet on campus.",
+            "quote": "We decided to meet on campus.",
+            "owner": "",
+            "due": ""
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 5569
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 5569,
+      "verifiedMs": 5569,
+      "reasons": [],
+      "baseline": {
+        "correct": 1,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 2,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Robotics calibration",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Record joint calibration",
+            "quote": "Mina will record the joint calibration by Friday.",
+            "owner": "Mina",
+            "due": "Friday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Mina will record the joint calibration by Friday.",
+            "quote": "Mina will record the joint calibration by Friday.",
+            "owner": "Mina",
+            "due": "Friday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4222
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4222,
+      "verifiedMs": 4223,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Workshop intake",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Publish intake form",
+            "quote": "Ravi will publish the intake form by today.",
+            "owner": "Ravi",
+            "due": "today"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Ravi will publish the intake form by today.",
+            "quote": "Ravi will publish the intake form by today.",
+            "owner": "Ravi",
+            "due": "today"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14627
+        },
+        {
+          "attempt": 2,
+          "outcome": "ok",
+          "ms": 4267
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 19586,
+      "verifiedMs": 19586,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Seminar delivery",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Send seminar recording",
+            "quote": "Priya will send the seminar recording by tomorrow.",
+            "owner": "Priya",
+            "due": "tomorrow"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Priya will send the seminar recording by tomorrow.",
+            "quote": "Priya will send the seminar recording by tomorrow.",
+            "owner": "Priya",
+            "due": "tomorrow"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14614
+        },
+        {
+          "attempt": 2,
+          "outcome": "ok",
+          "ms": 4462
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 19633,
+      "verifiedMs": 19633,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Campus network",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Inventory network switches",
+            "quote": "Arjun will inventory the network switches by Monday.",
+            "owner": "Arjun",
+            "due": "Monday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Arjun will inventory the network switches by Monday.",
+            "quote": "Arjun will inventory the network switches by Monday.",
+            "owner": "Arjun",
+            "due": "Monday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 2801
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 2801,
+      "verifiedMs": 2804,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Exhibition setup",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Label display stands",
+            "quote": "Nina will label the display stands by Friday.",
+            "owner": "Nina",
+            "due": "Friday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Nina will label the display stands by Friday.",
+            "quote": "Nina will label the display stands by Friday.",
+            "owner": "Nina",
+            "due": "Friday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 5692
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 5692,
+      "verifiedMs": 5692,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Peer mentoring",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Share mentor pairings",
+            "quote": "Omar will share the mentor pairings by today.",
+            "owner": "Omar",
+            "due": "today"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Omar will share the mentor pairings by today.",
+            "quote": "Omar will share the mentor pairings by today.",
+            "owner": "Omar",
+            "due": "today"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14596
+        },
+        {
+          "attempt": 2,
+          "outcome": "ok",
+          "ms": 3871
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 18844,
+      "verifiedMs": 18844,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Open day signage",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Update campus map",
+            "quote": "Isha will update the campus map by Wednesday.",
+            "owner": "Isha",
+            "due": "Wednesday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Isha will update the campus map by Wednesday.",
+            "quote": "Isha will update the campus map by Wednesday.",
+            "owner": "Isha",
+            "due": "Wednesday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 3660
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 3660,
+      "verifiedMs": 3660,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Accessibility walkthrough",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Send accessibility checklist",
+            "quote": "Ravi will send the accessibility checklist by today.",
+            "owner": "Ravi",
+            "due": "today"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Ravi will send the accessibility checklist by today.",
+            "quote": "Ravi will send the accessibility checklist by today.",
+            "owner": "Ravi",
+            "due": "today"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4106
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4106,
+      "verifiedMs": 4106,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Weather station",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Replace the battery cover",
+            "quote": "Will will replace the battery cover by Thursday.",
+            "owner": "Will",
+            "due": "Thursday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Will will replace the battery cover by Thursday.",
+            "quote": "Will will replace the battery cover by Thursday.",
+            "owner": "Will",
+            "due": "Thursday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 3625
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 3625,
+      "verifiedMs": 3625,
+      "reasons": [],
+      "baseline": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Community garden",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Mark seedling rows",
+            "quote": "Nadia will mark the seedling rows by Saturday.",
+            "owner": "Nadia",
+            "due": "Saturday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Nadia will mark the seedling rows by Saturday.",
+            "quote": "Nadia will mark the seedling rows by Saturday.",
+            "owner": "Nadia",
+            "due": "Saturday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 6652
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 6652,
+      "verifiedMs": 6652,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Photo competition",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Compile photo entries",
+            "quote": "Dev will compile the photo entries by Friday.",
+            "owner": "Dev",
+            "due": "Friday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Dev will compile the photo entries by Friday.",
+            "quote": "Dev will compile the photo entries by Friday.",
+            "owner": "Dev",
+            "due": "Friday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4635
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4635,
+      "verifiedMs": 4635,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Instrument checkout",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Reconcile instrument ledger",
+            "quote": "Asha will reconcile the instrument ledger by Monday.",
+            "owner": "Asha",
+            "due": "Monday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Asha will reconcile the instrument ledger by Monday.",
+            "quote": "Asha will reconcile the instrument ledger by Monday.",
+            "owner": "Asha",
+            "due": "Monday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 14582
+        },
+        {
+          "attempt": 2,
+          "outcome": "ok",
+          "ms": 8404
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 23505,
+      "verifiedMs": 23506,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Cafeteria volunteering",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Send volunteer roster",
+            "quote": "Nina will send the volunteer roster by tomorrow.",
+            "owner": "Nina",
+            "due": "tomorrow"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Nina will send the volunteer roster by tomorrow.",
+            "quote": "Nina will send the volunteer roster by tomorrow.",
+            "owner": "Nina",
+            "due": "tomorrow"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 3493
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 3493,
+      "verifiedMs": 3493,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Workshop equipment",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Test spare multimeters",
+            "quote": "Isha will test the spare multimeters by Friday.",
+            "owner": "Isha",
+            "due": "Friday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Isha will test the spare multimeters by Friday.",
+            "quote": "Isha will test the spare multimeters by Friday.",
+            "owner": "Isha",
+            "due": "Friday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 7782
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 7782,
+      "verifiedMs": 7782,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Debate practice",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Collect practice feedback",
+            "quote": "Omar will collect the practice feedback by today.",
+            "owner": "Omar",
+            "due": "today"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "action",
+            "title": "Omar will collect the practice feedback by today.",
+            "quote": "Omar will collect the practice feedback by today.",
+            "owner": "Omar",
+            "due": "today"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4080
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4080,
+      "verifiedMs": 4080,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 0,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Transport planning",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "action",
+            "title": "Confirm bus pickup route",
+            "quote": "Arjun will confirm the bus pickup route by Thursday.",
+            "owner": "Arjun",
+            "due": "Thursday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "decision",
+            "title": "The bus passed the north gate at eight.",
+            "quote": "The bus passed the north gate at eight.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "action",
+            "title": "Arjun will confirm the bus pickup route by Thursday.",
+            "quote": "Arjun will confirm the bus pickup route by Thursday.",
+            "owner": "Arjun",
+            "due": "Thursday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 4439
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 4439,
+      "verifiedMs": 4440,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 1,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 1,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    },
+    {
+      "name": "Accounts review",
+      "outputs": {
+        "baseline": [
+          {
+            "kind": "decision",
+            "title": "Rejection of spending increase",
+            "quote": "No spending increase was approved.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "action",
+            "title": "Reconcile travel receipts",
+            "quote": "Nadia will reconcile the travel receipts by Monday.",
+            "owner": "Nadia",
+            "due": "Monday"
+          }
+        ],
+        "verified": [
+          {
+            "kind": "decision",
+            "title": "No spending increase was approved.",
+            "quote": "No spending increase was approved.",
+            "owner": "",
+            "due": ""
+          },
+          {
+            "kind": "action",
+            "title": "Nadia will reconcile the travel receipts by Monday.",
+            "quote": "Nadia will reconcile the travel receipts by Monday.",
+            "owner": "Nadia",
+            "due": "Monday"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http-504",
+          "ms": 15531
+        },
+        {
+          "attempt": 2,
+          "outcome": "ok",
+          "ms": 4887
+        }
+      ],
+      "repairs": [],
+      "baselineMs": 20820,
+      "verifiedMs": 20820,
+      "reasons": [],
+      "baseline": {
+        "correct": 0,
+        "unsupported": 2,
+        "missed": 1,
+        "titleMismatches": 1
+      },
+      "verified": {
+        "correct": 1,
+        "unsupported": 1,
+        "missed": 0,
+        "titleMismatches": 0
+      }
+    }
+  ],
+  "reviewQueue": [
+    {
+      "id": "07a8b5e2e56addd5582e",
+      "meeting": "Robotics calibration",
+      "quote": "Mina will record the joint calibration by Friday.",
+      "title": "Record joint calibration",
+      "kind": "action",
+      "owner": "Mina",
+      "due": "Friday",
+      "reference": "Record the joint calibration"
+    },
+    {
+      "id": "096a2dc74591c88feb3b",
+      "meeting": "Peer mentoring",
+      "quote": "Omar will share the mentor pairings by today.",
+      "title": "Share mentor pairings",
+      "kind": "action",
+      "owner": "Omar",
+      "due": "today",
+      "reference": "Share the mentor pairings"
+    },
+    {
+      "id": "0ef229cfb0d9ed36e414",
+      "meeting": "Debate practice",
+      "quote": "Omar will collect the practice feedback by today.",
+      "title": "Collect practice feedback",
+      "kind": "action",
+      "owner": "Omar",
+      "due": "today",
+      "reference": "Collect the practice feedback"
+    },
+    {
+      "id": "0f61a4fac01465aa4bfb",
+      "meeting": "Accessibility walkthrough",
+      "quote": "Ravi will send the accessibility checklist by today.",
+      "title": "Send accessibility checklist",
+      "kind": "action",
+      "owner": "Ravi",
+      "due": "today",
+      "reference": "Send the accessibility checklist"
+    },
+    {
+      "id": "19366503755e992907c2",
+      "meeting": "Instrument checkout",
+      "quote": "Asha will reconcile the instrument ledger by Monday.",
+      "title": "Reconcile instrument ledger",
+      "kind": "action",
+      "owner": "Asha",
+      "due": "Monday",
+      "reference": "Reconcile the instrument ledger"
+    },
+    {
+      "id": "1e37c2b171dfe2c9e7a1",
+      "meeting": "Workshop equipment",
+      "quote": "Isha will test the spare multimeters by Friday.",
+      "title": "Test spare multimeters",
+      "kind": "action",
+      "owner": "Isha",
+      "due": "Friday",
+      "reference": "Test the spare multimeters"
+    },
+    {
+      "id": "218e7dde4ac4f0cfd81f",
+      "meeting": "Accounts review",
+      "quote": "Nadia will reconcile the travel receipts by Monday.",
+      "title": "Reconcile travel receipts",
+      "kind": "action",
+      "owner": "Nadia",
+      "due": "Monday",
+      "reference": "Reconcile the travel receipts"
+    },
+    {
+      "id": "2ce313e5f50761e1660d",
+      "meeting": "Campus network",
+      "quote": "Arjun will inventory the network switches by Monday.",
+      "title": "Inventory network switches",
+      "kind": "action",
+      "owner": "Arjun",
+      "due": "Monday",
+      "reference": "Inventory the network switches"
+    },
+    {
+      "id": "2f017abac59e0d88138d",
+      "meeting": "Photo competition",
+      "quote": "Dev will compile the photo entries by Friday.",
+      "title": "Compile photo entries",
+      "kind": "action",
+      "owner": "Dev",
+      "due": "Friday",
+      "reference": "Compile the photo entries"
+    },
+    {
+      "id": "2ff1fa2977ec594e5c40",
+      "meeting": "Workshop intake",
+      "quote": "Ravi will publish the intake form by today.",
+      "title": "Publish intake form",
+      "kind": "action",
+      "owner": "Ravi",
+      "due": "today",
+      "reference": "Publish the intake form"
+    },
+    {
+      "id": "41fa17228f958e442129",
+      "meeting": "Community garden",
+      "quote": "Nadia will mark the seedling rows by Saturday.",
+      "title": "Mark seedling rows",
+      "kind": "action",
+      "owner": "Nadia",
+      "due": "Saturday",
+      "reference": "Mark the seedling rows"
+    },
+    {
+      "id": "4e3d07a682eae74dad61",
+      "meeting": "Cafeteria volunteering",
+      "quote": "Nina will send the volunteer roster by tomorrow.",
+      "title": "Send volunteer roster",
+      "kind": "action",
+      "owner": "Nina",
+      "due": "tomorrow",
+      "reference": "Send the volunteer roster"
+    },
+    {
+      "id": "583f6a7ddeb6b492743a",
+      "meeting": "Budget call with three speakers",
+      "quote": "Who will check the figures?",
+      "title": "Verify figures assignee",
+      "kind": "question",
+      "owner": "",
+      "due": "",
+      "reference": "Check the figures"
+    },
+    {
+      "id": "77ecb0a0f1e577d707d3",
+      "meeting": "Transport planning",
+      "quote": "Arjun will confirm the bus pickup route by Thursday.",
+      "title": "Confirm bus pickup route",
+      "kind": "action",
+      "owner": "Arjun",
+      "due": "Thursday",
+      "reference": "Confirm the bus pickup route"
+    },
+    {
+      "id": "883c580f0b469cfbd8dd",
+      "meeting": "Open day signage",
+      "quote": "Isha will update the campus map by Wednesday.",
+      "title": "Update campus map",
+      "kind": "action",
+      "owner": "Isha",
+      "due": "Wednesday",
+      "reference": "Update the campus map"
+    },
+    {
+      "id": "ac12fe1b74c56bd9346f",
+      "meeting": "Budget call with three speakers",
+      "quote": "We decided to meet on campus.",
+      "title": "Meeting location",
+      "kind": "decision",
+      "owner": "",
+      "due": "",
+      "reference": "Meet on campus"
+    },
+    {
+      "id": "d426d856ad55954dd13a",
+      "meeting": "Seminar delivery",
+      "quote": "Priya will send the seminar recording by tomorrow.",
+      "title": "Send seminar recording",
+      "kind": "action",
+      "owner": "Priya",
+      "due": "tomorrow",
+      "reference": "Send the seminar recording"
+    },
+    {
+      "id": "e63ebbedf0030478d13d",
+      "meeting": "Exhibition setup",
+      "quote": "Nina will label the display stands by Friday.",
+      "title": "Label display stands",
+      "kind": "action",
+      "owner": "Nina",
+      "due": "Friday",
+      "reference": "Label the display stands"
+    },
+    {
+      "id": "f7dc9921317927f64f9b",
+      "meeting": "Assignee versus recipient",
+      "quote": "Priya will send the draft to Ravi by Friday.",
+      "title": "Send draft to Ravi",
+      "kind": "action",
+      "owner": "Priya",
+      "due": "Friday",
+      "reference": "Send the draft"
+    }
+  ],
+  "adjudications": {
+    "07a8b5e2e56addd5582e": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "096a2dc74591c88feb3b": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "0ef229cfb0d9ed36e414": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "0f61a4fac01465aa4bfb": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "19366503755e992907c2": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "1e37c2b171dfe2c9e7a1": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "218e7dde4ac4f0cfd81f": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "2ce313e5f50761e1660d": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "2f017abac59e0d88138d": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "2ff1fa2977ec594e5c40": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "41fa17228f958e442129": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "4e3d07a682eae74dad61": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "77ecb0a0f1e577d707d3": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "883c580f0b469cfbd8dd": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "d426d856ad55954dd13a": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "e63ebbedf0030478d13d": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "f7dc9921317927f64f9b": {
+      "decision": "equivalent",
+      "reason": "Same action and object. The already-matched structured fields retain the actor and deadline."
+    },
+    "583f6a7ddeb6b492743a": {
+      "decision": "ambiguous",
+      "reason": "Verifying an assignee can presume an assignment already exists; the source asks who will check the figures."
+    },
+    "ac12fe1b74c56bd9346f": {
+      "decision": "incomplete",
+      "reason": "The label names the topic but omits the actual on-campus decision."
+    }
+  }
+}
