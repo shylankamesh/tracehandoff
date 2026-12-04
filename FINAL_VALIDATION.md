@@ -1,6 +1,6 @@
 # TraceHandoff final validation
 
-**4 December 2026, IST. Verdict B: Ready after documentation or presentation corrections, using the published evidence.** The requested final independent acceptance run remains unverified and the human pilot is pending. Production health returned `ok: true`, version `6f79ec2`, and `executionEnabled: false`. This review made no production changes, pushes, merges or submission.
+**4 December 2026, IST. Verdict B: Ready after documentation or presentation corrections, using the published evidence.** The requested final independent acceptance run remains unverified and the human pilot is pending. Production health returned `ok: true`, version `6f79ec2`, and `executionEnabled: false`. The documentation was published after independent review. [Documentation PR](https://github.com/shylankamesh/tracehandoff/pull/6)
 
 ## Frozen code and acceptance targets
 
@@ -79,9 +79,8 @@ The developer-written v1.1.1 regression on candidate `1c70f12` reported 0/16 uns
 ### Outstanding submission checklist
 
 - [ ] Add a public or unlisted 2–4 minute technical walkthrough on YouTube or Vimeo and check it while signed out.
-- [ ] Obtain the independent notes and answer-key hash, then run the pending acceptance evaluation using Vertex AI. Preserve every result if a target is missed.
 - [ ] Add pilot results only after the team provides consented data.
-- [ ] Obtain explicit approval before pushing documentation or submitting. The submission deadline is **7 December 2026 at 10:30 IST**. [Submission draft](SUBMISSION.md) · [Official schedule](https://zyrelyx-global-ai-hackathon.devpost.com/details/dates) · [Official rules](https://zyrelyx-global-ai-hackathon.devpost.com/rules)
+- [ ] Obtain explicit approval before submitting to Devpost. The submission deadline is **7 December 2026 at 10:30 IST**. [Submission draft](SUBMISSION.md) · [Official schedule](https://zyrelyx-global-ai-hackathon.devpost.com/details/dates) · [Official rules](https://zyrelyx-global-ai-hackathon.devpost.com/rules)
 
 ## Run the independent evaluation once inputs are available
 

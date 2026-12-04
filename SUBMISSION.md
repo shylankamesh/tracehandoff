@@ -20,4 +20,5 @@ Across two independently authored synthetic batches evaluated with live Gemini a
 
 - **Project video field pending.** Add the public or unlisted 2–4 minute technical walkthrough after recording. [Three-minute narration](DEMO.md) · [Organizer guidance](https://zyrelyx-global-ai-hackathon.devpost.com/resources)
 - **Pilot results pending.** Add only consented participant results. [Pilot protocol](docs/PILOT.md)
-- **Documentation branch pending approval to publish.** [Final validation and evidence audit](FINAL_VALIDATION.md) · [Innovation](docs/INNOVATION.md) · [Comparison](docs/COMPETITIVE_ANALYSIS.md) · [Use cases](docs/USE_CASES.md) · [Cost assumptions and load results](VERIFICATION.md#cost-and-scaling)
+
+[Final validation and evidence audit](FINAL_VALIDATION.md) · [Innovation](docs/INNOVATION.md) · [Comparison](docs/COMPETITIVE_ANALYSIS.md) · [Use cases](docs/USE_CASES.md) · [Cost assumptions and load results](VERIFICATION.md#cost-and-scaling)
