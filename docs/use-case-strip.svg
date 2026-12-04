@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 960 288" role="img" aria-labelledby="title desc">
+  <title id="title">Three synthetic webhook handoffs</title>
+  <desc id="desc">Checkout rollout, monitor purchase, and incident closure requests were held. The rollback checklist, inventory worksheet, and incident timeline handoffs reached the isolated signed receiver in demos with scripted challengers.</desc>
+  <rect width="960" height="288" rx="23" fill="#111f32"/>
+  <g font-family="system-ui,sans-serif" fill="#ecf5ff">
+    <text x="31" y="53" font-size="30" font-weight="700">Three synthetic signed-webhook handoffs</text>
+    <text x="32" y="83" font-size="19" fill="#b9cde4">Isolated test receiver · Scripted challengers</text>
+    <g fill="#1a2b43" stroke="#516782">
+      <rect x="30" y="104" width="292" height="156" rx="14"/>
+      <rect x="334" y="104" width="292" height="156" rx="14"/>
+      <rect x="638" y="104" width="292" height="156" rx="14"/>
+    </g>
+    <g font-size="23" font-weight="700">
+      <text x="46" y="142">Software release</text>
+      <text x="350" y="142">Procurement</text>
+      <text x="654" y="142">Incident coordination</text>
+    </g>
+    <g font-size="18" fill="#fbd49a">
+      <text x="46" y="183">Held · Rollout request</text>
+      <text x="350" y="183">Held · Purchase request</text>
+      <text x="654" y="183">Held · Closure request</text>
+    </g>
+    <g font-size="18" fill="#92e5c8">
+      <text x="46" y="224">Delivered · Rollback checklist</text>
+      <text x="350" y="224">Delivered · Inventory worksheet</text>
+      <text x="654" y="224">Delivered · Incident timeline</text>
+    </g>
+  </g>
+</svg>

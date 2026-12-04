@@ -8,6 +8,18 @@ Each external action requires exact source evidence, two clear challenge respons
 
 [Open the offline walkthrough](https://shylankamesh.github.io/tracehandoff/) · [Inspect the historical GitHub receipt](public/execution-evidence.json) · [Read the verification report](VERIFICATION.md)
 
+## What TraceHandoff adds
+
+The approver sees exact source spans and later notes. Two models look for quoted objections, and the server checks that the approved commitment is still current before claiming a write. [Innovation statement](docs/INNOVATION.md) · [Competitive comparison](docs/COMPETITIVE_ANALYSIS.md)
+
+![Ordinary approval relies on what a reviewer notices. TraceHandoff also surfaces later notes, checks for objections and checks the approved version.](docs/approval-comparison.svg)
+
+Software release, procurement and incident coordination demos use scripted challengers and signed delivery to an isolated test receiver. [Notes, screenshots and receipts](docs/USE_CASES.md)
+
+![Three synthetic demos. Rollout, purchase and closure requests were held. Checklist, worksheet and timeline handoffs reached the isolated receiver.](docs/use-case-strip.svg)
+
+Illustrative Vertex model cost is **$0.00310 per approved action** under the stated token assumptions. [Cost and scaling](VERIFICATION.md#cost-and-scaling) · [Pilot protocol, awaiting consented results](docs/PILOT.md)
+
 ## Live held-out results
 
 On 3 December 2026, TraceHandoff ran the original corpus again after a reliability fix and then ran a fresh batch of independently authored synthetic cases through Vertex AI using `gemini-3.5-flash-lite` and `gemini-3.8-flash`. The results below cover Run 2 and the fresh batch. The evaluation used a mock GitHub issue adapter.

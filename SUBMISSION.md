@@ -14,6 +14,12 @@ Meeting notes mix decisions, suggestions, conditions, and cancellations. A task 
 
 Open the live demo and select **Run guided demo**. In **TraceGuard execution demo**, inspect a conditional hold, a superseded approval, and a receipt replay. The public walkthrough is a labelled simulation. A [historical GitHub receipt](public/execution-evidence.json) and the [live synthetic webhook result](evaluation/results/release-e63b54b.json) provide separate execution evidence.
 
+## Innovation and impact
+
+TraceHandoff puts exact spans and later notes in front of the approver, uses two full-note searches to veto actions with verified counter-evidence, and rechecks the approval version before claiming a write. [Innovation statement](docs/INNOVATION.md) · [Competitive comparison](docs/COMPETITIVE_ANALYSIS.md)
+
+Three synthetic demos show held and delivered handoffs for a software release, procurement and incident coordination, using scripted challengers and an isolated signed-webhook receiver. Illustrative Vertex model cost is **$0.00310 per approved action** under the documented assumptions. The paired pilot protocol is ready, with results pending participant consent. [Use-case evidence](docs/USE_CASES.md) · [Cost and scaling](VERIFICATION.md#cost-and-scaling) · [Pilot protocol](docs/PILOT.md)
+
 ## Real execution evidence
 
 On a temporary v1.1.1 preview, two live Gemini challengers cleared a synthetic commitment. The named operator acknowledged the later notes and approved it. All 11 policy checks passed, one public GitHub issue was created, and replay and duplicate requests returned the same receipt. The production demo has public writes disabled.
