@@ -31,12 +31,50 @@ export function deadlineDate(text, meetingDate) {
   return validDate(iso) ? iso : null;
 }
 
-function spanIn(notes, text, start, end) {
-  if (typeof text !== 'string' || !text.trim() || text.length > 240) return null;
-  const offset = notes.indexOf(text, start);
-  return offset >= start && offset + text.length <= end
-    ? { quote: text, start: offset, end: offset + text.length }
-    : null;
+function spansIn(notes, text, start, end) {
+  if (typeof text !== 'string' || !text.trim() || text.length > 240) return [];
+  const spans = [];
+  for (let offset = notes.indexOf(text, start); offset >= start && offset + text.length <= end;
+    offset = notes.indexOf(text, offset + 1)) {
+    spans.push({ quote: text, start: offset, end: offset + text.length });
+  }
+  return spans;
+}
+
+// For a given order, the earliest and latest valid assignments bound every
+// other assignment. Their offsets differ exactly when that order is ambiguous.
+function orderedFields(options, order, reverse = false) {
+  const assignment = {};
+  let boundary = reverse ? Infinity : -Infinity;
+  for (const field of reverse ? order.toReversed() : order) {
+    const span = reverse
+      ? options[field].findLast(({ end }) => end <= boundary)
+      : options[field].find(({ start }) => start >= boundary);
+    if (!span) return null;
+    assignment[field] = span;
+    boundary = reverse ? span.start : span.end;
+  }
+  return assignment;
+}
+
+function selectFields(options) {
+  for (const orders of [
+    [['owner', 'task', 'due'], ['task', 'owner', 'due'], ['task', 'due', 'owner']],
+    [['owner', 'due', 'task'], ['due', 'owner', 'task'], ['due', 'task', 'owner']],
+  ]) {
+    let chosen;
+    for (const order of orders) {
+      const first = orderedFields(options, order);
+      if (!first) continue;
+      const last = orderedFields(options, order, true);
+      if (chosen || order.some(field => first[field].start !== last[field].start)) {
+        return { reason: 'ambiguous-fields', fields: null };
+      }
+      chosen = first;
+    }
+    if (chosen) return { fields: chosen };
+  }
+  return { reason: 'overlapping-fields', fields: null };
 }
 
 export function groundedAction(notes, input = {}) {
@@ -53,11 +91,15 @@ export function groundedAction(notes, input = {}) {
     priorSpeaker && priorLine === priorSpeaker + ':'
       ? notes.lastIndexOf(priorLine, row.start - 1)
       : row.start;
-  const fields = {
-    task: spanIn(notes, taskSpan, row.start, row.end),
-    owner: spanIn(notes, ownerSpan, prefixStart, row.end),
-    due: spanIn(notes, dueSpan, row.start, row.end),
+  const options = {
+    task: spansIn(notes, taskSpan, row.start, row.end),
+    owner: spansIn(notes, ownerSpan, prefixStart, row.end),
+    due: spansIn(notes, dueSpan, row.start, row.end),
   };
+  const firstFields = { task: options.task[0] || null, owner: options.owner[0] || null, due: options.due[0] || null };
+  const selected = Object.values(firstFields).every(Boolean) ? selectFields(options) : null;
+  if (selected?.reason === 'ambiguous-fields') return { action: null, reasons: [selected.reason] };
+  const fields = selected?.fields || firstFields;
   const parsedDeadline = fields.due && deadlineDate(fields.due.quote, meetingDate);
   const participantList =
     Array.isArray(participants) &&
@@ -74,7 +116,8 @@ export function groundedAction(notes, input = {}) {
   const spans = Object.values(fields)
     .filter(Boolean)
     .sort((a, b) => a.start - b.start);
-  if (spans.some((field, index) => index > 0 && spans[index - 1].end > field.start)) {
+  if (selected?.reason === 'overlapping-fields' ||
+    spans.some((field, index) => index > 0 && spans[index - 1].end > field.start)) {
     reasons.push('overlapping-fields');
   }
   return {

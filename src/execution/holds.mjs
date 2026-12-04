@@ -21,9 +21,10 @@ export function createHolds(context) {
 
   async function addHold(id, reason, evidence) {
     const row = await readIdentity.get(id, repository);
-    if (!row || await byCommitmentAndState.get(id, 'creating')) return false;
+    if (!row || await byCommitmentAndState.get(id, 'creating')) return null;
+    const holdId = randomUUID();
     const stored = await storeHold.run(
-      randomUUID(),
+      holdId,
       id,
       reason,
       JSON.stringify(evidence),
@@ -33,8 +34,9 @@ export function createHolds(context) {
       await suspendApprovals.run(id);
       await transition.run('hold', id);
       await appendEvent(id, row.version + 1, 'hold', { reason, ...evidence });
+      return holdId;
     }
-    return true;
+    return null;
   }
 
   /** @param {OperatorRequest} req @param {Response} res */

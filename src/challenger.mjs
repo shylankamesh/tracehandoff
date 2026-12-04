@@ -86,8 +86,7 @@ async function requestVerdict(model, request, timeoutMs, stop) {
   }
 }
 
-// The hedge competes only inside one model's lane. An invalid reply cannot
-// win against a usable reply from the other attempt.
+// Once both attempts are in flight, a verified veto always wins the lane.
 async function hedgedVerdict(model, request, notes, timeoutMs, stop, afterMs, reserve) {
   const race = new AbortController();
   const signal = AbortSignal.any([stop, race.signal]);
@@ -108,13 +107,22 @@ async function hedgedVerdict(model, request, notes, timeoutMs, stop, afterMs, re
     const backup = send();
     const replies = [primary, backup];
     const tagged = replies.map((promise, index) => promise.then((result) => ({ result, index })));
-    const usable = ({ response }) => validate(response) && (
-      response.counterEvidence.length === 0 ||
-      response.counterEvidence.some(({ quote }) => quote.trim() && notes.includes(quote))
-    );
+    const verdict = ({ response }) => {
+      if (!validate(response)) return 'unusable';
+      if (!response.counterEvidence.length) return 'clear';
+      return response.counterEvidence.some(({ quote }) => quote.trim() && notes.includes(quote))
+        ? 'veto' : 'unusable';
+    };
     const lead = await Promise.race(tagged);
-    const winner = usable(lead.result) ? lead : await tagged[1 - lead.index];
-    const selected = usable(winner.result) ? winner : lead;
+    const firstVerdict = verdict(lead.result);
+    let selected = lead;
+    if (firstVerdict !== 'veto') {
+      const other = await tagged[1 - lead.index];
+      const otherVerdict = verdict(other.result);
+      if (otherVerdict === 'veto' || (firstVerdict === 'unusable' && otherVerdict === 'clear')) {
+        selected = other;
+      }
+    }
     return { ...selected.result, hedge: { winner: selected.index === 0 ? 'primary' : 'hedge' } };
   } finally {
     clearTimeout(timer);
