@@ -1,5 +1,6 @@
 // @ts-check
 import { traceGuard } from '../traceguard.mjs';
+import { setTimeout as pause } from 'node:timers/promises';
 import { judgeQuota, publicJudgeReceipt } from '../judge-sandbox.mjs';
 import { expired } from './store.mjs';
 
@@ -43,14 +44,14 @@ export function createGitHub(context) {
   }
 
   /** @param {OperatorRequest} req @param {Response} res */
-  function receipt(req, res) {
+  async function receipt(req, res) {
     if (!sandbox) return res.sendStatus(404);
-    const saved = read.get(req.params.id);
+    const saved = await read.get(req.params.id);
     if (!saved?.receipt || JSON.parse(saved.details).repository !== repository) return res.sendStatus(404);
     return res.json(publicJudgeReceipt(JSON.parse(saved.receipt), sandbox.evaluation));
   }
 
-  function finish(row, details, number, checks, reconciled = false) {
+  async function finish(row, details, number, checks, reconciled = false) {
     const { notes: _privateNotes, grounding, executionPolicy: _executionPolicy, ...publicDetails } = details;
     const receipt = {
       schemaVersion: grounding ? 3 : 2,
@@ -61,13 +62,13 @@ export function createGitHub(context) {
       issueUrl: 'https://github.com/' + repository + '/issues/' + number,
       ...(reconciled ? { reconciled: true } : {}),
     };
-    return atomic(() => {
-      const current = read.get(row.id);
+    return atomic(async () => {
+      const current = await read.get(row.id);
       if (current.receipt) return JSON.parse(current.receipt);
       if (current.state !== 'creating') throw new Error('Execution claim was lost.');
-      record.run(JSON.stringify(receipt), row.id);
-      transition.run('executed', details.commitmentId);
-      appendEvent(details.commitmentId, details.version + 1, 'executed', {
+      await record.run(JSON.stringify(receipt), row.id);
+      await transition.run('executed', details.commitmentId);
+      await appendEvent(details.commitmentId, details.version + 1, 'executed', {
         issueUrl: receipt.issueUrl,
         approvalId: row.id,
       });
@@ -80,7 +81,7 @@ export function createGitHub(context) {
     const number = req.body?.number;
     if (!Number.isSafeInteger(number) || number < 1)
       return res.status(400).json({ error: 'Supply a GitHub issue number.' });
-    const row = read.get(req.params.id);
+    const row = await read.get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Approval was not found.' });
     const details = JSON.parse(row.details);
     if (details.repository !== repository)
@@ -112,7 +113,7 @@ export function createGitHub(context) {
           .status(422)
           .json({ error: 'The issue does not match the recorded request and approval marker.' });
       }
-      return res.json(finish(row, details, number, details.executionPolicy || [], true));
+      return res.json(await finish(row, details, number, details.executionPolicy || [], true));
     } catch {
       return res
         .status(502)
@@ -122,7 +123,7 @@ export function createGitHub(context) {
 
   /** @param {OperatorRequest} req @param {Response} res */
   async function execute(req, res) {
-    const row = read.get(req.params.id);
+    const row = await read.get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Approval was not found.' });
     const details = JSON.parse(row.details);
     if (details.repository !== repository)
@@ -136,9 +137,9 @@ export function createGitHub(context) {
     }
     if (typeof details.notes !== 'string')
       return res.status(409).json({ error: 'Review this legacy approval again before execution.' });
-    const decision = atomic(() => {
-      const current = readCommitment.get(details.commitmentId);
-      const approval = read.get(row.id);
+    const decision = await atomic(async () => {
+      const current = await readCommitment.get(details.commitmentId);
+      const approval = await read.get(row.id);
       if (approval?.receipt) return { receipt: JSON.parse(approval.receipt) };
       const result = traceGuard({
         notes: details.notes,
@@ -152,7 +153,7 @@ export function createGitHub(context) {
         challenge: details.challenge,
         acknowledged: details.acknowledged,
         laterContextHash: details.laterContextHash,
-        holds: current ? pendingHolds.all(current.id) : undefined,
+        holds: current ? await pendingHolds.all(current.id) : undefined,
         status: current?.status,
         version: current?.version,
         approvedVersion: details.version,
@@ -160,13 +161,14 @@ export function createGitHub(context) {
         fresh: !expired(details),
         claimed: approval ? approval.state === 'creating' : undefined,
       });
-      if (result.allowed && reserveJudgeWrite && !reserveJudgeWrite(row.id, req.ip)) return { quota: true };
+      if (result.allowed && reserveJudgeWrite && !(await reserveJudgeWrite(row.id, req.ip))) return { quota: true };
+      if (store.postgres && approval?.state === 'creating') return { inFlight: true, checks: result.checks };
       if (
         result.allowed &&
-        !claim.run(
+        !(await claim.run(
           JSON.stringify({ ...details, executor: req.operator, executionPolicy: result.checks }),
           row.id,
-        ).changes
+        )).changes
       ) {
         throw new Error('Execution claim changed.');
       }
@@ -174,6 +176,16 @@ export function createGitHub(context) {
     });
     if ('receipt' in decision) return res.json(decision.receipt);
     if ('quota' in decision) return res.status(429).json({ error: 'Judge sandbox write limit reached.' });
+    if ('inFlight' in decision) {
+      // A separate process owns the claim. Wait briefly for its persisted receipt.
+      for (const interval of [100, 200, 400, 800, 1500, 2000]) {
+        await pause(interval);
+        const latest = await read.get(row.id);
+        if (latest?.receipt) return res.json(JSON.parse(latest.receipt));
+        if (latest?.state !== 'creating') break;
+      }
+      return res.status(409).json({ error: 'An execution claim is already in progress.', policy: decision.checks });
+    }
     if (!decision.allowed)
       return res.status(409).json({ error: 'TraceGuard blocked execution.', policy: decision.checks });
     const { action } = decision;
@@ -190,7 +202,7 @@ export function createGitHub(context) {
       if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw new Error('Invalid issue response');
       return res
         .status(201)
-        .json(finish(row, { ...details, action, executor: req.operator }, issue.number, decision.checks));
+        .json(await finish(row, { ...details, action, executor: req.operator }, issue.number, decision.checks));
     } catch {
       // A lost response can follow a successful create. Preserve the claim for manual reconciliation.
       return res

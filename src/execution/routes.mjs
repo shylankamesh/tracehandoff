@@ -11,16 +11,22 @@ import { createGitHub } from './github.mjs';
 
 /** @param {NodeJS.ProcessEnv} env @param {typeof fetch} [request] @param {(input: any) => Promise<any>} [evaluateChallenge] */
 export async function configureExecution(env, request = fetch, evaluateChallenge) {
-  const { ISSUE_REPOSITORY: repository, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path } = env;
+  const { ISSUE_REPOSITORY: repository, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path,
+    EXECUTION_STORE, EXECUTION_DATABASE_URL, EXECUTION_DATABASE_SCHEMA = 'public' } = env;
   const sandbox = judgeSandboxConfig(env);
   const accessKey = sandbox ? env.JUDGE_KEY : key;
   if ((env.JUDGE_SANDBOX === 'true' || repository === judgeRepository) && !sandbox) return null;
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !accessKey || accessKey.length < 24 || !path) return null;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !accessKey || accessKey.length < 24) return null;
+  if (EXECUTION_STORE && !['sqlite', 'postgres'].includes(EXECUTION_STORE)) return null;
+  const storage = EXECUTION_STORE === 'postgres'
+    ? EXECUTION_DATABASE_URL && { connectionString: EXECUTION_DATABASE_URL, schema: EXECUTION_DATABASE_SCHEMA }
+    : path;
+  if (!storage) return null;
 
-  const store = await openStore(path);
+  const store = await openStore(storage);
   const expectedKey = Buffer.from(hash(accessKey), 'hex');
   const holds = createHolds({ store, repository });
-  const matchCommitments = createIdentityMatcher({ store, repository });
+  const matchCommitments = await createIdentityMatcher({ store, repository });
   const approve = createApproval({ store, repository, sandbox, evaluateChallenge, holds, matchCommitments });
   const lifecycle = createLifecycle({ store, repository, holds });
   const github = createGitHub({ store, repository, sandbox, token, request });

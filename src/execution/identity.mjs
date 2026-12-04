@@ -4,24 +4,23 @@ import { relatedActions } from '../../public/history.js';
 
 /** @typedef {Awaited<ReturnType<typeof import('./store.mjs').openStore>>} Store */
 /** @param {{store: Store, repository: string}} context */
-export function createIdentityMatcher(context) {
+export async function createIdentityMatcher(context) {
   const { store, repository } = context;
-  const { atomic, legacy, addIdentity, db, listIdentities, listTerms } = store;
+  const { atomic, legacy, addIdentity, backfillTerms, listIdentities, listTerms } = store;
 
-  atomic(() => {
-    for (const { id, details } of legacy.all(repository)) {
+  await atomic(async () => {
+    for (const { id, details } of await legacy.all(repository)) {
       const { action } = JSON.parse(details);
-      addIdentity.run(id, repository, taskKey(action), JSON.stringify(action));
+      await addIdentity.run(id, repository, taskKey(action), JSON.stringify(action));
     }
-    db.exec('INSERT OR IGNORE INTO commitment_terms SELECT id,task FROM commitment_identities');
+    await backfillTerms.run();
   });
 
-  function matchCommitments(action) {
+  async function matchCommitments(action) {
     const task = taskKey(action);
-    const entries = listIdentities
-      .all(repository)
+    const entries = (await listIdentities.all(repository))
       .map(({ action: json, ...entry }) => ({ ...entry, action: JSON.parse(json) }));
-    const terms = listTerms.all(repository);
+    const terms = await listTerms.all(repository);
     const history = terms.map(({ id, task }) => ({ id, items: [{ kind: 'action', title: task }] }));
     const related = new Set(relatedActions({ title: task }, history).map(({ meeting }) => meeting.id));
     for (const term of terms) if (term.task === task) related.add(term.id);

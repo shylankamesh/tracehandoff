@@ -12,18 +12,21 @@ export function createLifecycle(context) {
   const { read, revokeApproval, atomic, readIdentity, byCommitmentAndState, readCommitment, events } = store;
 
   /** @param {OperatorRequest} req @param {Response} res */
-  function revoke(req, res) {
-    const row = read.get(req.params.id);
-    if (!row || JSON.parse(row.details).repository !== repository)
-      return res.status(404).json({ error: 'Approval was not found.' });
-    if (!revokeApproval.run(req.params.id).changes) {
+  async function revoke(req, res) {
+    const revoked = await atomic(async () => {
+      const row = await read.get(req.params.id);
+      if (!row || JSON.parse(row.details).repository !== repository) return null;
+      return Boolean((await revokeApproval.run(req.params.id)).changes);
+    });
+    if (revoked === null) return res.status(404).json({ error: 'Approval was not found.' });
+    if (!revoked) {
       return res.status(409).json({ error: 'Only a pending approval can be revoked.' });
     }
     return res.json({ state: 'revoked' });
   }
 
   /** @param {OperatorRequest} req @param {Response} res */
-  function lifecycle(req, res) {
+  async function lifecycle(req, res) {
     const { status, notes, quote, version, confirmed } = req.body || {};
     const inputValid =
       typeof notes === 'string' &&
@@ -32,10 +35,10 @@ export function createLifecycle(context) {
       quote.length <= 500 &&
       Number.isInteger(version) &&
       confirmed === true;
-    const result = atomic(() => {
-      const row = readIdentity.get(req.params.id, repository);
+    const result = await atomic(async () => {
+      const row = await readIdentity.get(req.params.id, repository);
       if (!row) return { code: 404, error: 'Commitment was not found.' };
-      if (byCommitmentAndState.get(row.id, 'creating'))
+      if (await byCommitmentAndState.get(row.id, 'creating'))
         return { code: 409, error: 'An execution claim is already in progress.' };
       const exact =
         inputValid && row.version === version && statusEvidence(status, notes, quote, JSON.parse(row.action));
@@ -47,11 +50,11 @@ export function createLifecycle(context) {
         ...(exact ? { start: exact.start, end: exact.end, observedStatus: status } : {}),
       };
       const reason = exact ? 'status-change' : 'unverified-status-claim';
-      addHold(row.id, reason, evidence);
+      await addHold(row.id, reason, evidence);
       return {
         code: exact ? 200 : 422,
-        ...readCommitment.get(row.id),
-        holds: holdDetails(row.id),
+        ...await readCommitment.get(row.id),
+        holds: await holdDetails(row.id),
         ...(exact
           ? {}
           : { error: 'Pending approvals were withdrawn. The requested status requires clarification.' }),
@@ -62,16 +65,15 @@ export function createLifecycle(context) {
   }
 
   /** @param {OperatorRequest} req @param {Response} res */
-  function timeline(req, res) {
-    const commitment = readCommitment.get(req.params.id);
-    if (!commitment || !readIdentity.get(req.params.id, repository)) {
+  async function timeline(req, res) {
+    const commitment = await readCommitment.get(req.params.id);
+    if (!commitment || !await readIdentity.get(req.params.id, repository)) {
       return res.status(404).json({ error: 'Commitment was not found.' });
     }
     return res.json({
       ...commitment,
-      holds: holdDetails(commitment.id),
-      events: events
-        .all(commitment.id)
+      holds: await holdDetails(commitment.id),
+      events: (await events.all(commitment.id))
         .map(({ evidence, ...event }) => ({ ...event, evidence: JSON.parse(evidence) })),
     });
   }

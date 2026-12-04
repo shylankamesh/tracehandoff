@@ -31,7 +31,7 @@ Setup run, provider returned 402, no results.
 - The corpora contain synthetic meeting cases. TraceHandoff depends on operator-supplied notes and their completeness.
 - Run 2 could not parse the deadline phrases “end of week”, “the 15th”, and “EOD tomorrow”.
 - Two-model latency varies, especially when requests retry. The challenge figures exclude attempts that never reached the models.
-- Execution uses single-instance SQLite. Durability across Cloud Run instance replacement remains unverified. Live evaluation uses a mock adapter. [Separate historical GitHub execution evidence](public/execution-evidence.json)
+- Execution defaults to single-instance SQLite. An opt-in PostgreSQL 16 test on a local database observed one mock destination POST across twelve requests to two processes and identical receipts after restart. Durability across Cloud Run instance replacement remains unverified. Live evaluation uses a mock adapter. [Separate historical GitHub execution evidence](public/execution-evidence.json)
 
 ## Local verification
 

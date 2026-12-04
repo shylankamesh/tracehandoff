@@ -9,7 +9,7 @@ import { approvalLifetime, expired } from './store.mjs';
 /** @typedef {import('express').Request<Record<string, string>> & {operator: string}} OperatorRequest */
 /** @typedef {import('express').Response} Response */
 
-/** @typedef {{store: Store, repository: string, sandbox: Sandbox, evaluateChallenge?: (input: any) => Promise<any>, holds: ReturnType<typeof import('./holds.mjs').createHolds>, matchCommitments: ReturnType<typeof import('./identity.mjs').createIdentityMatcher>}} ApprovalContext */
+/** @typedef {{store: Store, repository: string, sandbox: Sandbox, evaluateChallenge?: (input: any) => Promise<any>, holds: ReturnType<typeof import('./holds.mjs').createHolds>, matchCommitments: Awaited<ReturnType<typeof import('./identity.mjs').createIdentityMatcher>>}} ApprovalContext */
 /** @param {ApprovalContext} context */
 export function createApproval(context) {
   const { store, repository, sandbox, evaluateChallenge, holds, matchCommitments } = context;
@@ -50,9 +50,9 @@ export function createApproval(context) {
     const sourceHash = hash(notes);
     // A named operator has supplied a changed source for an already-approved
     // exact excerpt. Withdraw pending approvals while that source is reviewed.
-    atomic(() => {
-      for (const { id } of sameExcerpt.all(repository, quote, sourceHash)) {
-        addHold(id, 'changed-source', { sourceHash, quote });
+    await atomic(async () => {
+      for (const { id } of await sameExcerpt.all(repository, quote, sourceHash)) {
+        await addHold(id, 'changed-source', { sourceHash, quote });
       }
     });
     const { action, reasons } = groundedAction(notes, grounding);
@@ -72,18 +72,18 @@ export function createApproval(context) {
         .status(409)
         .json({ error: 'Review the exact evidence, related mentions and later notes before approval.', mentions, laterContext: later });
     }
-    const pending = pendingForSource.get(repository, sourceHash, quote);
+    const pending = await pendingForSource.get(repository, sourceHash, quote);
     if (pending)
       return res
         .status(409)
         .json({
           error: 'This source excerpt has an unresolved hold.',
           commitmentId: pending.commitment_id,
-          holds: holdDetails(pending.commitment_id),
-          ...matchCommitments(action),
+          holds: await holdDetails(pending.commitment_id),
+          ...await matchCommitments(action),
         });
     const fingerprint = hash(JSON.stringify([repository, sourceHash, action.start, action.end]));
-    const previous = readFingerprint.get(fingerprint);
+    const previous = await readFingerprint.get(fingerprint);
     if (previous?.receipt) {
       const { notes: _privateNotes, ...detail } = JSON.parse(previous.details);
       return res.json({
@@ -98,7 +98,7 @@ export function createApproval(context) {
       return res.status(409).json({ error: 'An execution claim is already in progress.' });
     if (!identity && previous?.state === 'approved') {
       const saved = JSON.parse(previous.details);
-      const current = readIdentity.get(saved.commitmentId, repository);
+      const current = await readIdentity.get(saved.commitmentId, repository);
       if (
         current?.status === 'approved' &&
         current.version === saved.version &&
@@ -106,7 +106,7 @@ export function createApproval(context) {
         !expired(saved) &&
         saved.laterContextHash === later.hash &&
         JSON.stringify(saved.grounding) === JSON.stringify(grounding) &&
-        !pendingHolds.all(current.id).length
+        !(await pendingHolds.all(current.id)).length
       ) {
         return res.json({
           id: previous.id,
@@ -118,7 +118,7 @@ export function createApproval(context) {
         });
       }
     }
-    const choices = matchCommitments(action);
+    const choices = await matchCommitments(action);
     let selected;
     if (identity?.intent === 'link') {
       selected = choices.candidates.find(
@@ -141,15 +141,15 @@ export function createApproval(context) {
         .status(409)
         .json({ error: 'Confirm whether this is an existing commitment or distinct work.', ...choices });
     }
-    const assigned = selected && readIdentity.get(selected.id, repository);
-    if (assigned && pendingHolds.all(assigned.id).length) {
+    const assigned = selected && await readIdentity.get(selected.id, repository);
+    if (assigned && (await pendingHolds.all(assigned.id)).length) {
       return res
         .status(409)
         .json({
           error: 'Resolve the existing holds before requesting a fresh challenge.',
           commitmentId: assigned.id,
           version: assigned.version,
-          holds: holdDetails(assigned.id),
+          holds: await holdDetails(assigned.id),
           ...choices,
         });
     }
@@ -159,48 +159,48 @@ export function createApproval(context) {
     };
     const now = Date.now();
     res.locals.providerOutcome = challenge.status;
-    const result = atomic(() => {
-      const latest = matchCommitments(action);
+    const result = await atomic(async () => {
+      const latest = await matchCommitments(action);
       if (latest.revision !== choices.revision)
         return { error: 'The identity review changed while the challenge was running.', ...latest };
-      const current = selected && readIdentity.get(selected.id, repository);
-      const newerHold = pendingForSource.get(repository, sourceHash, quote);
+      const current = selected && await readIdentity.get(selected.id, repository);
+      const newerHold = await pendingForSource.get(repository, sourceHash, quote);
       if (newerHold)
         return {
           error: 'A hold appeared during review.',
           commitmentId: newerHold.commitment_id,
-          holds: holdDetails(newerHold.commitment_id),
+          holds: await holdDetails(newerHold.commitment_id),
         };
-      if (current && byCommitmentAndState.get(current.id, 'creating'))
+      if (current && await byCommitmentAndState.get(current.id, 'creating'))
         return { error: 'An execution claim is already in progress.' };
-      const executed = current && byCommitmentAndState.get(current.id, 'executed');
+      const executed = current && await byCommitmentAndState.get(current.id, 'executed');
       if (executed) {
         if (challenge.status !== 'clear') return { error: 'The cited evidence remains held.', challenge };
-        if (!readExecutionLink.get(fingerprint)) addExecutionLink.run(fingerprint, current.id);
+        if (!await readExecutionLink.get(fingerprint)) await addExecutionLink.run(fingerprint, current.id);
         return { receipt: JSON.parse(executed.receipt), state: 'executed', commitmentId: current.id };
       }
       const id = current?.id || randomUUID();
       if (!current) {
-        insertCommitment.run(id);
-        addIdentity.run(id, repository, taskKey(action), JSON.stringify(action));
-        addTerm.run(id, taskKey(action));
+        await insertCommitment.run(id);
+        await addIdentity.run(id, repository, taskKey(action), JSON.stringify(action));
+        await addTerm.run(id, taskKey(action));
       }
       if (challenge.status !== 'clear') {
         const counterEvidence = challenge.calls.flatMap((call) => call.counterEvidence || []);
         const reason = challenge.status === 'hold' ? 'counter-evidence' : 'challenge-unavailable';
-        addHold(id, reason, { sourceHash, quote, counterEvidence });
+        await addHold(id, reason, { sourceHash, quote, counterEvidence });
         return {
           error: 'The challenger held this action.',
           commitmentId: id,
-          version: readCommitment.get(id).version,
-          holds: holdDetails(id),
+          version: (await readCommitment.get(id)).version,
+          holds: await holdDetails(id),
           challenge,
-          ...matchCommitments(action),
+          ...await matchCommitments(action),
         };
       }
-      if (pendingHolds.all(id).length)
-        return { error: 'A hold appeared during review.', commitmentId: id, holds: holdDetails(id) };
-      const saved = readFingerprint.get(fingerprint);
+      if ((await pendingHolds.all(id)).length)
+        return { error: 'A hold appeared during review.', commitmentId: id, holds: await holdDetails(id) };
+      const saved = await readFingerprint.get(fingerprint);
       if (saved) {
         const previousDetails = JSON.parse(saved.details);
         if (previousDetails.commitmentId !== id || !['held', 'approved'].includes(saved.state)) {
@@ -249,11 +249,11 @@ export function createApproval(context) {
       const policy = traceGuard(policyInput);
       if (!policy.allowed) return { error: 'TraceGuard blocked approval.', policy: policy.checks, challenge };
       if (current) {
-        transition.run('approved', id);
-        updateIdentity.run(taskKey(action), JSON.stringify(action), id);
-        addTerm.run(id, taskKey(action));
+        await transition.run('approved', id);
+        await updateIdentity.run(taskKey(action), JSON.stringify(action), id);
+        await addTerm.run(id, taskKey(action));
       }
-      appendEvent(id, version, 'approved', {
+      await appendEvent(id, version, 'approved', {
         sourceHash,
         quote,
         start: action.start,
@@ -278,15 +278,15 @@ export function createApproval(context) {
         laterContextHash: later.hash,
         laterContextCount: later.count,
         relatedMentions: mentions,
-        holdResolutions: holdDetails(id),
+        holdResolutions: await holdDetails(id),
         identity: identity || { intent: 'new' },
         confirmed: true,
         ...(sandbox ? { publishEvidence: true } : {}),
       };
       const approvalId = randomUUID(),
         payload = JSON.stringify(details);
-      if (saved) (saved.state === 'held' ? replaceHeld : refresh).run(approvalId, payload, saved.id);
-      else insert.run(approvalId, fingerprint, payload, 'approved');
+      if (saved) await (saved.state === 'held' ? replaceHeld : refresh).run(approvalId, payload, saved.id);
+      else await insert.run(approvalId, fingerprint, payload, 'approved');
       return {
         id: approvalId,
         state: 'approved',

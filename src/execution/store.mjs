@@ -1,13 +1,14 @@
 // @ts-check
-import { DatabaseSync } from 'node:sqlite';
+import { openDatabase } from './database.mjs';
+import { sqliteJudgeQuotaSchema } from '../judge-sandbox.mjs';
 
 /** @typedef {import('node:sqlite').SQLInputValue} SQLInput */
 /** @typedef {{id: string, fingerprint: string, details: string, state: string, receipt: string | null}} Approval */
 /** @typedef {{id: string, version: number, status: string}} Commitment */
 /** @typedef {{id: string, evidence: string, resolution: string | null, resolved_at: string | null}} Hold */
-/** @template Row @typedef {{get: (...args: SQLInput[]) => Row | undefined, all: (...args: SQLInput[]) => Row[]}} Rows */
+/** @template Row @typedef {{get: (...args: SQLInput[]) => Promise<Row | undefined>, all: (...args: SQLInput[]) => Promise<Row[]>}} Rows */
 
-/** @template Row @param {import('node:sqlite').StatementSync} statement @returns {Rows<Row>} */
+/** @template Row @param {ReturnType<Awaited<ReturnType<typeof openDatabase>>['prepare']>} statement @returns {Rows<Row>} */
 const rows = (statement) => /** @type {Rows<Row>} */ (/** @type {unknown} */ (statement));
 
 export const approvalLifetime = 30 * 60 * 1000;
@@ -19,10 +20,17 @@ export function expired(details) {
   return !(end > Date.now());
 }
 
-/** @param {string} path */
+/** @param {Parameters<typeof openDatabase>[0]} path */
 export async function openStore(path) {
-  const db = new DatabaseSync(path);
-  db.exec(`PRAGMA busy_timeout = 5000;
+  const postgres = typeof path !== 'string';
+  /** @param {string} field @param {string} key */
+  const json = (field, key) => {
+    if (postgres) return key === 'action.quote'
+      ? `(${field}::jsonb -> 'action' ->> 'quote')`
+      : `(${field}::jsonb ->> '${key}')`;
+    return `json_extract(${field},'$.${key}')`;
+  };
+  const db = await openDatabase(path, `PRAGMA busy_timeout = 5000;
   CREATE TABLE IF NOT EXISTS approvals (
     id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL UNIQUE, details TEXT NOT NULL,
     state TEXT NOT NULL, receipt TEXT
@@ -49,6 +57,7 @@ export async function openStore(path) {
     evidence TEXT NOT NULL, created_at TEXT NOT NULL, resolved_by TEXT, resolution TEXT, resolved_at TEXT,
     UNIQUE(commitment_id,reason,evidence)
   );
+  ${sqliteJudgeQuotaSchema}
   CREATE INDEX IF NOT EXISTS commitment_holds_pending ON commitment_holds(commitment_id,resolved_at);
   CREATE INDEX IF NOT EXISTS commitment_identities_repository ON commitment_identities(repository);
   CREATE INDEX IF NOT EXISTS approvals_commitment ON approvals(json_extract(details,'$.commitmentId'),state)`);
@@ -68,7 +77,7 @@ export async function openStore(path) {
     "UPDATE approvals SET id = ?, details = ?, state = 'approved' WHERE id = ? AND state = 'held'",
   );
   const suspendApprovals = db.prepare(
-    "UPDATE approvals SET state = 'held' WHERE json_extract(details,'$.commitmentId') = ? AND state = 'approved'",
+    `UPDATE approvals SET state = 'held' WHERE ${json('details', 'commitmentId')} = ? AND state = 'approved'`,
   );
   const record = db.prepare("UPDATE approvals SET state = 'executed', receipt = ? WHERE id = ?");
   /** @type {Rows<Commitment>} */
@@ -93,15 +102,15 @@ export async function openStore(path) {
   /** @type {Rows<{id:string, details:string}>} */
   const legacy = rows(db.prepare(`SELECT c.id,a.details FROM commitments c JOIN approvals a ON c.id = a.fingerprint
     WHERE NOT EXISTS (SELECT 1 FROM commitment_identities i WHERE i.id = c.id)
-      AND json_extract(a.details,'$.repository') = ?`));
+      AND ${json('a.details', 'repository')} = ?`));
   /** @type {Rows<Approval>} */
   const byCommitmentAndState = rows(db.prepare(`SELECT * FROM approvals
-    WHERE json_extract(details,'$.commitmentId') = ? AND state = ? LIMIT 1`));
+    WHERE ${json('details', 'commitmentId')} = ? AND state = ? LIMIT 1`));
   const insertCommitment = db.prepare("INSERT OR IGNORE INTO commitments VALUES (?,1,'approved')");
   const transition = db.prepare('UPDATE commitments SET version = version + 1, status = ? WHERE id = ?');
   /** @type {Rows<{version:number, status:string, evidence:string, occurredAt:string}>} */
   const events = rows(db.prepare(
-    'SELECT version,status,evidence,occurred_at AS occurredAt FROM commitment_events WHERE commitment_id = ? ORDER BY version',
+    'SELECT version,status,evidence,occurred_at AS "occurredAt" FROM commitment_events WHERE commitment_id = ? ORDER BY version',
   ));
   const addEvent = db.prepare('INSERT INTO commitment_events VALUES (?, ?, ?, ?, ?)');
   const storeHold = db.prepare(
@@ -116,36 +125,24 @@ export async function openStore(path) {
   );
   /** @type {Rows<{commitment_id:string}>} */
   const pendingForSource = rows(db.prepare(`SELECT h.commitment_id FROM commitment_holds h JOIN commitment_identities i ON i.id = h.commitment_id
-    WHERE i.repository = ? AND h.resolved_at IS NULL AND json_extract(h.evidence,'$.sourceHash') = ?
-      AND json_extract(h.evidence,'$.quote') = ? LIMIT 1`));
+    WHERE i.repository = ? AND h.resolved_at IS NULL AND ${json('h.evidence', 'sourceHash')} = ?
+      AND ${json('h.evidence', 'quote')} = ? LIMIT 1`));
   const closeHold = db.prepare(
     'UPDATE commitment_holds SET resolved_by = ?, resolution = ?, resolved_at = ? WHERE commitment_id = ? AND id = ? AND resolved_at IS NULL',
   );
   /** @type {Rows<{id:string}>} */
   const sameExcerpt = rows(db.prepare(`SELECT DISTINCT c.id FROM commitments c JOIN commitment_identities i USING(id)
-    JOIN approvals a ON c.id = json_extract(a.details,'$.commitmentId')
-    WHERE i.repository = ? AND a.state = 'approved' AND json_extract(a.details,'$.action.quote') = ?
-    AND json_extract(a.details,'$.sourceHash') <> ?`));
-
-  /** @template T @param {() => T} operation */
-  function atomic(operation) {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = operation();
-      db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  }
+    JOIN approvals a ON c.id = ${json('a.details', 'commitmentId')}
+    WHERE i.repository = ? AND a.state = 'approved' AND ${json('a.details', 'action.quote')} = ?
+    AND ${json('a.details', 'sourceHash')} <> ?`));
+  const backfillTerms = db.prepare('INSERT OR IGNORE INTO commitment_terms SELECT id,task FROM commitment_identities');
 
   /** @param {string} id @param {number} version @param {string} status @param {object} evidence */
   function appendEvent(id, version, status, evidence) {
-    addEvent.run(id, version, status, JSON.stringify(evidence), new Date().toISOString());
+    return addEvent.run(id, version, status, JSON.stringify(evidence), new Date().toISOString());
   }
 
-  return { db, atomic, appendEvent,
+  return { db, atomic: db.atomic, appendEvent, postgres, backfillTerms,
     read, insert, readFingerprint, claim, revokeApproval, refresh, replaceHeld, suspendApprovals, record, readCommitment, readIdentity, listIdentities, listTerms, addTerm, addExecutionLink,
     readExecutionLink, addIdentity, updateIdentity, legacy, byCommitmentAndState, insertCommitment, transition, events, storeHold, readHolds, pendingHolds, pendingForSource, closeHold, sameExcerpt,
   };

@@ -78,3 +78,34 @@ Three settings let a tagged preview evaluate the latency changes independently.
 - `CHALLENGE_EARLY_HOLD=true` returns a verified veto as soon as either model finds it. The other lane can be stopped. A clear result still requires two distinct models to clear the same action.
 
 The developer-written regression batch (pre-registered before the changes) contains 36 cases. It has no live results yet. The published independent benchmark remains the headline.
+
+## Opt-in PostgreSQL execution storage
+
+SQLite is the default. For an isolated preview, set `EXECUTION_STORE=postgres` and provide `EXECUTION_DATABASE_URL` through Secret Manager. Set `EXECUTION_DATABASE_SCHEMA` to a dedicated schema that already exists and is writable by the application database role. The adapter creates the required tables on startup. It uses a PostgreSQL transaction to serialize commitment changes, approval state changes and execution claims across application processes. Only the process that claims the write calls the destination.
+
+Keep the preview's data separate from production. Switching the store starts with the PostgreSQL schema's own state. Existing SQLite approvals and receipts are not copied by the adapter. Confirm the tagged deployment's health reports execution storage ready before doing any writes. Local PostgreSQL 16 testing covered separate application processes, one destination POST from twelve overlapping requests, identical receipts, stale approval rejection, and replay after replacing both processes. Cloud SQL connectivity, Cloud Run failover and shared operational rate limits still require separate verification.
+
+Run the cross-process test against a disposable PostgreSQL database where the test user can create schemas. Set `TEST_EXECUTION_DATABASE_URL` and run `node --test test/postgres-execution.test.mjs`.
+
+## Stop and remove the hackathon Cloud SQL instance
+
+After judging, detach the tagged test revision from Cloud SQL and confirm the production revision uses its own configured storage. If the PostgreSQL state or receipts need to be kept, export them to an approved location and verify the export while the instance is running.
+
+Set the project and instance to the sandbox values. Stop the instance to suspend compute charges while reviewing what to retain. Storage, retained backups, and any allocated IP address can still incur charges.
+
+```sh
+PROJECT=PROJECT_ID
+INSTANCE=tracehandoff-pg-sandbox
+gcloud sql instances describe "$INSTANCE" --project "$PROJECT" \
+  --format='table(name,region,databaseVersion,settings.tier,settings.activationPolicy)'
+gcloud sql instances patch "$INSTANCE" --project "$PROJECT" --activation-policy=NEVER
+```
+
+When the export and retention requirements are satisfied, verify the name again and confirm the deletion at the prompt. Deletion is permanent. If deletion protection is enabled, disable it for this instance immediately before deletion.
+
+```sh
+gcloud sql instances patch "$INSTANCE" --project "$PROJECT" --no-deletion-protection
+gcloud sql instances delete "$INSTANCE" --project "$PROJECT"
+```
+
+Review any retained or final backups and any test-only networking or secrets separately. See [Cloud SQL start and stop instructions](https://docs.cloud.google.com/sql/docs/postgres/start-stop-restart-instance).

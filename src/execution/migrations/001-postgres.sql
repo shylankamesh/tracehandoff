@@ -1,5 +1,4 @@
 -- Initial additive PostgreSQL schema for TraceHandoff execution state.
-BEGIN;
 
 CREATE TABLE IF NOT EXISTS approvals (
   id text PRIMARY KEY,
@@ -80,5 +79,3 @@ CREATE INDEX IF NOT EXISTS judge_claims_time
   ON judge_write_claims (created_at);
 CREATE INDEX IF NOT EXISTS judge_claims_client_time
   ON judge_write_claims (client, created_at);
-
-COMMIT;

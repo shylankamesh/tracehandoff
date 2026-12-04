@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from '../server.mjs';
-import { judgeQuota, judgeRepository } from '../judge-sandbox.mjs';
+import { judgeQuota, judgeRepository, sqliteJudgeQuotaSchema } from '../judge-sandbox.mjs';
 import { clearChallenger, fixtureEvidence } from '../evaluation/scripted-approval.mjs';
 
 const judgeKey = 'a-long-fixture-judge-key-only';
@@ -84,16 +84,17 @@ test('judge writes require public consent and replay one mock issue with a sanit
   assert.ok(published.policy.every((check) => check.passed));
 });
 
-test('judge claims are capped per client per rolling hour and globally per UTC day', () => {
+test('judge claims are capped per client per rolling hour and globally per UTC day', async () => {
   const db = new DatabaseSync(':memory:');
   try {
+    db.exec(sqliteJudgeQuotaSchema);
     const reserve = judgeQuota(db);
     const noon = Date.UTC(2026, 11, 2, 12);
-    for (let i = 0; i < 3; i++) assert.equal(reserve('a' + i, 'client-a', noon), true);
-    assert.equal(reserve('a3', 'client-a', noon + 5), false);
-    for (let i = 3; i < 20; i++) assert.equal(reserve('b' + i, 'new-client-' + i, noon), true);
-    assert.equal(reserve('overflow', 'brand-new-client', noon), false);
-    assert.equal(reserve('tomorrow', 'client-a', noon + 86400000), true);
+    for (let i = 0; i < 3; i++) assert.equal(await reserve('a' + i, 'client-a', noon), true);
+    assert.equal(await reserve('a3', 'client-a', noon + 5), false);
+    for (let i = 3; i < 20; i++) assert.equal(await reserve('b' + i, 'new-client-' + i, noon), true);
+    assert.equal(await reserve('overflow', 'brand-new-client', noon), false);
+    assert.equal(await reserve('tomorrow', 'client-a', noon + 86400000), true);
   } finally {
     db.close();
   }
