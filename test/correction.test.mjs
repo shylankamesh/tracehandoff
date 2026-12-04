@@ -3,6 +3,27 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { challenge } from '../challenger.mjs';
 import { groundedAction, deadlineDate, laterContext, relatedMentions } from '../grounded-action.mjs';
+
+test('grounding selects the later non-overlapping deadline and holds unresolved ambiguity', () => {
+  const quote = 'Priya will review Friday schedule by Friday.';
+  const input = {
+    quote, taskSpan: 'review Friday schedule', ownerSpan: 'Priya', dueSpan: 'Friday',
+    participants: ['Priya'], meetingDate: '2026-12-04',
+  };
+  const selected = groundedAction(quote, input);
+  assert.deepEqual(selected.reasons, []);
+  assert.equal(selected.action.fields.due.start, quote.lastIndexOf('Friday'));
+  for (const span of Object.values(selected.action.fields)) {
+    assert.equal(quote.slice(span.start, span.end), span.quote);
+  }
+  const bothOrders = 'On Friday, Priya will review the schedule due Friday.';
+  const preferred = groundedAction(bothOrders, { ...input, quote: bothOrders, taskSpan: 'review the schedule' });
+  assert.deepEqual(preferred.reasons, []);
+  assert.equal(preferred.action.fields.due.start, bothOrders.lastIndexOf('Friday'));
+  const ambiguous = 'Priya will review the schedule Friday or Friday.';
+  assert.deepEqual(groundedAction(ambiguous, { ...input, quote: ambiguous, taskSpan: 'review the schedule' }),
+    { action: null, reasons: ['ambiguous-fields'] });
+});
 import { traceGuard } from '../traceguard.mjs';
 import { createServer } from '../server.mjs';
 import { fixtureEvidence, clearChallenger } from '../evaluation/scripted-approval.mjs';
@@ -175,7 +196,8 @@ test('hold stays bound to the source until named resolution and a fresh two-call
   ]);
   assert.equal(receipt.operator, 'Fixture reviewer');
   assert.equal(receipt.action.parsedDeadline, '2026-12-04');
-  assert.equal(receipt.holdResolutions.length, 1);
+  assert.equal(receipt.holdResolutions.length, 2);
+  assert.equal(receipt.holdResolutions.find(hold => hold.reason === 'superseded-pending-review').resolution.resolution, 'superseded');
   assert.equal(writes(), 1);
 });
 

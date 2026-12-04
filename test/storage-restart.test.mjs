@@ -91,7 +91,7 @@ test(
       };
       const latest = await request('approve', { ...second, identity: link });
       assert.equal(latest.commitmentId, approved.commitmentId);
-      assert.equal(latest.version, 2);
+      assert.equal(latest.version, 3);
       await request('approve', { ...first, identity: link }, 409);
       await request(approved.id, {}, 409);
       const receipt = await request(latest.id, {}, 201);
@@ -105,8 +105,9 @@ test(
         history.events.map(({ version, status }) => [version, status]),
         [
           [1, 'approved'],
-          [2, 'approved'],
-          [3, 'executed'],
+          [2, 'hold'],
+          [3, 'approved'],
+          [4, 'executed'],
         ],
       );
       assert.deepEqual(await request(latest.id, {}), receipt);

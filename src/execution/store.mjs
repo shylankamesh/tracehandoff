@@ -72,9 +72,12 @@ export async function openStore(path) {
   const revokeApproval = db.prepare(
     "UPDATE approvals SET state = 'revoked' WHERE id = ? AND state = 'approved'",
   );
+  const revokePendingApprovals = db.prepare(
+    `UPDATE approvals SET state = 'revoked' WHERE ${json('details', 'commitmentId')} = ? AND state = 'approved'`,
+  );
   const refresh = db.prepare("UPDATE approvals SET id = ?, details = ? WHERE id = ? AND state = 'approved'");
-  const replaceHeld = db.prepare(
-    "UPDATE approvals SET id = ?, details = ?, state = 'approved' WHERE id = ? AND state = 'held'",
+  const replaceWithdrawn = db.prepare(
+    "UPDATE approvals SET id = ?, details = ?, state = 'approved' WHERE id = ? AND state IN ('held', 'revoked')",
   );
   const suspendApprovals = db.prepare(
     `UPDATE approvals SET state = 'held' WHERE ${json('details', 'commitmentId')} = ? AND state = 'approved'`,
@@ -126,7 +129,7 @@ export async function openStore(path) {
   /** @type {Rows<{commitment_id:string}>} */
   const pendingForSource = rows(db.prepare(`SELECT h.commitment_id FROM commitment_holds h JOIN commitment_identities i ON i.id = h.commitment_id
     WHERE i.repository = ? AND h.resolved_at IS NULL AND ${json('h.evidence', 'sourceHash')} = ?
-      AND ${json('h.evidence', 'quote')} = ? LIMIT 1`));
+      AND ${json('h.evidence', 'quote')} = ? AND h.id <> ? LIMIT 1`));
   const closeHold = db.prepare(
     'UPDATE commitment_holds SET resolved_by = ?, resolution = ?, resolved_at = ? WHERE commitment_id = ? AND id = ? AND resolved_at IS NULL',
   );
@@ -143,7 +146,7 @@ export async function openStore(path) {
   }
 
   return { db, atomic: db.atomic, appendEvent, postgres, backfillTerms,
-    read, insert, readFingerprint, claim, revokeApproval, refresh, replaceHeld, suspendApprovals, record, readCommitment, readIdentity, listIdentities, listTerms, addTerm, addExecutionLink,
+    read, insert, readFingerprint, claim, revokeApproval, revokePendingApprovals, refresh, replaceWithdrawn, suspendApprovals, record, readCommitment, readIdentity, listIdentities, listTerms, addTerm, addExecutionLink,
     readExecutionLink, addIdentity, updateIdentity, legacy, byCommitmentAndState, insertCommitment, transition, events, storeHold, readHolds, pendingHolds, pendingForSource, closeHold, sameExcerpt,
   };
 }

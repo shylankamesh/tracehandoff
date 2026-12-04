@@ -92,7 +92,7 @@ test('two application processes claim one PostgreSQL write and replay one durabl
       intent: 'link', id: first.body.commitmentId, version: first.body.version, revision: candidates.body.revision,
     } });
     assert.equal(latest.status, 200, JSON.stringify(latest.body));
-    assert.equal(latest.body.version, 2);
+    assert.equal(latest.body.version, 3);
     assert.equal((await a.request(first.body.id, {})).status, 409);
 
     const results = await Promise.all(Array.from({ length: 12 }, (_, index) =>
@@ -109,7 +109,7 @@ test('two application processes claim one PostgreSQL write and replay one durabl
     assert.deepEqual(await fresh.request(latest.body.id, {}), { status: 200, body: receipt });
     const timeline = await fresh.request('commitments/' + first.body.commitmentId);
     assert.deepEqual(timeline.body.events.map(({ version, status }) => [version, status]),
-      [[1, 'approved'], [2, 'approved'], [3, 'executed']]);
+      [[1, 'approved'], [2, 'hold'], [3, 'approved'], [4, 'executed']]);
     const bounded = await fresh.request('approve', fixtureEvidence('Mina will restore the damaged mural by Friday.'));
     assert.equal(bounded.status, 409);
     assert.equal(bounded.body.challenge.status, 'unavailable');

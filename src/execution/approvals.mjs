@@ -16,7 +16,7 @@ export function createApproval(context) {
   const { addHold, holdDetails } = holds;
   const { atomic, appendEvent, sameExcerpt, pendingForSource, readFingerprint, readIdentity, pendingHolds,
     byCommitmentAndState, readExecutionLink, addExecutionLink, insertCommitment, addIdentity, addTerm,
-    readCommitment, transition, updateIdentity, replaceHeld, refresh, insert } = store;
+    readCommitment, transition, updateIdentity, replaceWithdrawn, refresh, insert, revokePendingApprovals, closeHold } = store;
 
   /** @param {OperatorRequest} req @param {Response} res */
   async function approve(req, res) {
@@ -72,7 +72,7 @@ export function createApproval(context) {
         .status(409)
         .json({ error: 'Review the exact evidence, related mentions and later notes before approval.', mentions, laterContext: later });
     }
-    const pending = await pendingForSource.get(repository, sourceHash, quote);
+    const pending = await pendingForSource.get(repository, sourceHash, quote, '');
     if (pending)
       return res
         .status(409)
@@ -141,17 +141,43 @@ export function createApproval(context) {
         .status(409)
         .json({ error: 'Confirm whether this is an existing commitment or distinct work.', ...choices });
     }
-    const assigned = selected && await readIdentity.get(selected.id, repository);
-    if (assigned && (await pendingHolds.all(assigned.id)).length) {
-      return res
-        .status(409)
-        .json({
-          error: 'Resolve the existing holds before requesting a fresh challenge.',
-          commitmentId: assigned.id,
-          version: assigned.version,
-          holds: await holdDetails(assigned.id),
-          ...choices,
+    let reviewHold = '';
+    let reviewRevision = choices.revision;
+    let withdrawnApproval = '';
+    if (selected) {
+      const reservation = await atomic(async () => {
+        const latest = await matchCommitments(action);
+        const current = await readIdentity.get(selected.id, repository);
+        if (!current || latest.revision !== choices.revision || current.version !== selected.version) {
+          return { error: 'The proposed link is unrelated or its review is stale.', ...latest };
+        }
+        if ((await pendingHolds.all(current.id)).length) {
+          return {
+            error: 'Resolve the existing holds before requesting a fresh challenge.',
+            commitmentId: current.id, version: current.version, holds: await holdDetails(current.id), ...latest,
+          };
+        }
+        if (await byCommitmentAndState.get(current.id, 'creating')) {
+          return { error: 'An execution claim is already in progress.' };
+        }
+        if (await byCommitmentAndState.get(current.id, 'executed')) {
+          return { holdId: '', withdrawnId: '', revision: latest.revision };
+        }
+        // Retire existing approvals before awaiting replacement challenge results.
+        const sameEvidence = await readFingerprint.get(fingerprint);
+        const withdrawnId = sameEvidence?.state === 'approved' &&
+          JSON.parse(sameEvidence.details).commitmentId === current.id ? sameEvidence.id : '';
+        await revokePendingApprovals.run(current.id);
+        const holdId = await addHold(current.id, 'superseded-pending-review', {
+          sourceHash, quote, operator: req.operator, reviewId: randomUUID(),
         });
+        if (!holdId) throw new Error('The supersession hold could not be recorded.');
+        return { holdId, withdrawnId, revision: (await matchCommitments(action)).revision };
+      });
+      if (reservation.error) return res.status(409).json(reservation);
+      reviewHold = reservation.holdId;
+      reviewRevision = reservation.revision;
+      withdrawnApproval = reservation.withdrawnId;
     }
     const challenge = (await evaluateChallenge?.({ notes, claim: action })) || {
       status: 'unavailable',
@@ -161,10 +187,10 @@ export function createApproval(context) {
     res.locals.providerOutcome = challenge.status;
     const result = await atomic(async () => {
       const latest = await matchCommitments(action);
-      if (latest.revision !== choices.revision)
+      if (latest.revision !== reviewRevision)
         return { error: 'The identity review changed while the challenge was running.', ...latest };
       const current = selected && await readIdentity.get(selected.id, repository);
-      const newerHold = await pendingForSource.get(repository, sourceHash, quote);
+      const newerHold = await pendingForSource.get(repository, sourceHash, quote, reviewHold);
       if (newerHold)
         return {
           error: 'A hold appeared during review.',
@@ -198,12 +224,14 @@ export function createApproval(context) {
           ...await matchCommitments(action),
         };
       }
-      if ((await pendingHolds.all(id)).length)
+      const pendingIds = (await pendingHolds.all(id)).map(({ id }) => id);
+      if (pendingIds.some(hold => hold !== reviewHold) || (reviewHold && !pendingIds.includes(reviewHold)))
         return { error: 'A hold appeared during review.', commitmentId: id, holds: await holdDetails(id) };
       const saved = await readFingerprint.get(fingerprint);
       if (saved) {
         const previousDetails = JSON.parse(saved.details);
-        if (previousDetails.commitmentId !== id || !['held', 'approved'].includes(saved.state)) {
+        const supersededHere = saved.state === 'revoked' && withdrawnApproval === saved.id;
+        if (previousDetails.commitmentId !== id || (!supersededHere && !['held', 'approved'].includes(saved.state))) {
           return { error: 'This evidence is already bound to another approval.' };
         }
         if (
@@ -248,6 +276,10 @@ export function createApproval(context) {
       };
       const policy = traceGuard(policyInput);
       if (!policy.allowed) return { error: 'TraceGuard blocked approval.', policy: policy.checks, challenge };
+      if (reviewHold) {
+        await closeHold.run(req.operator, JSON.stringify({ resolution: 'superseded', note: 'Replacement evidence cleared review.' }),
+          new Date(now).toISOString(), id, reviewHold);
+      }
       if (current) {
         await transition.run('approved', id);
         await updateIdentity.run(taskKey(action), JSON.stringify(action), id);
@@ -285,7 +317,7 @@ export function createApproval(context) {
       };
       const approvalId = randomUUID(),
         payload = JSON.stringify(details);
-      if (saved) await (saved.state === 'held' ? replaceHeld : refresh).run(approvalId, payload, saved.id);
+      if (saved) await (saved.state === 'approved' ? refresh : replaceWithdrawn).run(approvalId, payload, saved.id);
       else await insert.run(approvalId, fingerprint, payload, 'approved');
       return {
         id: approvalId,

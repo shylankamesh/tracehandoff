@@ -58,12 +58,24 @@ Cloud SQL testing observed one mock write from twelve concurrent requests across
 
 Autocannon ran each cell for 20 seconds on isolated tags. These timings characterize application and database behavior with synthetic workloads and no live model calls.
 
+## Independent audit fixes for v1.1.1
+
+The independent audit identified the three defects below. The fixes preserve exact-evidence and fail-closed checks. Production hedging stays off.
+
+| Finding | Fix and regression coverage |
+| --- | --- |
+| A clear hedge reply could discard a verified objection from the other attempt. | Once both attempts are in flight, a verified objection wins immediately. A clear waits for the other attempt's bounded result. Scripted tests cover fast clear with slow objection, fast objection, both clear, clear with failure, failure with objection, timeout, and an unverified quote. |
+| A linked commitment's old approval could be executed while the replacement challenge was running. | The confirmed link atomically revokes pending approvals and records a `superseded-pending-review` hold before waiting for replacement challenge results. Only successful review can replace that hold with a new approval. Deferred-challenger tests on SQLite and PostgreSQL attempt the old write while the challenge is pending, then exercise both clear and held results. The PostgreSQL two-process test also checks the new hold in the persisted timeline and verifies one write with identical receipt replay. |
+| A repeated field always resolved to the first substring, even when that occurrence overlapped another field. | Grounding considers exact occurrences within the existing evidence windows. It selects a unique non-overlapping assignment, preferring a deadline after the task when otherwise ambiguous. If ambiguity remains, it holds with `ambiguous-fields`. Tests cover a repeated Friday deadline, the ordering preference, and an unresolved ambiguity. |
+
+All 90 local tests passed with the PostgreSQL integration tests enabled, including the SQLite cases and the two-process PostgreSQL test. Lint, typecheck, the production build, the desktop Chromium walkthrough, and the mobile WebKit walkthrough passed.
+
 ## Known limits
 
 - Both challengers are Gemini models, so their errors can be correlated. We measure disagreement where both replies can be compared and require the operator to acknowledge later notes when present. A non-Gemini challenger is the next step.
 - Operator identity is a shared workspace key and an operator label. Per-user SSO/OIDC is the next step.
 - The test Cloud SQL instance is a single-zone `db-f1-micro` with automatic backups and no high availability. The two-process test verified receipt replay after replacing the app processes. Cloud SQL failover has not been verified. SQLite remains the default.
-- Extraction can put the deadline inside the task span. Exact trailing deadlines can be trimmed. Any remaining overlap holds the action. Unparsed dates also hold it, including the three phrases that failed in Run 2.
+- Extraction can put the deadline inside the task span. Exact trailing deadlines can be trimmed, and repeated field text can now resolve to a unique non-overlapping occurrence. Remaining overlap or ambiguity holds the action. Unparsed dates also hold it, including the three phrases that failed in Run 2.
 - The test corpora are synthetic. Results depend on the completeness of the supplied notes.
 
 ## Local verification

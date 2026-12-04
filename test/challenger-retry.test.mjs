@@ -87,7 +87,7 @@ test('early hold still requires both clear results and holds when the other mode
   assert.equal((await result).status, 'unavailable');
 });
 
-test('same-model hedge can win and aborts the original attempt', async () => {
+test('a clear hedge can win after the original attempt times out', async () => {
   let primary;
   let launches = 0;
   const model = { name: 'hedged', generate: ({ signal }) => {
@@ -97,12 +97,48 @@ test('same-model hedge can win and aborts the original attempt', async () => {
     }
     return Promise.resolve({ counterEvidence: [] });
   } };
-  const outcome = await challenge(input, [model, clear], { hedgeAfterMs: 2 });
+  const outcome = await challenge(input, [model, clear], { hedgeAfterMs: 2, timeoutMs: 30 });
   assert.equal(outcome.status, 'clear');
   assert.equal(launches, 2);
   assert.deepEqual(outcome.calls[0].hedges, [{ winner: 'hedge' }]);
   assert.equal(primary.aborted, true);
 });
+
+const clearReply = { counterEvidence: [] };
+const vetoReply = { counterEvidence: [{ quote: input.notes, relation: 'cancels' }] };
+
+for (const [label, first, second, expected] of [
+  ['fast clear and slow objection', clearReply, vetoReply, 'hold'],
+  ['fast objection', vetoReply, null, 'hold'],
+  ['both clear', clearReply, clearReply, 'clear'],
+  ['clear and failure', clearReply, http(503), 'clear'],
+  ['failure and objection', http(503), vetoReply, 'hold'],
+]) {
+  test('hedging preserves verified vetoes: ' + label, { timeout: 2000 }, async () => {
+    const launched = Promise.withResolvers();
+    const replies = [Promise.withResolvers(), Promise.withResolvers()];
+    const signals = [];
+    const model = { name: 'duplicated', generate: ({ signal }) => {
+      signals.push(signal);
+      if (signals.length === 2) launched.resolve();
+      return replies[signals.length - 1].promise;
+    } };
+    const settle = (index, value) => value instanceof Error ? replies[index].reject(value) : replies[index].resolve(value);
+    let finished = false;
+    const result = challenge(input, [model, clear], { hedgeAfterMs: 1, earlyHold: true })
+      .then(value => { finished = true; return value; });
+    await launched.promise;
+    settle(0, first);
+    if (second) {
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(finished, false);
+      settle(1, second);
+    }
+    const outcome = await result;
+    assert.equal(outcome.status, expected);
+    if (!second) assert.ok(signals[1].aborted);
+  });
+}
 
 test('unverified hedge cannot beat an exact primary objection', async () => {
   const original = Promise.withResolvers();
