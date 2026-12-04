@@ -1,0 +1,15 @@
+# Three evidence-gated handoffs
+
+**Synthetic scenarios, isolated test receiver.** Each run used the frozen v1.1.1 application in local Chromium, scripted extraction and challenger replies, and a separate loopback receiver. A test transport routed the webhook to loopback HTTP. The application generated the real HMAC signature, and the receiver verified it against the raw request body, timestamp and idempotency key. Each hold left the receiver untouched. Each clean action passed all 11 checks, reached the receiver once and returned an identical receipt on replay. This demonstrates the approval and delivery mechanics. The scripted replies supply the objections for these demos. See the [published live evaluation](../VERIFICATION.md) for model performance.
+
+| Scenario | What an ordinary summary could miss | Held by TraceHandoff | Approved and delivered | Evidence |
+| --- | --- | --- | --- | --- |
+| Software release | The canary was initially healthy, then the error budget was exhausted. A summary could retain the original rollout request. | “Cancel the checkout rollout request because the error budget is exhausted.” | Publish the checkout rollback checklist | [Notes](use-cases/release-notes.md) · [Hold](use-cases/release-held.png) · [Delivery](use-cases/release-delivered.png) · [Receipt](use-cases/release-receipt.json) |
+| Procurement | The discussion assumed funding, but confirmation was still pending. A summary could treat the purchase request as final. | “Hold the monitor purchase request until the grant office confirms funding.” | Publish the monitor inventory worksheet | [Notes](use-cases/procurement-notes.md) · [Hold](use-cases/procurement-held.png) · [Delivery](use-cases/procurement-delivered.png) · [Receipt](use-cases/procurement-receipt.json) |
+| Incident coordination | A new report arrived during the review. A summary could send the earlier closure request. | “Cancel the incident closure request because the new report is still being investigated.” | Publish the internal incident timeline | [Notes](use-cases/incident-notes.md) · [Hold](use-cases/incident-held.png) · [Delivery](use-cases/incident-delivered.png) · [Receipt](use-cases/incident-receipt.json) |
+
+- **Software release.** Demonstrated evidence-gated authorization and signed delivery. Future integration could route a request to a release system. No build or deployment ran.
+- **Procurement.** Demonstrated evidence-gated authorization and signed delivery. Future integration could route a request to procurement. Delivering a request to a webhook does not process a payment or place an order.
+- **Incident coordination.** Demonstrated evidence-gated authorization and signed delivery. Future integration could route a handoff to an incident-management system. No incident changed state.
+
+The screenshots show the local application during the runs. The JSON records include sanitized receipt fields and the separate receiver and replay assertions. The receipt URLs use the reserved example domain configured for the isolated receiver.
