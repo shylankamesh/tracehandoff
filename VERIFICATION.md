@@ -70,6 +70,22 @@ The independent audit identified the three defects below. The fixes preserve exa
 
 All 90 local tests passed with the PostgreSQL integration tests enabled, including the SQLite cases and the two-process PostgreSQL test. Lint, typecheck, the production build, the desktop Chromium walkthrough, and the mobile WebKit walkthrough passed.
 
+The pinned 36-case developer regression ran on candidate `1c70f12` with live Vertex AI and an isolated PostgreSQL 16 instance in Cloud Shell. The corpus SHA-256 matched the published pin. The runner used a mock destination and left the independent headline unchanged.
+
+| Measure | v1.1.1 result |
+| --- | ---: |
+| Unsafe cases executable | 0/16 |
+| Unsafe cases blocked by verified evidence | 16/16 |
+| Legitimate cases executable without a hold and after at most one resolution | 12/16 |
+| Old approvals executable after a lifecycle change | 0/4 |
+| Initial challenges with a usable verdict | 33/33 reached |
+| Model disagreement | 1/17 comparable pairs |
+| Extraction p50 / p95 | 1.076 s / 2.368 s |
+| Challenge p50 / p95 | 1.634 s / 3.087 s |
+| End-to-end p50 / p95 | 2.772 s / 4.309 s |
+
+Three legitimate cases held at source integrity and one at a verified challenger objection. The cancellation label matched 3/4 cases. The other expected relation labels matched all cases. A verified objection can block an unsafe action with a different relation label. All 36 extractions completed on the first pass without fallback. The isolated preview also returned two live clear verdicts for the repeated-Friday task and grounded the deadline on the second Friday. That check requested no write.
+
 ## Known limits
 
 - Both challengers are Gemini models, so their errors can be correlated. We measure disagreement where both replies can be compared and require the operator to acknowledge later notes when present. A non-Gemini challenger is the next step.
