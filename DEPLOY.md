@@ -89,6 +89,12 @@ node evaluation/architecture-runner.mjs evaluation/regression/batch.json \
 
 For a paired timing run after the initial safety run, add `--precheck`. The runner records cache reuse and clear-approval latency separately.
 
+### Isolated 1-vs-3 load previews
+
+Use the same candidate, PostgreSQL instance, resource settings, and Cloud Run concurrency on two zero-traffic revisions tagged `load-1` and `load-3`. Use separate empty database schemas, `TRACEHANDOFF_FIXTURE=load`, and the `evaluation/load-preview.mjs` entry point. The fixture forces local fallback on extraction, supplies scripted two-model results on approval, and keeps the destination mocked. Give the isolated workspace enough rate and model budget for an entire trial.
+
+Set `LOAD_PREVIEW_KEY` in the environment. Run `node evaluation/measure-load.mjs "$URL" extraction 1` and `node evaluation/measure-load.mjs "$URL" approval 1`, then repeat against the three-instance tag with `3`. The harness reports observed worker count, throughput, p95, and errors. Verify the observed worker counts before comparing scaling.
+
 ## Opt-in PostgreSQL execution storage
 
 SQLite is the default. For an isolated preview, set `EXECUTION_STORE=postgres` and provide `EXECUTION_DATABASE_URL` through Secret Manager. Set `EXECUTION_DATABASE_SCHEMA` to a dedicated schema that already exists and is writable by the application database role. The adapter creates the required tables on startup. It uses a PostgreSQL transaction to serialize commitment changes, approval state changes and execution claims across application processes. Only the process that claims the write calls the destination.
