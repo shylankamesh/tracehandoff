@@ -2,9 +2,9 @@
 
 **TraceHandoff is a safety layer that stops AI agents from taking actions they can't prove.**
 
-[Live demo](https://tracehandoff-6qnzh7osla-el.a.run.app) · [v1.1.0 source](https://github.com/shylankamesh/tracehandoff/tree/v1.1.0) · [Release pull request](https://github.com/shylankamesh/tracehandoff/pull/1) · [Verification report](VERIFICATION.md)
+[Live demo](https://tracehandoff-6qnzh7osla-el.a.run.app) · [v1.1.1 source](https://github.com/shylankamesh/tracehandoff/tree/v1.1.1) · [v1.1.1 release pull request](https://github.com/shylankamesh/tracehandoff/pull/4) · [Verification report](VERIFICATION.md)
 
-**Demo video** [Paste final public video URL here]
+**Technical walkthrough video pending.** Add the public or unlisted 2–4 minute walkthrough before submitting.
 
 ## What it does
 

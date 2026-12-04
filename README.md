@@ -6,7 +6,7 @@
 
 Each external action requires exact source evidence, two clear challenge responses, and a named human approval. Any failed check holds the action for review.
 
-[Open the offline walkthrough](https://shylankamesh.github.io/tracehandoff/) · [Inspect the historical GitHub receipt](public/execution-evidence.json) · [Read the verification report](VERIFICATION.md)
+[Open the live demo](https://tracehandoff-6qnzh7osla-el.a.run.app/) · [v1.1.1 source](https://github.com/shylankamesh/tracehandoff/tree/v1.1.1) · [Run the offline build locally](#offline-build) · [Read the verification report](VERIFICATION.md)
 
 ## What TraceHandoff adds
 
