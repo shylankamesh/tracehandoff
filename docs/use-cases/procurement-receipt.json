@@ -1,0 +1,70 @@
+{
+  "label": "synthetic scenario, isolated test receiver",
+  "challengers": "scripted",
+  "scenario": "Procurement",
+  "hold": {
+    "httpStatus": 409,
+    "policy": "challenge",
+    "verifiedQuote": "Hold the monitor purchase request until the grant office confirms funding.",
+    "webhookRequests": 0
+  },
+  "delivery": {
+    "httpStatus": 201,
+    "signatureVerified": true,
+    "webhookRequests": 1,
+    "replayIdentical": true,
+    "receipt": {
+      "id": "1ce3d4f7-4c15-448d-927c-ab6f119af2e7",
+      "issueUrl": "https://isolated-receiver.example.test/commitments/1ce3d4f7-4c15-448d-927c-ab6f119af2e7",
+      "operator": "Synthetic operator",
+      "approvedAt": "2026-12-04T09:56:01.122Z",
+      "executedAt": "2026-12-04T09:56:01.199Z",
+      "policy": [
+        {
+          "id": "source-integrity",
+          "passed": true
+        },
+        {
+          "id": "grounded-fields",
+          "passed": true
+        },
+        {
+          "id": "challenge",
+          "passed": true
+        },
+        {
+          "id": "related-mentions",
+          "passed": true
+        },
+        {
+          "id": "later-context",
+          "passed": true
+        },
+        {
+          "id": "holds",
+          "passed": true
+        },
+        {
+          "id": "current-commitment",
+          "passed": true
+        },
+        {
+          "id": "human-authorization",
+          "passed": true
+        },
+        {
+          "id": "approval-state",
+          "passed": true
+        },
+        {
+          "id": "authorized-destination",
+          "passed": true
+        },
+        {
+          "id": "execution-claim",
+          "passed": true
+        }
+      ]
+    }
+  }
+}

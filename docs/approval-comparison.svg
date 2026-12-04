@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-labelledby="title desc">
+  <title id="title">Human approval and TraceHandoff</title>
+  <desc id="desc">In ordinary approval, reviewers may catch mistakes they notice in the summary or notes. TraceHandoff surfaces exact evidence and later notes, checks for quoted counter-evidence, then binds approval to the current version.</desc>
+  <rect width="960" height="330" rx="23" fill="#111f32"/>
+  <g font-family="system-ui,sans-serif" fill="#ecf5ff">
+    <text x="36" y="55" font-size="31" font-weight="700">What does the reviewer get to see?</text>
+    <rect x="34" y="82" width="432" height="217" rx="15" fill="#1a2b43" stroke="#516782"/>
+    <rect x="484" y="82" width="442" height="217" rx="15" fill="#18323f" stroke="#508487"/>
+    <text x="56" y="125" font-size="26" font-weight="700" fill="#fbd49a">Ordinary human approval</text>
+    <text x="56" y="171" font-size="22">Review the proposal and notes</text>
+    <text x="56" y="207" font-size="22">Catch a change the reviewer spots</text>
+    <text x="56" y="243" font-size="22">Approve or hold manually</text>
+    <text x="507" y="125" font-size="26" font-weight="700" fill="#92e5c8">TraceHandoff</text>
+    <text x="507" y="171" font-size="22">Review exact spans and later notes</text>
+    <text x="507" y="207" font-size="22">Hold on verified veto or failed check</text>
+    <text x="507" y="243" font-size="22">Recheck the version before writing</text>
+    <text x="507" y="275" font-size="18" fill="#b7d7dc">Replay returns the stored receipt</text>
+  </g>
+</svg>

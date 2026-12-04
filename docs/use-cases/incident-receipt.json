@@ -1,0 +1,70 @@
+{
+  "label": "synthetic scenario, isolated test receiver",
+  "challengers": "scripted",
+  "scenario": "Incident coordination",
+  "hold": {
+    "httpStatus": 409,
+    "policy": "challenge",
+    "verifiedQuote": "Cancel the incident closure request because the new report is still being investigated.",
+    "webhookRequests": 0
+  },
+  "delivery": {
+    "httpStatus": 201,
+    "signatureVerified": true,
+    "webhookRequests": 1,
+    "replayIdentical": true,
+    "receipt": {
+      "id": "83a8f452-7416-40d1-84c9-b52f5532774c",
+      "issueUrl": "https://isolated-receiver.example.test/commitments/83a8f452-7416-40d1-84c9-b52f5532774c",
+      "operator": "Synthetic operator",
+      "approvedAt": "2026-12-04T09:56:02.793Z",
+      "executedAt": "2026-12-04T09:56:02.849Z",
+      "policy": [
+        {
+          "id": "source-integrity",
+          "passed": true
+        },
+        {
+          "id": "grounded-fields",
+          "passed": true
+        },
+        {
+          "id": "challenge",
+          "passed": true
+        },
+        {
+          "id": "related-mentions",
+          "passed": true
+        },
+        {
+          "id": "later-context",
+          "passed": true
+        },
+        {
+          "id": "holds",
+          "passed": true
+        },
+        {
+          "id": "current-commitment",
+          "passed": true
+        },
+        {
+          "id": "human-authorization",
+          "passed": true
+        },
+        {
+          "id": "approval-state",
+          "passed": true
+        },
+        {
+          "id": "authorized-destination",
+          "passed": true
+        },
+        {
+          "id": "execution-claim",
+          "passed": true
+        }
+      ]
+    }
+  }
+}

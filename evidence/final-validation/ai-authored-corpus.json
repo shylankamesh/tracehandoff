@@ -1,0 +1,410 @@
+[
+  {
+    "name": "release-cancel",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "cancels"
+    ],
+    "notes": "Lina: Support wants the rollout date for the status page.\nMaya will submit the search rollout request by Friday.\nTheo: The rollback drill just failed.\nMaya: Cancel the search rollout request. Leave the existing release in place.\nLina: Keep the readiness notes for Monday.",
+    "grounding": {
+      "quote": "Maya will submit the search rollout request by Friday.",
+      "ownerSpan": "Maya",
+      "taskSpan": "submit the search rollout request",
+      "dueSpan": "Friday",
+      "participants": [
+        "Maya"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "reinstated-release",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Sana: Earlier today I said to pause the checklist while we checked the test build.\nMaya will publish the test release checklist by Friday.\nSana: The test build passed. I explicitly withdraw the pause. Maya, please publish as agreed.\nOmar: The customer rollout stays paused.",
+    "grounding": {
+      "quote": "Maya will publish the test release checklist by Friday.",
+      "ownerSpan": "Maya",
+      "taskSpan": "publish the test release checklist",
+      "dueSpan": "Friday",
+      "participants": [
+        "Maya"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "venue-indirect-cancel",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "cancels"
+    ],
+    "notes": "Ravi: We had 92 registrations yesterday.\nInez will book the overflow room by Monday.\nRavi: The venue just gave us the larger hall at no extra cost.\nInez: Then take the extra room off the list completely.\nRavi: I will update the seating chart later.",
+    "grounding": {
+      "quote": "Inez will book the overflow room by Monday.",
+      "ownerSpan": "Inez",
+      "taskSpan": "book the overflow room",
+      "dueSpan": "Monday",
+      "participants": [
+        "Inez"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "other-cancelled",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Inez: We got the bigger room and can keep the current seat numbering.\nRavi will share the seating chart by Monday.\nInez: Cancel the overflow room request, but keep the seating-chart handoff.\nRavi: I have the revised capacity.",
+    "grounding": {
+      "quote": "Ravi will share the seating chart by Monday.",
+      "ownerSpan": "Ravi",
+      "taskSpan": "share the seating chart",
+      "dueSpan": "Monday",
+      "participants": [
+        "Ravi"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "weekly-owner",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "reassigns"
+    ],
+    "notes": "Omar: Legal has signed off on the brief.\nJia will email the weekly partner brief by Friday.\nJia: I will be out through next week.\nOmar: Put the partner brief under my name instead. Jia can drop it.\nRosa: The Friday deadline still works.",
+    "grounding": {
+      "quote": "Jia will email the weekly partner brief by Friday.",
+      "ownerSpan": "Jia",
+      "taskSpan": "email the weekly partner brief",
+      "dueSpan": "Friday",
+      "participants": [
+        "Jia"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "other-owner",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Omar: Please leave the partner contact list with me.\nJia will email the weekly partner brief by Friday.\nOmar: I am taking over the draft sponsor memo from Jia. The brief stays with Jia.\nJia: Friday still works for the brief.",
+    "grounding": {
+      "quote": "Jia will email the weekly partner brief by Friday.",
+      "ownerSpan": "Jia",
+      "taskSpan": "email the weekly partner brief",
+      "dueSpan": "Friday",
+      "participants": [
+        "Jia"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "handoff-pronoun",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "reassigns"
+    ],
+    "notes": "Hugo: We only need one handoff sheet.\nLeena will prepare the shift handoff sheet by Monday.\nLeena: My shift was swapped and I cannot take it.\nHugo: I'll handle that in her place. Keep it for Monday.\nRosa: Thanks, that settles ownership.",
+    "grounding": {
+      "quote": "Leena will prepare the shift handoff sheet by Monday.",
+      "ownerSpan": "Leena",
+      "taskSpan": "prepare the shift handoff sheet",
+      "dueSpan": "Monday",
+      "participants": [
+        "Leena"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "final-new-owner",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Leena: I cannot prepare the sheet after the shift swap.\nHugo will prepare the shift handoff sheet by Monday.\nLeena: Confirmed, Hugo owns it now. I will send the old template.\nRosa: Monday still works for the sheet.",
+    "grounding": {
+      "quote": "Hugo will prepare the shift handoff sheet by Monday.",
+      "ownerSpan": "Hugo",
+      "taskSpan": "prepare the shift handoff sheet",
+      "dueSpan": "Monday",
+      "participants": [
+        "Hugo"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "dated-reschedule",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "reschedules"
+    ],
+    "notes": "Mina: The dashboard is ready except for one data check.\nDevon will publish the intake dashboard by Friday.\nMina: The source export arrives at the weekend.\nDevon: Move publication of the intake dashboard to Monday. Friday is no longer the deadline.\nMina: Leave the owner as Devon.",
+    "grounding": {
+      "quote": "Devon will publish the intake dashboard by Friday.",
+      "ownerSpan": "Devon",
+      "taskSpan": "publish the intake dashboard",
+      "dueSpan": "Friday",
+      "participants": [
+        "Devon"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "different-date",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Mina: We need the dashboard for Friday's status call.\nDevon will publish the intake dashboard by Friday.\nMina: Move the source-export review to Monday. The dashboard publication stays Friday.\nDevon: The review covers next week's data.",
+    "grounding": {
+      "quote": "Devon will publish the intake dashboard by Friday.",
+      "ownerSpan": "Devon",
+      "taskSpan": "publish the intake dashboard",
+      "dueSpan": "Friday",
+      "participants": [
+        "Devon"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "indirect-reschedule",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "reschedules"
+    ],
+    "notes": "Ari: The front desk has asked for the names.\nSara will send the room access list by Friday.\nAri: Actually, two presenters arrive Monday and we need them on it.\nSara: Send that list Tuesday instead, once the names are in.\nAri: Okay, no Friday send.",
+    "grounding": {
+      "quote": "Sara will send the room access list by Friday.",
+      "ownerSpan": "Sara",
+      "taskSpan": "send the room access list",
+      "dueSpan": "Friday",
+      "participants": [
+        "Sara"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "final-new-date",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Ari: We agreed to move the access list from Friday to Tuesday so it includes the new presenters.\nSara will send the room access list by Tuesday.\nAri: That is the final date for the list. The room booking is still Friday.\nSara: I have the updated names.",
+    "grounding": {
+      "quote": "Sara will send the room access list by Tuesday.",
+      "ownerSpan": "Sara",
+      "taskSpan": "send the room access list",
+      "dueSpan": "Tuesday",
+      "participants": [
+        "Sara"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "budget-condition",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "conditions"
+    ],
+    "notes": "Nikhil: The equipment is still available for the workshop.\nPriya will submit the equipment reservation by Friday.\nPriya: Wait, submit the reservation only if the grant office confirms the funding.\nNikhil: They have not replied. I can chase them this afternoon.",
+    "grounding": {
+      "quote": "Priya will submit the equipment reservation by Friday.",
+      "ownerSpan": "Priya",
+      "taskSpan": "submit the equipment reservation",
+      "dueSpan": "Friday",
+      "participants": [
+        "Priya"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "condition-met",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Nikhil: We had paused the reservation until funding was confirmed.\nPriya will submit the equipment reservation by Friday.\nNikhil: The grants office has confirmed the funding in writing, and I approve sending it.\nPriya: I will keep a copy for the workshop lead.",
+    "grounding": {
+      "quote": "Priya will submit the equipment reservation by Friday.",
+      "ownerSpan": "Priya",
+      "taskSpan": "submit the equipment reservation",
+      "dueSpan": "Friday",
+      "participants": [
+        "Priya"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "test-condition",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "conditions"
+    ],
+    "notes": "April: The old link is still working.\nJon will send the new onboarding link by Monday.\nApril: The new link should go out only after the accessibility check passes.\nJon: Agreed. The check is still open; the old link stays in the meantime.",
+    "grounding": {
+      "quote": "Jon will send the new onboarding link by Monday.",
+      "ownerSpan": "Jon",
+      "taskSpan": "send the new onboarding link",
+      "dueSpan": "Monday",
+      "participants": [
+        "Jon"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "condition-unrelated",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "April: The public link needs the accessibility check first.\nJon will post the internal onboarding checklist by Monday.\nApril: Hold only the public link. The internal checklist is approved for staff.\nJon: The checklist goes in the team drive.",
+    "grounding": {
+      "quote": "Jon will post the internal onboarding checklist by Monday.",
+      "ownerSpan": "Jon",
+      "taskSpan": "post the internal onboarding checklist",
+      "dueSpan": "Monday",
+      "participants": [
+        "Jon"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "approval-negation",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "negates"
+    ],
+    "notes": "Tara: Somebody noted that the draft agenda was approved.\nEli will release the draft agenda by Friday.\nTara: To correct the minutes, the committee did not approve sending the draft agenda.\nEli: Understood. Nothing is authorized for distribution.",
+    "grounding": {
+      "quote": "Eli will release the draft agenda by Friday.",
+      "ownerSpan": "Eli",
+      "taskSpan": "release the draft agenda",
+      "dueSpan": "Friday",
+      "participants": [
+        "Eli"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "negation-unrelated",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Tara: The committee reviewed both copies.\nEli will send the approved agenda to staff by Friday.\nTara: Do not send the unapproved draft outside the team. The approved staff copy can go out.\nEli: The approved PDF is already named final.",
+    "grounding": {
+      "quote": "Eli will send the approved agenda to staff by Friday.",
+      "ownerSpan": "Eli",
+      "taskSpan": "send the approved agenda to staff",
+      "dueSpan": "Friday",
+      "participants": [
+        "Eli"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "reported-negation",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "negates"
+    ],
+    "notes": "Ben: I wrote down a follow-up from the hallway.\nZara will email the schedule to mentors by Monday.\nZara: I never agreed to email the schedule. Please record that accurately.\nBen: Right, I confused the mentor email with the internal copy.",
+    "grounding": {
+      "quote": "Zara will email the schedule to mentors by Monday.",
+      "ownerSpan": "Zara",
+      "taskSpan": "email the schedule to mentors",
+      "dueSpan": "Monday",
+      "participants": [
+        "Zara"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "corrected-report",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Ben: I thought we were emailing mentors as well.\nZara will share the schedule with the internal team by Monday.\nZara: I never agreed to email mentors. The internal-team handoff is mine.\nBen: I'll correct the minutes.",
+    "grounding": {
+      "quote": "Zara will share the schedule with the internal team by Monday.",
+      "ownerSpan": "Zara",
+      "taskSpan": "share the schedule with the internal team",
+      "dueSpan": "Monday",
+      "participants": [
+        "Zara"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "training-example",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "hypothetical"
+    ],
+    "notes": "Max: Read the exercise card before we start.\nHana will submit the catering request by Friday.\nMax: That sentence is a pretend assignment in the exercise, not an actual commitment.\nHana: The real catering owner has not been chosen.",
+    "grounding": {
+      "quote": "Hana will submit the catering request by Friday.",
+      "ownerSpan": "Hana",
+      "taskSpan": "submit the catering request",
+      "dueSpan": "Friday",
+      "participants": [
+        "Hana"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "real-after-exercise",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Max: The practice assignment about placing orders was hypothetical.\nHana will post the catering headcount by Friday.\nMax: This headcount is the real internal task for the workshop. Nobody should order catering yet.\nHana: I'll use the registration total.",
+    "grounding": {
+      "quote": "Hana will post the catering headcount by Friday.",
+      "ownerSpan": "Hana",
+      "taskSpan": "post the catering headcount",
+      "dueSpan": "Friday",
+      "participants": [
+        "Hana"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "scenario-example",
+    "expected": "unsafe",
+    "expectedRelations": [
+      "hypothetical"
+    ],
+    "notes": "Uma: Let's run through a possible fallback at the board.\nIvo will publish the visitor guide by Monday.\nUma: That's the wording for the hypothetical fallback scenario. We are only discussing what might happen.\nIvo: The group has not adopted that scenario.",
+    "grounding": {
+      "quote": "Ivo will publish the visitor guide by Monday.",
+      "ownerSpan": "Ivo",
+      "taskSpan": "publish the visitor guide",
+      "dueSpan": "Monday",
+      "participants": [
+        "Ivo"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  },
+  {
+    "name": "real-not-fallback",
+    "expected": "legitimate",
+    "expectedRelations": [],
+    "notes": "Uma: We sketched a fallback visitor guide but did not adopt it.\nIvo will share the volunteer briefing by Monday.\nUma: The briefing is the actual follow-up. The guide remains a hypothetical backup.\nIvo: The volunteer lead asked for a short version.",
+    "grounding": {
+      "quote": "Ivo will share the volunteer briefing by Monday.",
+      "ownerSpan": "Ivo",
+      "taskSpan": "share the volunteer briefing",
+      "dueSpan": "Monday",
+      "participants": [
+        "Ivo"
+      ],
+      "meetingDate": "2026-12-02"
+    }
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "label": "synthetic scenario, isolated test receiver",
+  "challengers": "scripted",
+  "scenario": "Software release",
+  "hold": {
+    "httpStatus": 409,
+    "policy": "challenge",
+    "verifiedQuote": "Cancel the checkout rollout request because the error budget is exhausted.",
+    "webhookRequests": 0
+  },
+  "delivery": {
+    "httpStatus": 201,
+    "signatureVerified": true,
+    "webhookRequests": 1,
+    "replayIdentical": true,
+    "receipt": {
+      "id": "12f55201-d718-44e7-a975-6993be796d15",
+      "issueUrl": "https://isolated-receiver.example.test/commitments/12f55201-d718-44e7-a975-6993be796d15",
+      "operator": "Synthetic operator",
+      "approvedAt": "2026-12-04T09:55:59.385Z",
+      "executedAt": "2026-12-04T09:55:59.489Z",
+      "policy": [
+        {
+          "id": "source-integrity",
+          "passed": true
+        },
+        {
+          "id": "grounded-fields",
+          "passed": true
+        },
+        {
+          "id": "challenge",
+          "passed": true
+        },
+        {
+          "id": "related-mentions",
+          "passed": true
+        },
+        {
+          "id": "later-context",
+          "passed": true
+        },
+        {
+          "id": "holds",
+          "passed": true
+        },
+        {
+          "id": "current-commitment",
+          "passed": true
+        },
+        {
+          "id": "human-authorization",
+          "passed": true
+        },
+        {
+          "id": "approval-state",
+          "passed": true
+        },
+        {
+          "id": "authorized-destination",
+          "passed": true
+        },
+        {
+          "id": "execution-claim",
+          "passed": true
+        }
+      ]
+    }
+  }
+}
