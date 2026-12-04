@@ -120,6 +120,12 @@ Select **Run guided demo** to load the scripted extraction. Then open **TraceGua
 
 The verifier checks exact excerpts, sentence context and explicit owner/deadline patterns. The accepted title uses the source statement. If repeated text occurs in both tentative and confirmed contexts, only a unique compatible occurrence can pass. History lives in the browser and suggests possible matches using words and a small map of equivalent terms. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
 
+## Real execution evidence
+
+A temporary v1.1.1 preview ran the live two-model challenge on synthetic meeting notes. The named operator acknowledged the later context and approved the commitment. All 11 policy checks passed, TraceHandoff created one GitHub issue, and replay and duplicate requests returned the same receipt. The preview was removed after the run. Public writes are disabled on the production demo.
+
+[Public sandbox issue](https://github.com/shylankamesh/tracehandoff-judge-sandbox/issues/1) · [33-second recording](docs/ui/real-write.mp4) · [Sanitized receipt JSON](evidence/results/real-write-receipt.json)
+
 ## Optional GitHub execution
 
 TraceGuard sends full notes to two different Gemini models in parallel. Any exact counter-excerpt or unavailable check blocks approval. The operator confirms the span fields, acknowledges each related mention, and separately acknowledges the complete block of statements after the commitment. This block includes statements without shared words. Its hash and statement count are recorded with the approval and receipt. An empty later block requires no acknowledgement. Identity suggestions require a version-bound link or distinct choice. An authenticated lifecycle request puts the selected commitment on hold and withdraws any unclaimed approvals, including when the proposed status cannot be verified. A named resolution with a reason unlocks a fresh review. It cannot override a new veto.

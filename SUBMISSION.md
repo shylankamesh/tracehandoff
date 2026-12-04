@@ -14,6 +14,12 @@ Meeting notes mix decisions, suggestions, conditions, and cancellations. A task 
 
 Open the live demo and select **Run guided demo**. In **TraceGuard execution demo**, inspect a conditional hold, a superseded approval, and a receipt replay. The public walkthrough is a labelled simulation. A [historical GitHub receipt](public/execution-evidence.json) and the [live synthetic webhook result](evaluation/results/release-e63b54b.json) provide separate execution evidence.
 
+## Real execution evidence
+
+On a temporary v1.1.1 preview, two live Gemini challengers cleared a synthetic commitment. The named operator acknowledged the later notes and approved it. All 11 policy checks passed, one public GitHub issue was created, and replay and duplicate requests returned the same receipt. The production demo has public writes disabled.
+
+[Public sandbox issue](https://github.com/shylankamesh/tracehandoff-judge-sandbox/issues/1) · [33-second recording](docs/ui/real-write.mp4) · [Sanitized receipt JSON](evidence/results/real-write-receipt.json)
+
 ## Measured results
 
 | Independent live synthetic evaluation | Result |
