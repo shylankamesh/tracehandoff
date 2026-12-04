@@ -1,0 +1,78 @@
+{
+  "id": "c3968677-377c-4eaf-a548-288642bdcc7b",
+  "issueUrl": "https://github.com/shylankamesh/tracehandoff-judge-sandbox/issues/1",
+  "executedAt": "2026-12-04T07:14:55.846Z",
+  "evaluationSha256": "70d003748049d6fa14e73cef26ef7010e0154bc90d1b98cc94bd126f83040f4c",
+  "version": 1,
+  "laterContextCount": 1,
+  "policy": [
+    {
+      "id": "source-integrity",
+      "passed": true
+    },
+    {
+      "id": "grounded-fields",
+      "passed": true
+    },
+    {
+      "id": "challenge",
+      "passed": true
+    },
+    {
+      "id": "related-mentions",
+      "passed": true
+    },
+    {
+      "id": "later-context",
+      "passed": true
+    },
+    {
+      "id": "holds",
+      "passed": true
+    },
+    {
+      "id": "current-commitment",
+      "passed": true
+    },
+    {
+      "id": "human-authorization",
+      "passed": true
+    },
+    {
+      "id": "approval-state",
+      "passed": true
+    },
+    {
+      "id": "authorized-destination",
+      "passed": true
+    },
+    {
+      "id": "execution-claim",
+      "passed": true
+    }
+  ],
+  "models": [
+    {
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "none-found",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 1244
+        }
+      ]
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "outcome": "none-found",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "ok",
+          "ms": 2410
+        }
+      ]
+    }
+  ]
+}
