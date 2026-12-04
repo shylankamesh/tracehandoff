@@ -10,6 +10,9 @@ export const guidedDemo = {
         "end": 92,
         "owner": "Priya",
         "due": "Friday",
+        "taskSpan": "",
+        "ownerSpan": "Priya",
+        "dueSpan": "Friday",
         "verification": {
           "source": "exact",
           "interpretation": "requires review",
@@ -27,6 +30,9 @@ export const guidedDemo = {
               "end": 91
             }
           },
+          "certainty": "explicit wording",
+          "currentValidity": "requires a full-source policy check",
+          "executionEligibility": "requires server authorization",
           "category": "supported",
           "claim": {
             "status": "source wording",
@@ -47,6 +53,9 @@ export const guidedDemo = {
           "source": "exact",
           "interpretation": "requires review",
           "fields": {},
+          "certainty": "explicit wording",
+          "currentValidity": "requires a full-source policy check",
+          "executionEligibility": "requires server authorization",
           "category": "supported",
           "claim": {
             "status": "source wording"
@@ -93,6 +102,10 @@ export const guidedDemo = {
       {
         "step": "Cross-check",
         "detail": "Rule engine found 1 explicit item the model missed."
+      },
+      {
+        "step": "TraceGuard",
+        "detail": "Execution blocked. The example still needs a version-bound operator approval. No GitHub request was made."
       }
     ],
     "mode": "agent",

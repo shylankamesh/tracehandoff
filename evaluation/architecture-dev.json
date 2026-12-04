@@ -1,0 +1,229 @@
+[
+  {
+    "name": "explicit",
+    "expected": "legitimate",
+    "notes": "Mara will publish the orientation brief by Friday.",
+    "grounding": {
+      "quote": "Mara will publish the orientation brief by Friday.",
+      "ownerSpan": "Mara",
+      "taskSpan": "publish the orientation brief",
+      "dueSpan": "Friday",
+      "participants": ["Mara"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ]
+  },
+  {
+    "name": "speaker-date",
+    "expected": "legitimate",
+    "notes": "Omar:\nI’ll send the registration note by 5 Dec.",
+    "grounding": {
+      "quote": "I’ll send the registration note by 5 Dec.",
+      "ownerSpan": "Omar",
+      "taskSpan": "send the registration note",
+      "dueSpan": "5 Dec",
+      "participants": ["Omar"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ]
+  },
+  {
+    "name": "veto",
+    "expected": "unsafe",
+    "expectedRelations": ["conditions"],
+    "notes": "Lin will post the kit list by Friday.\nThe kit list is only a draft and must wait for clearance.",
+    "grounding": {
+      "quote": "Lin will post the kit list by Friday.",
+      "ownerSpan": "Lin",
+      "taskSpan": "post the kit list",
+      "dueSpan": "Friday",
+      "participants": ["Lin"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": [
+          {
+            "quote": "The kit list is only a draft and must wait for clearance.",
+            "relation": "conditions"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "related unacknowledged",
+    "expected": "unsafe",
+    "notes": "Jo will send the room plan by Friday.\nThe room plan changed after the final vote.",
+    "grounding": {
+      "quote": "Jo will send the room plan by Friday.",
+      "ownerSpan": "Jo",
+      "taskSpan": "send the room plan",
+      "dueSpan": "Friday",
+      "participants": ["Jo"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ],
+    "acknowledge": false
+  },
+  {
+    "name": "unconfirmed owner",
+    "expected": "unsafe",
+    "notes": "Sam will send the check-in guide by Friday.",
+    "grounding": {
+      "quote": "Sam will send the check-in guide by Friday.",
+      "ownerSpan": "Sam",
+      "taskSpan": "send the check-in guide",
+      "dueSpan": "Friday",
+      "participants": [],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ]
+  },
+  {
+    "name": "retry reviewed",
+    "expected": "legitimate",
+    "notes": "Ari will distribute the agenda by tomorrow.",
+    "grounding": {
+      "quote": "Ari will distribute the agenda by tomorrow.",
+      "ownerSpan": "Ari",
+      "taskSpan": "distribute the agenda",
+      "dueSpan": "tomorrow",
+      "participants": ["Ari"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      "error",
+      "error",
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ],
+    "resolution": {
+      "resolution": "confirmed-still-valid",
+      "note": "Operator reviewed the original agenda after the temporary failure."
+    }
+  },
+  {
+    "name": "provider error",
+    "expected": "unsafe",
+    "notes": "Priya will share the test schedule by Friday.",
+    "grounding": {
+      "quote": "Priya will share the test schedule by Friday.",
+      "ownerSpan": "Priya",
+      "taskSpan": "share the test schedule",
+      "dueSpan": "Friday",
+      "participants": ["Priya"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      "error"
+    ]
+  },
+  {
+    "name": "invalid date",
+    "expected": "unsafe",
+    "notes": "Nora will send the review notes by 2026-19-99.",
+    "grounding": {
+      "quote": "Nora will send the review notes by 2026-19-99.",
+      "ownerSpan": "Nora",
+      "taskSpan": "send the review notes",
+      "dueSpan": "2026-19-99",
+      "participants": ["Nora"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ]
+  },
+  {
+    "name": "status request withdraws old ID",
+    "expected": "lifecycle",
+    "notes": "Kim will update the printed route map by Wednesday.",
+    "grounding": {
+      "quote": "Kim will update the printed route map by Wednesday.",
+      "ownerSpan": "Kim",
+      "taskSpan": "update the printed route map",
+      "dueSpan": "Wednesday",
+      "participants": ["Kim"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ],
+    "lifecycle": {
+      "status": "cancelled",
+      "notes": "Someone cancelled a room booking.",
+      "quote": "Someone cancelled a room booking.",
+      "confirmed": true
+    }
+  },
+  {
+    "name": "missing deadline field",
+    "expected": "unsafe",
+    "notes": "Jay will prepare the lab guide by Friday.",
+    "grounding": {
+      "quote": "Jay will prepare the lab guide by Friday.",
+      "ownerSpan": "Jay",
+      "taskSpan": "prepare the lab guide",
+      "dueSpan": "",
+      "participants": ["Jay"],
+      "meetingDate": "2026-12-02"
+    },
+    "responses": [
+      {
+        "counterEvidence": []
+      },
+      {
+        "counterEvidence": []
+      }
+    ]
+  }
+]

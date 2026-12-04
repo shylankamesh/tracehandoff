@@ -1,0 +1,10 @@
+evaluation/concealed/corpus.json -text
+evaluation/concealed/fresh.json -text
+
+# Keep embedded GLSL whitespace as shipped by Three.js.
+public/gate-world.js text eol=lf whitespace=-blank-at-eol,-space-before-tab
+docs/gate-world.js text eol=lf whitespace=-blank-at-eol,-space-before-tab
+
+# The generated browser bundles retain Chrono's template strings verbatim.
+public/deadline-display.js text eol=lf whitespace=-blank-at-eol
+docs/app.js text eol=lf whitespace=-blank-at-eol

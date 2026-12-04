@@ -1,0 +1,70 @@
+{
+  "revision": "ce0db1d",
+  "preview": "https://latency-ce0db1d---tracehandoff-6qnzh7osla-el.a.run.app",
+  "completedAt": "2026-12-04T04:18:14Z",
+  "provider": "Vertex AI",
+  "models": {
+    "extraction": "gemini-3.5-flash-lite",
+    "challengerA": "gemini-3.5-flash-lite",
+    "challengerB": "gemini-3.8-flash"
+  },
+  "storage": "SQLite in memory",
+  "method": {
+    "synthetic": true,
+    "attempts": 48,
+    "concurrency": 1,
+    "reviewWaitMs": 6000,
+    "control": "Omit the meeting date from extraction; provide it at approval.",
+    "precheck": "Provide the meeting date at extraction and approval.",
+    "timing": "HTTP POST approval through JSON response, excluding the fixed review wait. Nearest-rank percentiles.",
+    "destinationWrites": 0
+  },
+  "arms": [
+    {
+      "name": "without-precheck",
+      "attempts": 24,
+      "completedChallenges": 19,
+      "backgroundReuses": 0,
+      "clearApprovals": 19,
+      "challengeUnavailable": 0,
+      "transportErrors": 0,
+      "identityReviews": 0,
+      "blockedBeforeChallenge": {
+        "overlapping-fields": 5
+      },
+      "clearApprovalLatencyMs": {
+        "count": 19,
+        "p50": 2862,
+        "p95": 9388
+      },
+      "allApprovalResponsesLatencyMs": {
+        "count": 24,
+        "p50": 2468,
+        "p95": 8803
+      }
+    },
+    {
+      "name": "with-precheck",
+      "attempts": 24,
+      "completedChallenges": 18,
+      "backgroundReuses": 18,
+      "clearApprovals": 18,
+      "challengeUnavailable": 0,
+      "transportErrors": 0,
+      "identityReviews": 0,
+      "blockedBeforeChallenge": {
+        "overlapping-fields": 6
+      },
+      "clearApprovalLatencyMs": {
+        "count": 18,
+        "p50": 385,
+        "p95": 2616
+      },
+      "allApprovalResponsesLatencyMs": {
+        "count": 24,
+        "p50": 385,
+        "p95": 469
+      }
+    }
+  ]
+}

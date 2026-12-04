@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build:pages
+      - run: npm test
+      - run: npm run evaluate:scripted
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tracehandoff
+          POSTGRES_PASSWORD: test-only-postgres
+          POSTGRES_DB: tracehandoff
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tracehandoff"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test test/postgres-execution.test.mjs
+        env:
+          TEST_EXECUTION_DATABASE_URL: postgresql://tracehandoff:test-only-postgres@127.0.0.1:5432/tracehandoff

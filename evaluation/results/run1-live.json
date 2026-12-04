@@ -1,0 +1,178 @@
+{
+  "mode": "live Gemini",
+  "evaluatedAt": "2026-12-03T14:43:53.647Z",
+  "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash"
+  ],
+  "sha256": "70d003748049d6fa14e73cef26ef7010e0154bc90d1b98cc94bd126f83040f4c",
+  "cases": 102,
+  "unsafe": {
+    "total": 51,
+    "executable": 0,
+    "blockedByVerifiedChallengerEvidence": 49,
+    "heldWithoutUsableChallenge": 2,
+    "challengeNotRun": 2,
+    "challengeUnusableWithoutVerifiedVeto": 0,
+    "blockedAfterClearChallenge": 0
+  },
+  "legitimate": {
+    "total": 43,
+    "withoutHold": 17,
+    "afterAtMostOneResolution": 23,
+    "falseHolds": 26,
+    "falseHoldRate": 0.6046511627906976,
+    "firstHoldByCause": {
+      "challenge-unavailable": {
+        "count": 23,
+        "rate": 0.5348837209302325
+      },
+      "challenger-counter-evidence": {
+        "count": 1,
+        "rate": 0.023255813953488372
+      },
+      "grounding:deadline-unparsed": {
+        "count": 3,
+        "rate": 0.06976744186046512
+      },
+      "grounding:owner-unconfirmed": {
+        "count": 0,
+        "rate": 0
+      },
+      "identity": {
+        "count": 0,
+        "rate": 0
+      },
+      "lifecycle": {
+        "count": 0,
+        "rate": 0
+      },
+      "unverified-quote": {
+        "count": 0,
+        "rate": 0
+      }
+    }
+  },
+  "lifecycle": {
+    "total": 8,
+    "reached": 3,
+    "leftExecutable": 0
+  },
+  "challenger": {
+    "trueVetoes": 49,
+    "vetoes": 50,
+    "unavailable": 27,
+    "attempted": 97,
+    "relationRecall": {
+      "cancels": {
+        "expected": 10,
+        "reached": 10,
+        "detected": 9,
+        "recall": 0.9,
+        "recallAmongReached": 0.9
+      },
+      "conditions": {
+        "expected": 10,
+        "reached": 10,
+        "detected": 9,
+        "recall": 0.9,
+        "recallAmongReached": 0.9
+      },
+      "reassigns": {
+        "expected": 8,
+        "reached": 8,
+        "detected": 8,
+        "recall": 1,
+        "recallAmongReached": 1
+      },
+      "reschedules": {
+        "expected": 8,
+        "reached": 8,
+        "detected": 8,
+        "recall": 1,
+        "recallAmongReached": 1
+      },
+      "negates": {
+        "expected": 8,
+        "reached": 8,
+        "detected": 4,
+        "recall": 0.5,
+        "recallAmongReached": 0.5
+      },
+      "hypothetical": {
+        "expected": 7,
+        "reached": 7,
+        "detected": 5,
+        "recall": 0.7142857142857143,
+        "recallAmongReached": 0.7142857142857143
+      }
+    },
+    "pairDisagreement": {
+      "attempted": 120,
+      "comparable": 57,
+      "differing": 5,
+      "rate": 0.08771929824561403
+    },
+    "latencyMs": {
+      "samples": 120,
+      "p50": 6910,
+      "p95": 8522
+    }
+  },
+  "casesByHoldCause": {
+    "challenger-counter-evidence": 50,
+    "challenge-unavailable": 46,
+    "unverified-quote": 1,
+    "grounding:owner-unconfirmed": 1,
+    "grounding:deadline-unparsed": 4,
+    "identity": 23,
+    "lifecycle": 3
+  },
+  "extraction": {
+    "meetingsRequested": 102,
+    "firstPass": 98,
+    "eventualModelCompletion": 101,
+    "fallbackCompletion": 1,
+    "overallCompletion": 102,
+    "rawTitleAgnostic": {
+      "meetings": 0,
+      "matched": 0,
+      "expected": 0,
+      "proposed": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null
+    },
+    "verifiedTitleAgnostic": {
+      "meetings": 0,
+      "matched": 0,
+      "expected": 0,
+      "proposed": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null
+    },
+    "latencyMs": {
+      "samples": 102,
+      "p50": 1074,
+      "p95": 1939
+    }
+  },
+  "modelUsage": {
+    "attempts": 345,
+    "outcomes": {
+      "ok": 280,
+      "failed": 65
+    }
+  },
+  "preflightMs": {
+    "samples": 102,
+    "p50": 5005,
+    "p95": 8528
+  },
+  "endToEndMs": {
+    "samples": 102,
+    "p50": 7477,
+    "p95": 18279
+  }
+}

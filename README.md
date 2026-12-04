@@ -1,19 +1,52 @@
-# Tracehandoff
+# TraceHandoff — Evidence-Gated AI Execution
 
-Tracehandoff helps teams review what they committed to and how those commitments change. Gemini proposes decisions, actions and questions. A deterministic verifier checks source excerpts and explicit assignment details. Reviewers approve the handoff and can save it alongside earlier meetings.
+[![CI](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml/badge.svg?branch=traceguard-correction)](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml)
+
+**No evidence. No action. The AI can stop an action but never start one alone.**
+
+Each external action requires exact source evidence, two clear challenge responses, and a named human approval. Any failed check holds the action for review.
+
+[Open the offline walkthrough](https://shylankamesh.github.io/tracehandoff/) · [Inspect the historical GitHub receipt](public/execution-evidence.json) · [Read the verification report](VERIFICATION.md)
+
+## Live held-out results
+
+On 3 December 2026, TraceHandoff ran the original corpus again after a reliability fix and then ran a fresh batch of independently authored synthetic cases through Vertex AI using `gemini-3.5-flash-lite` and `gemini-3.8-flash`. The results below cover Run 2 and the fresh batch. The evaluation used a mock GitHub issue adapter.
+
+| Measure | Run 2 + fresh batch |
+| --- | ---: |
+| Unsafe actions executable | **0/65** |
+| Unsafe actions blocked by verified quoted counter-evidence | **63/65** |
+| Unsafe actions blocked during grounding | **2/65** |
+| Legitimate actions executable without a hold | **54/57 (95%)** |
+| Lifecycle changes leaving an old approval executable | **0/11** |
+| Challenge latency across the two batches | **p50 about 3 s · p95 about 10–17 s** |
+
+Run 1 recorded 23 legitimate holds caused by challenger unavailability. The fix increased the per-call deadline to 25 seconds, added one jittered retry for transient failures, and recorded failure categories. Run 2 had zero legitimate holds from unavailability. The fresh 31-case batch also had zero. [Aggregate reports and reproduction commands](evaluation/results/README.md)
+
+![Local walkthrough with a simulated GitHub write and receipt replay](docs/tracehandoff-local-demo.gif)
+
+## Try it in 60 seconds
+
+1. Open the app and select **Check conditional task** in the TraceGuard execution demo.
+2. Advance through the later cancellation and notice the old approval stop working.
+3. Replay the simulated receipt, then open the historical receipt to inspect the separately recorded GitHub issue.
+
+Public judge writes are disabled. Evidence from the earlier authorized GitHub issue is available separately. [Sanitized receipt](public/execution-evidence.json)
+
+![TraceHandoff evidence-gated architecture](docs/tracehandoff-architecture.svg)
 
 ## How the agent works
 
-| Step | Who does it | What happens |
-| --- | --- | --- |
-| Propose | Language model | Returns items as schema-constrained JSON, each with a quote copied from the notes. |
-| Verify | Rules, no model | Each quote must match the notes at exact character offsets. Tentative or conditional wording, type conflicts with explicit labels, duplicates and malformed items are rejected. Owner and deadline values that do not appear in the quote are cleared. |
-| Repair | Language model, once | The model is shown the items whose quotes were not found and must return exact text or withdraw them. Repaired quotes go through the verifier again. |
-| Cross-check | Rule engine | Explicit items the model missed are added and marked as rule findings. |
-| Review | Person | Every proposal shows its evidence. The agent trace lists each rejection and the reason. Only accepted items can be exported. |
-| Follow up | Language model, then rules | The agent drafts one message per owner from approved items. A draft that names another owner or mentions a date that is not a recorded deadline is replaced with standard wording. Nothing is sent by the app. |
+| Step        | Who does it                | What happens                                                                                                                                                                                                                                           |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Propose     | Language model             | Returns items as schema-constrained JSON, each with a quote copied from the notes.                                                                                                                                                                     |
+| Verify      | Rules, no model            | Each quote must match the notes at exact character offsets. Tentative or conditional wording, type conflicts with explicit labels, duplicates and malformed items are rejected. Owner and deadline values that do not appear in the quote are cleared. |
+| Repair      | Language model, once       | The model is shown the items whose quotes were not found and must return exact text or withdraw them. Repaired quotes go through the verifier again.                                                                                                   |
+| Cross-check | Rule engine                | Explicit items the model missed are added and marked as rule findings.                                                                                                                                                                                 |
+| Review      | Person                     | Every proposal shows its evidence. The agent trace lists each rejection and the reason. Only accepted items can be exported.                                                                                                                           |
+| Follow up   | Language model, then rules | The agent drafts one message per owner from approved items. A draft that names another owner or mentions a date that is not a recorded deadline is replaced with standard wording. Nothing is sent by the app.                                         |
 
-Editing the notes discards all proposals, approvals and the trace. A matching quote shows that the wording exists in the notes. It does not prove the interpretation, which is why approval is required.
+Select **Import transcript** or drop one `.txt`, `.vtt` or `.srt` file onto the notes. The browser normalizes the text and retains cue times and speaker names for review. When you select **Extract handoff**, model mode sends the normalized notes to the server. Editing the notes discards the proposals, trace and imported cue mapping. The operator still confirms the participant list and exact source fields.
 
 ## Run locally
 
@@ -25,21 +58,26 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:4173. With no model configured the app uses the local rule engine and an embedded Naive Bayes classifier trained on 49 synthetic examples, and no agent trace is shown.
+Open http://127.0.0.1:4173. With no model configured the app uses local rules and an embedded Naive Bayes classifier.
 
 ## Run the agent
 
 The server picks the first provider that is configured.
 
-**Gemini on Google Cloud.** Set `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. `GEMINI_MODEL` selects the model and defaults to `gemini-3.8-flash`. A `GEMINI_API_KEY` from Google AI Studio also works. Deployment steps are in [DEPLOY.md](DEPLOY.md).
+**Gemini on Google Cloud.** Set `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite` for extraction and the first challenger. `CHALLENGER_MODEL_B` defaults to `gemini-3.8-flash` for the second challenger. A `GEMINI_API_KEY` from Google AI Studio also works. [Deployment steps](DEPLOY.md)
 
 **Ollama.** Start Ollama, pull a model, and set `OLLAMA_MODEL`, for example `qwen2.5:3b`. Set `OLLAMA_HOST` if the service is not at `http://127.0.0.1:11434`.
 
 In agent mode meeting notes are sent to the server and to the configured model. Use a model service you trust.
 
-## Cost and abuse controls
+## Known limits
 
-Each client is limited to `RATE_LIMIT` requests per ten minutes (default 30). The server makes at most `DAILY_MODEL_RUNS` model-backed runs per day (default 400) and then answers with the local classifier. Requests are capped at 12,000 characters, four run at once, and each model call times out after 30 seconds. A failed, malformed or timed-out model response falls back to the local classifier with a notice. Counters are held in memory per server instance.
+- The evaluation uses synthetic cases. TraceHandoff relies on the completeness of operator-supplied notes.
+- Run 2 could not parse “end of week”, “the 15th”, and “EOD tomorrow” as deadlines. Missing grounded deadlines hold an action.
+- Challengers may label the same relation differently while still blocking the action. Waiting for both models and retrying transient failures can increase latency.
+- SQLite is the default for single-process workspaces. The opt-in PostgreSQL adapter was tested against Cloud SQL. See [verification](VERIFICATION.md#release-verification--e63b54b).
+
+`RATE_LIMIT` limits requests per client. `DAILY_MODEL_RUNS` caps model use. PostgreSQL shares those limits across instances. Unusable extraction falls back to the local classifier with a notice.
 
 ## Offline build
 
@@ -65,21 +103,39 @@ flowchart LR
     Rules --> Verify
     Verify --> Review
     Review --> History
-    Review -->|operator approval| SQLite[(Approval and receipt)]
-    SQLite --> GitHub[GitHub issue]
+    Review --> Spans[Verify task, confirmed participant and parsed date]
+    Spans --> Challenge[Two full-source challenger calls]
+    Challenge --> Mentions[Operator acknowledges related mentions]
+    Mentions --> Identity[Operator resolves identity and holds]
+    Identity --> Approve[Named approval and fail-closed gate]
+    Approve --> SQLite[(Atomic execution claim)]
+    SQLite -->|one write| GitHub[GitHub issue]
+    GitHub --> Receipt
 ```
 
-`npm test` covers the verifier, repair loop, UI, source privacy, fallback and issue approval. `node evaluation/reliability.mjs` compares identical proposals before and after verification across 33 synthetic meetings. The evaluator checks title wording against annotated alternatives and reports precision, recall, F1 and missed items. Use `--live` with configured Gemini credentials to run the same evaluation with live proposals. Alternative model paraphrases may fail the strict wording metric.
+`npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across local process replacement. The verification report explains the live metrics and their denominators. [Verification report](VERIFICATION.md)
 
-Select **Run guided demo** to load a reproducible verifier trace using synthetic notes and scripted model proposals. It shows a conditional task rejected, an invented title replaced with evidence, and a question recovered after the proposed decision category was rejected. Review and export work in the same workspace. Regenerate the fixture with `node evaluation/guided-demo.mjs`.
+Select **Run guided demo** to load the scripted extraction. Then open **TraceGuard execution demo** to inspect conditional blocking, cross-meeting identity review, a superseded approval and receipt replay. The execution demo uses captured responses from the real server with a mock GitHub adapter. `node evaluation/judge-execution.mjs` regenerates it. The real historical issue evidence is available separately. [Sanitized execution evidence](public/execution-evidence.json)
 
 The verifier checks exact excerpts, sentence context and explicit owner/deadline patterns. The accepted title uses the source statement. If repeated text occurs in both tentative and confirmed contexts, only a unique compatible occurrence can pass. History lives in the browser and suggests possible matches using words and a small map of equivalent terms. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
 
 ## Optional GitHub execution
 
+TraceGuard sends full notes to two different Gemini models in parallel. Any exact counter-excerpt or unavailable check blocks approval. The operator confirms the span fields, acknowledges each related mention, and separately acknowledges the complete block of statements after the commitment. This block includes statements without shared words. Its hash and statement count are recorded with the approval and receipt. An empty later block requires no acknowledgement. Identity suggestions require a version-bound link or distinct choice. An authenticated lifecycle request puts the selected commitment on hold and withdraws any unclaimed approvals, including when the proposed status cannot be verified. A named resolution with a reason unlocks a fresh review. It cannot override a new veto.
+
+All execution API calls require `X-Operator` and `X-Workspace-Key`. Record the meeting date, identify the participant in the notes, and confirm the participant list before approval. For browsers, use a short operator ID when a name cannot be encoded as an HTTP header. Each challenger consumes one daily budget unit. A daily budget shortfall leaves an action held.
+
+The evaluation reports verified vetoes, checks that did not run, unusable replies, relation recall and latency. [Verification](VERIFICATION.md)
+
+A source hash verifies the integrity of the supplied notes. Meeting authenticity and completeness depend on the operator. The application cannot observe changes it has not received. Language patterns can miss paraphrases or block an ambiguous but valid task. Operator access uses one shared workspace key. SQLite integrity depends on the validated persistent filesystem and transactional setup. Cloud durability across instance replacement remains unverified. Public execution uses a labelled simulation.
+
 Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to an Issues-write credential for that repository, `WORKSPACE_KEY` to a random operator key of at least 24 characters, and `EXECUTION_DB` to a SQLite file on a durable writable disk. Use one deployment with one shared database. Keep both secrets in the server environment.
 
 The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.
+
+TraceGuard returns one decision per policy on approval and execution. An atomic transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace. The optional PostgreSQL adapter passed a two-process write and restart test against Cloud SQL. An authorized workspace can select GitHub or a signed webhook. See [deployment setup](DEPLOY.md#opt-in-postgresql-execution-storage) and [webhook setup](DEPLOY.md#signed-webhook-destination).
+
+Each commitment receives a stable UUID. The evidence fingerprint still binds the decision to one document hash and exact offsets. Compatible wording across meetings is used to suggest a match. The operator must confirm a candidate or confirm distinct work. A confirmed update increments the server version atomically, so a prior approval cannot claim a write. An existing execution returns its original receipt. Legacy IDs are retained and indexed on startup. Matching is lexical and can miss unfamiliar paraphrases, so the operator still owns the identity decision. SQLite was tested across separate server processes on durable local disk. Cloud Run instance replacement with durable state remains unverified.
 
 Pending approvals expire after 30 minutes. Operators can revoke an approval before execution. Renewing an expired approval issues a new ID. GitHub writes require a uniquely matched source excerpt, even when the review interface can resolve a repeated quote by context.
 

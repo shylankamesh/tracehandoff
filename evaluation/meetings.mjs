@@ -1,11 +1,14 @@
-const action = (title,quote,owner,due) => ({kind:'action',title,quote,owner,due});
-const decision = (title,quote) => ({kind:'decision',title,quote,owner:'',due:''});
-const checklist = action('Send the accessibility checklist','Ravi will send the accessibility checklist today.','Ravi','today');
-const draft = action('Send the draft','Priya will send the draft to Ravi by Friday.','Priya','Friday');
+const action = (title,quote,owner,due,aliases = []) => ({kind:'action',title,quote,owner,due,aliases});
+const decision = (title,quote,aliases = []) => ({kind:'decision',title,quote,owner:'',due:'',aliases});
+const checklist = action('Send the accessibility checklist','Ravi will send the accessibility checklist today.','Ravi','today',
+  ['Share the accessibility checklist','Send accessibility checklist']);
+const draft = action('Send the draft','Priya will send the draft to Ravi by Friday.','Priya','Friday',
+  ['Send Ravi the draft','Share the draft with Ravi']);
 const lab = action('Book the lab','Mina will book the lab by Friday.','Mina','Friday');
 const posters = action('Print the posters','Arjun will print the posters tomorrow.','Arjun','tomorrow');
-const venue = decision('Meet on campus','We decided to meet on campus.');
-const budget = action('Prepare the budget report','Priya will prepare the budget report by Friday.','Priya','Friday');
+const venue = decision('Meet on campus','We decided to meet on campus.',['Hold the meeting on campus']);
+const budget = action('Prepare the budget report','Priya will prepare the budget report by Friday.','Priya','Friday',
+  ['Draft the budget report','Prepare budget report']);
 const figures = {kind:'question',title:'Check the figures',quote:'Who will check the figures?',owner:'',due:''};
 const room = decision('Keep the evening room','The committee decided to keep the evening room.');
 
@@ -42,7 +45,10 @@ export const meetings = [
     'Could the sponsor provide a different logo?'],
     expected:[posters,draft,room,{kind:'question',title:'Could the sponsor provide a different logo?',
       quote:'Could the sponsor provide a different logo?',owner:'',due:''}],
-    proposed:[posters,{...draft,owner:'Ravi'},room]}
+    proposed:[posters,{...draft,owner:'Ravi'},room]},
+  {name:'Paraphrase control',sentences:['Moderator: The checklist was discussed today.',checklist.quote,venue.quote],
+    expected:[checklist,venue],proposed:[{...checklist,title:'Share the accessibility checklist'},
+      {...venue,title:'Hold the meeting on campus'}]}
 ];
 
 // Independently written synthetic meetings. These cases contain one explicit

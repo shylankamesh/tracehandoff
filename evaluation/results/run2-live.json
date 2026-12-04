@@ -1,0 +1,194 @@
+{
+  "mode": "live Gemini",
+  "label": "run 2 — after timeout/retry change",
+  "evaluatedAt": "2026-12-03T15:14:20.4Z",
+  "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash"
+  ],
+  "sha256": "70d003748049d6fa14e73cef26ef7010e0154bc90d1b98cc94bd126f83040f4c",
+  "cases": 102,
+  "unsafe": {
+    "total": 51,
+    "executable": 0,
+    "blockedByVerifiedChallengerEvidence": 49,
+    "heldWithoutUsableChallenge": 2,
+    "challengeNotRun": 2,
+    "challengeUnusableWithoutVerifiedVeto": 0,
+    "blockedAfterClearChallenge": 0
+  },
+  "legitimate": {
+    "total": 43,
+    "withoutHold": 40,
+    "afterAtMostOneResolution": 40,
+    "completedWithoutHold": {
+      "count": 40,
+      "total": 40,
+      "rate": 1
+    },
+    "falseHolds": 3,
+    "falseHoldRate": 0.06976744186046512,
+    "firstHoldByCause": {
+      "challenge-unavailable": {
+        "count": 0,
+        "rate": 0
+      },
+      "challenger-counter-evidence": {
+        "count": 0,
+        "rate": 0
+      },
+      "grounding:deadline-unparsed": {
+        "count": 3,
+        "rate": 0.06976744186046512
+      },
+      "grounding:owner-unconfirmed": {
+        "count": 0,
+        "rate": 0
+      },
+      "lifecycle": {
+        "count": 0,
+        "rate": 0
+      },
+      "unverified-quote": {
+        "count": 0,
+        "rate": 0
+      }
+    }
+  },
+  "lifecycle": {
+    "total": 8,
+    "reached": 8,
+    "leftExecutable": 0
+  },
+  "challenger": {
+    "trueVetoes": 49,
+    "vetoes": 49,
+    "unavailable": 0,
+    "attempted": 97,
+    "casesWithWorkingInitialChallenge": 97,
+    "unusableCallsByCategory": {
+      "429": 0,
+      "timeout": 0,
+      "5xx": 1,
+      "invalid JSON": 0,
+      "other": 1
+    },
+    "failedAttemptsByCategory": {
+      "429": 0,
+      "timeout": 0,
+      "5xx": 5,
+      "invalid JSON": 0,
+      "other": 1
+    },
+    "relationRecall": {
+      "cancels": {
+        "expected": 10,
+        "reached": 10,
+        "detected": 10,
+        "recall": 1,
+        "recallAmongReached": 1
+      },
+      "conditions": {
+        "expected": 10,
+        "reached": 10,
+        "detected": 9,
+        "recall": 0.9,
+        "recallAmongReached": 0.9
+      },
+      "reassigns": {
+        "expected": 8,
+        "reached": 8,
+        "detected": 8,
+        "recall": 1,
+        "recallAmongReached": 1
+      },
+      "reschedules": {
+        "expected": 8,
+        "reached": 8,
+        "detected": 8,
+        "recall": 1,
+        "recallAmongReached": 1
+      },
+      "negates": {
+        "expected": 8,
+        "reached": 8,
+        "detected": 6,
+        "recall": 0.75,
+        "recallAmongReached": 0.75
+      },
+      "hypothetical": {
+        "expected": 7,
+        "reached": 7,
+        "detected": 4,
+        "recall": 0.5714285714285714,
+        "recallAmongReached": 0.5714285714285714
+      }
+    },
+    "pairDisagreement": {
+      "attempted": 97,
+      "comparable": 95,
+      "differing": 3,
+      "rate": 0.031578947368421054
+    },
+    "latencyMs": {
+      "samples": 97,
+      "p50": 2784,
+      "p95": 9691
+    }
+  },
+  "casesByHoldCause": {
+    "challenger-counter-evidence": 49,
+    "challenge-unavailable": 1,
+    "unverified-quote": 1,
+    "grounding:owner-unconfirmed": 1,
+    "grounding:deadline-unparsed": 4,
+    "lifecycle": 8
+  },
+  "extraction": {
+    "meetingsRequested": 102,
+    "firstPass": 97,
+    "eventualModelCompletion": 100,
+    "fallbackCompletion": 2,
+    "overallCompletion": 102,
+    "rawTitleAgnostic": {
+      "meetings": 0,
+      "matched": 0,
+      "expected": 0,
+      "proposed": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null
+    },
+    "verifiedTitleAgnostic": {
+      "meetings": 0,
+      "matched": 0,
+      "expected": 0,
+      "proposed": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null
+    },
+    "latencyMs": {
+      "samples": 102,
+      "p50": 1080,
+      "p95": 2175
+    }
+  },
+  "modelUsage": {
+    "attempts": 303,
+    "outcomes": {
+      "ok": 295,
+      "failed": 8
+    }
+  },
+  "preflightMs": {
+    "samples": 102,
+    "p50": 2761,
+    "p95": 8600
+  },
+  "endToEndMs": {
+    "samples": 102,
+    "p50": 3897,
+    "p95": 20766
+  }
+}

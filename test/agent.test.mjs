@@ -6,6 +6,7 @@ import {JSDOM} from 'jsdom';
 import {build} from 'esbuild';
 import {runAgent, proposalSchema, repairSchema} from '../agent.mjs';
 import {verify} from '../verify.mjs';
+import {groundedAction} from '../src/grounded-action.mjs';
 import {draftFollowups} from '../followup-agent.mjs';
 import {templateFollowups, checkDraft} from '../followups.mjs';
 import {geminiModel, geminiConfigured} from '../providers.mjs';
@@ -36,6 +37,40 @@ function double(answers) {
     return answer;
   }};
 }
+
+test('extraction removes an exact trailing deadline from the task before grounding', async () => {
+  for (const cue of ['', 'by ', 'before ', 'on ', 'until ', 'no later than ']) {
+    const taskSpan = 'calibrate the pressure gauge';
+    const dueSpan = 'December 11, 2026';
+    const ownerSpan = 'Mina';
+    const proposedTask = taskSpan + '  ' + cue + dueSpan + '.';
+    const quote = ownerSpan + ' will ' + proposedTask;
+    const model = double([{items:[{
+      kind:'action', title:quote, quote, owner:ownerSpan, due:dueSpan, taskSpan:proposedTask, ownerSpan, dueSpan,
+    }]}]);
+    const {items:[item]} = await runAgent(quote, model);
+    assert.match(model.calls[0].system, /taskSpan must not include the owner or the deadline\./);
+    assert.equal(item.taskSpan, taskSpan);
+    const {action, reasons} = groundedAction(quote, {...item, participants:[ownerSpan], meetingDate:'2026-12-04'});
+    assert.deepEqual(reasons, []);
+    for (const field of Object.values(action.fields)) {
+      assert.equal(quote.slice(field.start, field.end), field.quote);
+    }
+  }
+});
+
+test('an interior deadline in the task still fails grounding', async () => {
+  const taskSpan = 'publish the December 11, 2026 schedule';
+  const dueSpan = 'December 11, 2026';
+  const quote = 'Mina will ' + taskSpan + '.';
+  const model = double([{items:[{
+    kind:'action', title:quote, quote, owner:'Mina', due:dueSpan, taskSpan, ownerSpan:'Mina', dueSpan,
+  }]}]);
+  const {items:[item]} = await runAgent(quote, model);
+  assert.equal(item.taskSpan, taskSpan);
+  assert.ok(groundedAction(quote, {...item, participants:['Mina'], meetingDate:'2026-12-04'})
+    .reasons.includes('overlapping-fields'));
+});
 
 test('verifier grounds quotes, rejects tentative and mislabelled items, and corrects contradicted metadata', () => {
   const {accepted,rejected,cleared} = verify(notes,[...proposals,proposals[0],{kind:'todo'}]);
@@ -161,6 +196,8 @@ test('server runs the agent, drafts follow-ups, falls back on failure and limits
   fail = true;
   const fallback = await (await post('/api/extract',{notes})).json();
   assert.match(fallback.status,/Test model did not return usable output\. Local classifier used/);
+  assert.equal(fallback.mode,'fallback');
+  assert.equal(fallback.fallbackReason,'model-failed');
   assert.equal(fallback.items.length,5);
   assert.equal((await (await post('/api/followups',{items:[{kind:'action',title:'Book the lab',owner:'Mina',due:''}]})).json()).messages[0].source,'template');
   assert.equal((await post('/api/extract',{notes})).status,200);

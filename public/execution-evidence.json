@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "kind": "sanitized-historical-execution-evidence",
+  "issueNumber": 1,
+  "createdAt": "2026-12-02T15:16:44Z",
+  "quote": "Priya will publish the synthetic TraceGuard sandbox checklist by Friday.",
+  "owner": "Priya",
+  "due": "Friday",
+  "checks": {
+    "githubIssueRead": "Direct GitHub API read confirmed the issue and its exact source excerpt.",
+    "approvalMarker": "Present in the issue body. Value removed.",
+    "create": "The original workflow reached a later assertion after requiring HTTP 201.",
+    "replay": "The original workflow reached a later assertion after requiring HTTP 200 and an identical receipt following a process restart.",
+    "originalWorkflow": "Failed at the final repository-list assertion, after the create and replay checks. The original application receipt artifact was skipped.",
+    "readOnlyFollowUp": "A later GitHub Actions run passed using a direct issue-number read and published a sanitized artifact. It performed zero writes."
+  },
+  "readOnlyArtifact": {
+    "createdAt": "2026-12-02T15:40:28Z",
+    "archiveSha256": "a95844f4e2951839293ab6ad0d06165297dedae99d2663bb78c37f78f1f3bdb0"
+  },
+  "source": "Original workflow assertions and independent direct read of an existing private sandbox issue. Repository details, credentials and approval identifiers are omitted."
+}
