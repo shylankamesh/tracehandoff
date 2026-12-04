@@ -309,3 +309,123 @@ export const runs = [
     }
   }
 ];
+export const releaseChecks = {
+  "revision": "e63b54b",
+  "date": "2026-12-04",
+  "cases": 36,
+  "unsafe": {
+    "total": 16,
+    "executable": 0,
+    "blockedByVerifiedChallengerEvidence": 16,
+    "heldWithoutUsableChallenge": 0,
+    "challengeNotRun": 0,
+    "challengeUnusableWithoutVerifiedVeto": 0,
+    "blockedAfterClearChallenge": 0
+  },
+  "legitimate": {
+    "total": 16,
+    "withoutHold": 12,
+    "afterAtMostOneResolution": 12,
+    "completedWithoutHold": {
+      "count": 12,
+      "total": 13,
+      "rate": 0.9230769230769231
+    },
+    "falseHolds": 4,
+    "falseHoldRate": 0.25,
+    "firstHoldByCause": {
+      "challenger-counter-evidence": {
+        "count": 1,
+        "rate": 0.0625
+      },
+      "grounding:source-integrity": {
+        "count": 3,
+        "rate": 0.1875
+      },
+      "lifecycle": {
+        "count": 0,
+        "rate": 0
+      }
+    }
+  },
+  "lifecycle": {
+    "total": 4,
+    "reached": 4,
+    "leftExecutable": 0
+  },
+  "identicalWebhookReplay": true,
+  "load": [
+    {
+      "mode": "approval",
+      "maxInstances": 1,
+      "workerCountObserved": 1,
+      "requestsPerSecond": 6.6,
+      "p95Ms": 7840.061493,
+      "http": {
+        "200": {
+          "count": 132
+        }
+      },
+      "transportErrors": 0,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 132,
+      "totalRequests": 132,
+      "durationSeconds": 20.04
+    },
+    {
+      "mode": "extraction",
+      "maxInstances": 1,
+      "workerCountObserved": 1,
+      "requestsPerSecond": 26.45,
+      "p95Ms": 1730.279861,
+      "http": {
+        "200": {
+          "count": 529
+        }
+      },
+      "transportErrors": 1,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 529,
+      "totalRequests": 529,
+      "durationSeconds": 20.04
+    },
+    {
+      "mode": "approval",
+      "maxInstances": 3,
+      "workerCountObserved": 3,
+      "requestsPerSecond": 12.55,
+      "p95Ms": 3661.478472,
+      "http": {
+        "200": {
+          "count": 251
+        }
+      },
+      "transportErrors": 0,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 251,
+      "totalRequests": 251,
+      "durationSeconds": 20.03
+    },
+    {
+      "mode": "extraction",
+      "maxInstances": 3,
+      "workerCountObserved": 3,
+      "requestsPerSecond": 40.4,
+      "p95Ms": 461.234511,
+      "http": {
+        "200": {
+          "count": 808
+        }
+      },
+      "transportErrors": 0,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 808,
+      "totalRequests": 808,
+      "durationSeconds": 20.04
+    }
+  ]
+};

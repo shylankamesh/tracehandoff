@@ -78,8 +78,8 @@ const lab = document.getElementById('reliability');
 if (lab) {
   const loadComparison = async () => {
     try {
-      const [{ showReliability }, { runs }] = await Promise.all([import('./reliability-report.js'), import('./reliability-data.js')]);
-      showReliability(runs);
+      const [{ showReliability }, { runs, releaseChecks }] = await Promise.all([import('./reliability-report.js'), import('./reliability-data.js')]);
+      showReliability(runs, releaseChecks);
     } catch {
       // The base results table stays available.
     }

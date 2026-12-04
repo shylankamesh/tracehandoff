@@ -75,9 +75,9 @@ In agent mode meeting notes are sent to the server and to the configured model. 
 - The evaluation uses synthetic cases. TraceHandoff relies on the completeness of operator-supplied notes.
 - Run 2 could not parse “end of week”, “the 15th”, and “EOD tomorrow” as deadlines. Missing grounded deadlines hold an action.
 - Challengers may label the same relation differently while still blocking the action. Waiting for both models and retrying transient failures can increase latency.
-- Execution uses single-instance SQLite. Persistence across Cloud Run instance replacement remains unverified.
+- SQLite is the default for single-process workspaces. The opt-in PostgreSQL adapter was tested against Cloud SQL. See [verification](VERIFICATION.md#release-verification--e63b54b).
 
-`RATE_LIMIT` limits requests per client. `DAILY_MODEL_RUNS` caps model use per instance. Unusable extraction falls back to the local classifier with a notice.
+`RATE_LIMIT` limits requests per client. `DAILY_MODEL_RUNS` caps model use. PostgreSQL shares those limits across instances. Unusable extraction falls back to the local classifier with a notice.
 
 ## Offline build
 
@@ -133,7 +133,7 @@ Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to
 
 The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.
 
-TraceGuard returns one decision per policy on approval and execution. An atomic transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace. SQLite remains the default. The opt-in PostgreSQL adapter passed a local two-process write and restart test. See [deployment setup](DEPLOY.md#opt-in-postgresql-execution-storage).
+TraceGuard returns one decision per policy on approval and execution. An atomic transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace. The optional PostgreSQL adapter passed a two-process write and restart test against Cloud SQL. An authorized workspace can select GitHub or a signed webhook. See [deployment setup](DEPLOY.md#opt-in-postgresql-execution-storage) and [webhook setup](DEPLOY.md#signed-webhook-destination).
 
 Each commitment receives a stable UUID. The evidence fingerprint still binds the decision to one document hash and exact offsets. Compatible wording across meetings is used to suggest a match. The operator must confirm a candidate or confirm distinct work. A confirmed update increments the server version atomically, so a prior approval cannot claim a write. An existing execution returns its original receipt. Legacy IDs are retained and indexed on startup. Matching is lexical and can miss unfamiliar paraphrases, so the operator still owns the identity decision. SQLite was tested across separate server processes on durable local disk. Cloud Run instance replacement with durable state remains unverified.
 

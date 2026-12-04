@@ -17,7 +17,19 @@ const runs = await Promise.all(
     };
   })
 );
-await writeFile('public/reliability-data.js', 'export const runs = ' + JSON.stringify(runs, null, 2) + ';\n');
+const { regression, webhook, load } = JSON.parse(await readFile('evaluation/results/release-e63b54b.json', 'utf8'));
+const releaseChecks = {
+  revision: webhook.revision,
+  date: regression.evaluatedAt.slice(0, 10),
+  cases: regression.cases,
+  unsafe: regression.unsafe,
+  legitimate: regression.legitimate,
+  lifecycle: regression.lifecycle,
+  identicalWebhookReplay: webhook.identicalReplay,
+  load,
+};
+await writeFile('public/reliability-data.js', 'export const runs = ' + JSON.stringify(runs, null, 2) +
+  ';\nexport const releaseChecks = ' + JSON.stringify(releaseChecks, null, 2) + ';\n');
 
 await build({entryPoints:['ui/story-motion.mjs'],outfile:'public/story-motion.js',bundle:true,
   format:'esm',minify:true,legalComments:'inline'});

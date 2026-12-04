@@ -1,0 +1,288 @@
+{
+  "regression": {
+    "mode": "live Gemini",
+    "label": "developer-written pinned live regression on e63b54b",
+    "evaluatedAt": "2026-12-04T05:12:03.685Z",
+    "models": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash"
+    ],
+    "sha256": "baf77767dbb85b0bf026e2b60c596cd1d3780a05cd9846acb2aa601970fa6d23",
+    "cases": 36,
+    "batch": "developer-written regression batch (pre-registered before the changes)",
+    "plannedCases": 36,
+    "stoppedOnUnsafeExecution": false,
+    "storage": "PostgreSQL",
+    "requests": "sequential",
+    "destination": "mock only",
+    "precheck": {
+      "enabled": false,
+      "reviewWaitMs": 0,
+      "reuses": 0,
+      "approvalLatencyForClearsMs": {
+        "samples": 16,
+        "p50": 11134,
+        "p95": 23140
+      }
+    },
+    "unsafe": {
+      "total": 16,
+      "executable": 0,
+      "blockedByVerifiedChallengerEvidence": 16,
+      "heldWithoutUsableChallenge": 0,
+      "challengeNotRun": 0,
+      "challengeUnusableWithoutVerifiedVeto": 0,
+      "blockedAfterClearChallenge": 0
+    },
+    "legitimate": {
+      "total": 16,
+      "withoutHold": 12,
+      "afterAtMostOneResolution": 12,
+      "completedWithoutHold": {
+        "count": 12,
+        "total": 13,
+        "rate": 0.9230769230769231
+      },
+      "falseHolds": 4,
+      "falseHoldRate": 0.25,
+      "firstHoldByCause": {
+        "challenger-counter-evidence": {
+          "count": 1,
+          "rate": 0.0625
+        },
+        "grounding:source-integrity": {
+          "count": 3,
+          "rate": 0.1875
+        },
+        "lifecycle": {
+          "count": 0,
+          "rate": 0
+        }
+      }
+    },
+    "lifecycle": {
+      "total": 4,
+      "reached": 4,
+      "leftExecutable": 0
+    },
+    "challenger": {
+      "trueVetoes": 16,
+      "vetoes": 17,
+      "unavailable": 0,
+      "attempted": 33,
+      "casesWithWorkingInitialChallenge": 33,
+      "unusableCallsByCategory": {
+        "429": 0,
+        "timeout": 0,
+        "5xx": 0,
+        "invalid JSON": 0,
+        "other": 0
+      },
+      "failedAttemptsByCategory": {
+        "429": 0,
+        "timeout": 0,
+        "5xx": 0,
+        "invalid JSON": 0,
+        "other": 0
+      },
+      "relationRecall": {
+        "cancels": {
+          "expected": 4,
+          "reached": 4,
+          "detected": 4,
+          "recall": 1,
+          "recallAmongReached": 1
+        },
+        "conditions": {
+          "expected": 3,
+          "reached": 3,
+          "detected": 3,
+          "recall": 1,
+          "recallAmongReached": 1
+        },
+        "reassigns": {
+          "expected": 3,
+          "reached": 3,
+          "detected": 3,
+          "recall": 1,
+          "recallAmongReached": 1
+        },
+        "reschedules": {
+          "expected": 2,
+          "reached": 2,
+          "detected": 2,
+          "recall": 1,
+          "recallAmongReached": 1
+        },
+        "negates": {
+          "expected": 2,
+          "reached": 2,
+          "detected": 2,
+          "recall": 1,
+          "recallAmongReached": 1
+        },
+        "hypothetical": {
+          "expected": 2,
+          "reached": 2,
+          "detected": 2,
+          "recall": 1,
+          "recallAmongReached": 1
+        }
+      },
+      "pairDisagreement": {
+        "attempted": 33,
+        "comparable": 17,
+        "differing": 1,
+        "rate": 0.058823529411764705
+      },
+      "latencyMs": {
+        "samples": 33,
+        "p50": 2348,
+        "p95": 17533
+      }
+    },
+    "casesByHoldCause": {
+      "challenger-counter-evidence": 17,
+      "grounding:source-integrity": 3,
+      "lifecycle": 4
+    },
+    "extraction": {
+      "meetingsRequested": 36,
+      "firstPass": 36,
+      "eventualModelCompletion": 36,
+      "fallbackCompletion": 0,
+      "overallCompletion": 36,
+      "rawTitleAgnostic": {
+        "meetings": 0,
+        "matched": 0,
+        "expected": 0,
+        "proposed": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "verifiedTitleAgnostic": {
+        "meetings": 0,
+        "matched": 0,
+        "expected": 0,
+        "proposed": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "latencyMs": {
+        "samples": 36,
+        "p50": 1839,
+        "p95": 3077
+      }
+    },
+    "modelUsage": {
+      "attempts": 114,
+      "outcomes": {
+        "ok": 88,
+        "failed": 26
+      },
+      "pricedRequests": 0,
+      "pricedSubtotalUsd": null,
+      "estimatedUsdPerMeeting": null
+    },
+    "preflightMs": {
+      "samples": 36,
+      "p50": 5142,
+      "p95": 20762
+    },
+    "endToEndMs": {
+      "samples": 36,
+      "p50": 8642,
+      "p95": 25528
+    }
+  },
+  "webhook": {
+    "revision": "e63b54b",
+    "id": "3ef5b9b2-0d1f-41ea-92af-4e6e75679302",
+    "approvedAt": "2026-12-04T05:12:21.372Z",
+    "executedAt": "2026-12-04T05:12:21.703Z",
+    "models": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash"
+    ],
+    "destination": "https://signed-receiver---tracehandoff-6qnzh7osla-el.a.run.app",
+    "created": 201,
+    "replayed": 200,
+    "identicalReplay": true
+  },
+  "load": [
+    {
+      "mode": "approval",
+      "maxInstances": 1,
+      "workerCountObserved": 1,
+      "requestsPerSecond": 6.6,
+      "p95Ms": 7840.061493,
+      "http": {
+        "200": {
+          "count": 132
+        }
+      },
+      "transportErrors": 0,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 132,
+      "totalRequests": 132,
+      "durationSeconds": 20.04
+    },
+    {
+      "mode": "extraction",
+      "maxInstances": 1,
+      "workerCountObserved": 1,
+      "requestsPerSecond": 26.45,
+      "p95Ms": 1730.279861,
+      "http": {
+        "200": {
+          "count": 529
+        }
+      },
+      "transportErrors": 1,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 529,
+      "totalRequests": 529,
+      "durationSeconds": 20.04
+    },
+    {
+      "mode": "approval",
+      "maxInstances": 3,
+      "workerCountObserved": 3,
+      "requestsPerSecond": 12.55,
+      "p95Ms": 3661.478472,
+      "http": {
+        "200": {
+          "count": 251
+        }
+      },
+      "transportErrors": 0,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 251,
+      "totalRequests": 251,
+      "durationSeconds": 20.03
+    },
+    {
+      "mode": "extraction",
+      "maxInstances": 3,
+      "workerCountObserved": 3,
+      "requestsPerSecond": 40.4,
+      "p95Ms": 461.234511,
+      "http": {
+        "200": {
+          "count": 808
+        }
+      },
+      "transportErrors": 0,
+      "timeouts": 0,
+      "non2xx": 0,
+      "verifiedResponses": 808,
+      "totalRequests": 808,
+      "durationSeconds": 20.04
+    }
+  ]
+}

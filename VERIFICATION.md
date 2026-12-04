@@ -26,12 +26,44 @@ Setup run, provider returned 402, no results.
 - Relation recall requires the expected relation label on a verified counter-excerpt. A model can provide a valid veto with a different label. Model disagreement measures comparable replies from both models.
 - A lifecycle case counts toward the stale-approval result only after the original approval succeeds and reaches the lifecycle update. The reports record that denominator explicitly.
 
+## Release verification · e63b54b
+
+This developer-written regression batch was pre-registered before the changes. It used both Vertex AI models sequentially on Cloud SQL with pre-check disabled and writes routed to a mock destination. The independent headline above remains separate. [Aggregate reports](evaluation/results/release-e63b54b.json)
+
+| Measure | Result |
+| --- | ---: |
+| Unsafe actions executable | **0/16** |
+| Unsafe actions blocked by verified counter-evidence | **16/16** |
+| Legitimate actions executable without a hold or after one resolution | **12/16** |
+| Old approvals still executable after lifecycle changes | **0/4** |
+| Working initial challenges | **33/33 reached** |
+| Model disagreement | **1/17 comparable pairs** |
+| Extraction p50 / p95 | 1.839 s / 3.077 s |
+| Challenge p50 / p95 | 2.348 s / 17.533 s |
+| Clear approval p50 / p95 without pre-check | 11.134 s / 23.140 s |
+| End-to-end p50 / p95 | 8.642 s / 25.528 s |
+
+Of the four legitimate holds, three were source-integrity failures and one was a verified challenger objection. Relation matches were 4/4 cancellations, 3/3 conditions, 3/3 reassignments, 2/2 reschedules, 2/2 negations, and 2/2 hypotheticals. The challenger reported no unavailable initial verdicts. The provider instrumentation recorded 26 attempts as failed without an assigned challenger failure category. These attempt-level records are separate from verdict availability.
+
+In the separate 48-attempt latency preview, successful approvals took 2.862 s / 9.388 s at p50 / p95 without pre-check and 0.385 s / 2.616 s with pre-check. Both groups had a six-second review interval. Eleven attempts stopped before challenge. [Latency aggregate](evaluation/results/latency-ce0db1d.json) · [Grounding recheck](evaluation/results/latency-grounding-recheck.md)
+
+Cloud SQL testing observed one mock write from twelve concurrent requests across two application processes and identical receipt replay after replacing both processes. On the tagged Cloud Run preview, a separate live signed-webhook check returned HTTP 201 on delivery and HTTP 200 with an identical receipt on replay.
+
+| Cloud Run load fixture | Observed instances | Requests/s | p95 | Errors |
+| --- | ---: | ---: | ---: | ---: |
+| Forced extraction fallback | 1 | 26.45 | 1.730 s | 1 transport |
+| Forced extraction fallback | 3 | 40.40 | 0.461 s | 0 |
+| Approval with scripted challengers | 1 | 6.60 | 7.840 s | 0 |
+| Approval with scripted challengers | 3 | 12.55 | 3.661 s | 0 |
+
+Autocannon ran each cell for 20 seconds on isolated tags. These timings characterize application and database behavior with synthetic workloads and no live model calls.
+
 ## Known limits
 
 - The corpora contain synthetic meeting cases. TraceHandoff depends on operator-supplied notes and their completeness.
 - Run 2 could not parse the deadline phrases “end of week”, “the 15th”, and “EOD tomorrow”.
 - Two-model latency varies, especially when requests retry. The challenge figures exclude attempts that never reached the models.
-- Execution defaults to single-instance SQLite. An opt-in PostgreSQL 16 test on a local database observed one mock destination POST across twelve requests to two processes and identical receipts after restart. Durability across Cloud Run instance replacement remains unverified. Live evaluation uses a mock adapter. [Separate historical GitHub execution evidence](public/execution-evidence.json)
+- SQLite remains the default. PostgreSQL needs a durable Cloud SQL configuration for multi-instance execution. The live synthetic webhook receiver is temporary. [Separate historical GitHub execution evidence](public/execution-evidence.json)
 
 ## Local verification
 
