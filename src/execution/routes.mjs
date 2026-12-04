@@ -12,14 +12,15 @@ import { createGitHub } from './github.mjs';
 /** @param {NodeJS.ProcessEnv} env @param {typeof fetch} [request] @param {(input: any) => Promise<any>} [evaluateChallenge] */
 export async function configureExecution(env, request = fetch, evaluateChallenge) {
   const { ISSUE_REPOSITORY: repository, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path,
-    EXECUTION_STORE, EXECUTION_DATABASE_URL, EXECUTION_DATABASE_SCHEMA = 'public' } = env;
+    EXECUTION_STORE, EXECUTION_DATABASE_SCHEMA = 'public' } = env;
   const sandbox = judgeSandboxConfig(env);
   const accessKey = sandbox ? env.JUDGE_KEY : key;
   if ((env.JUDGE_SANDBOX === 'true' || repository === judgeRepository) && !sandbox) return null;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !accessKey || accessKey.length < 24) return null;
   if (EXECUTION_STORE && !['sqlite', 'postgres'].includes(EXECUTION_STORE)) return null;
+  const databaseUrl = env.EXECUTION_DATABASE_URL || cloudSqlUrl(env);
   const storage = EXECUTION_STORE === 'postgres'
-    ? EXECUTION_DATABASE_URL && { connectionString: EXECUTION_DATABASE_URL, schema: EXECUTION_DATABASE_SCHEMA }
+    ? databaseUrl && { connectionString: databaseUrl, schema: EXECUTION_DATABASE_SCHEMA }
     : path;
   if (!storage) return null;
 
@@ -49,4 +50,17 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
   }
 
   return { repository, sandbox: Boolean(sandbox), authorize, approve, ...lifecycle, ...github, resolveHold: holds.resolveHold };
+}
+
+/** @param {NodeJS.ProcessEnv} env */
+function cloudSqlUrl(env) {
+  const { EXECUTION_CLOUD_SQL_INSTANCE: instance, EXECUTION_DATABASE_USER: user,
+    EXECUTION_DATABASE_PASSWORD: password, EXECUTION_DATABASE_NAME: name } = env;
+  if (!instance || !/^[\w.-]+:[\w-]+:[\w-]+$/.test(instance) || !user || !password || !name) return null;
+  const url = new URL('postgresql://localhost/');
+  url.username = user;
+  url.password = password;
+  url.pathname = '/' + encodeURIComponent(name);
+  url.searchParams.set('host', '/cloudsql/' + instance);
+  return url.href;
 }
