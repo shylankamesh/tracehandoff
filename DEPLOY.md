@@ -68,3 +68,13 @@ Use the dedicated `shylankamesh/tracehandoff-judge-sandbox` repository with a fi
 Use `--no-traffic --tag judge-sandbox --max-instances 1` and pin `JUDGE_REVISION` to the exact Cloud Run revision name (including its revision suffix). Set `JUDGE_SANDBOX=true`, `ISSUE_REPOSITORY` to the dedicated repository, `JUDGE_RECEIPT_ORIGIN` to the bare HTTPS tag origin and `JUDGE_EVALUATION_SHA256` to the accepted corpus digest. Set `EXECUTION_DB` on durable storage with SQLite locking tested across process replacement. Quotas and duplicate prevention depend on retaining that database. Treat the digest as a release configuration supplied by the operator after acceptance.
 
 From a signed-out browser on the tag, enter the key in the Judge dialog with synthetic evidence. Confirm public disclosure, approve, execute once, open the sanitized public receipt from GitHub, replay, and confirm there is still one issue. Claims consume quota even when the GitHub outcome is uncertain. The cap is three per network client per rolling hour and 20 total per UTC day. Share the Judge key through the private judging instructions once this check is complete.
+
+## Challenger latency preview
+
+Three settings let a tagged preview evaluate the latency changes independently.
+
+- `CHALLENGE_PRECHECK=true` starts bounded background checks after live extraction when exact proposed fields and a meeting date are available. It uses a short-lived per-instance cache keyed by the source, grounded action and both model IDs. An approval consumes an exact match once. The approval still requires named authorization and review of later evidence.
+- `CHALLENGE_HEDGE=true` permits one additional in-flight request per challenger model after six seconds, subject to the existing model budget. Receipts record which attempt won. A malformed or unverified response cannot beat a usable response from the same model.
+- `CHALLENGE_EARLY_HOLD=true` returns a verified veto as soon as either model finds it. The other lane can be stopped. A clear result still requires two distinct models to clear the same action.
+
+The developer-written regression batch (pre-registered before the changes) contains 36 cases. It has no live results yet. The published independent benchmark remains the headline.

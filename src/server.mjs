@@ -10,6 +10,8 @@ import { geminiModel, ollamaModel, geminiConfigured, challengerModelIds } from '
 import { configureExecution } from './execution/routes.mjs';
 import { challenge, distinctModelNames } from './challenger.mjs';
 import { requestLog } from './observability.mjs';
+import { groundedAction } from './grounded-action.mjs';
+import { createChallengePrecheck } from './challenge-precheck.mjs';
 
 /** @typedef {{name: string, label?: string, generate?: (input: any) => Promise<any>}} Model */
 /** @typedef {{model?: string, host?: string, request?: typeof fetch, agentModel?: Model, challengerModelB?: Model, issueRequest?: typeof fetch, env?: NodeJS.ProcessEnv, perClient?: number, dailyModelRuns?: number}} ServerOptions */
@@ -144,7 +146,7 @@ export function createServer({
     if (running >= 4) return res.status(429).json({ error: 'Extraction is busy. Try again shortly.' });
     return next();
   };
-  const execution = configureExecution(env, issueRequest, async (input) => {
+  const evaluateChallenge = async (input) => {
     await Promise.all([ready, readySecond]);
     const models = [llm, secondModel];
     const onFailure = (failure) => console.error(JSON.stringify({ event: 'challenger-attempt-failed', ...failure }));
@@ -153,10 +155,21 @@ export function createServer({
     }
     running++;
     try {
-      return await challenge(input, models, { reserveRetry: () => budget(), onFailure });
+      return await challenge(input, models, {
+        reserveRetry: () => budget(), earlyHold: env.CHALLENGE_EARLY_HOLD === 'true',
+        hedgeAfterMs: env.CHALLENGE_HEDGE === 'true' ? 6000 : 0, onFailure,
+      });
     } finally {
       running--;
     }
+  };
+  const precheckEnabled = env.CHALLENGE_PRECHECK === 'true';
+  const precheck = createChallengePrecheck({ run: evaluateChallenge });
+  const modelsForKey = () => [llm?.name, secondModel?.name];
+  const execution = configureExecution(env, issueRequest, async (input) => {
+    const cached = precheckEnabled && await precheck.take(input, modelsForKey());
+    if (cached && cached.status !== 'unavailable') return { ...cached, background: true };
+    return evaluateChallenge(input);
   }).catch(() => {
     console.error('Issue execution storage could not be opened.');
     return null;
@@ -233,6 +246,28 @@ export function createServer({
         return res.json(local(notes, 'model-budget', 'The shared demo reached its daily model limit. '));
       }
       const report = await runAgent(notes, llm);
+      if (precheckEnabled && typeof req.body.meetingDate === 'string') {
+        const meetingDate = req.body.meetingDate;
+        void Promise.all([execution, readySecond]).then(([integration]) => {
+          if (!integration || running >= 3 || !distinctModelNames(llm?.name, secondModel?.name)) return;
+          // Reserve one existing concurrency slot for foreground requests.
+          const limit = 3 - running;
+          let scheduled = 0;
+          for (const item of report.items) {
+            if (scheduled >= limit) break;
+            if (item.kind !== 'action' || !item.ownerSpan) continue;
+            const { action, reasons } = groundedAction(notes, {
+              quote: item.quote, start: item.start, taskSpan: item.taskSpan,
+              ownerSpan: item.ownerSpan, dueSpan: item.dueSpan,
+              participants: [item.ownerSpan], meetingDate,
+            });
+            if (action && reasons.length === 0) {
+              precheck.start({ notes, claim: action }, modelsForKey());
+              scheduled++;
+            }
+          }
+        }).catch(() => {});
+      }
       res.locals.providerOutcome = 'completed';
       return res.json(report);
     } catch (error) {

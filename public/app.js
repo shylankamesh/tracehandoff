@@ -572,13 +572,14 @@ function displayChallenge(session, challenge) {
     return;
   }
   get('challenge-title').textContent = 'Challenge · ' + challenge.status;
+  get('challenge-background').hidden = challenge.background !== true;
   (session.item.displayAudit ??= {}).challenge = challenge;
   const rows = challenge.calls.map(({ model, framing, outcome, counterEvidence = [], failureCategory, attempts }, index) => {
     const lane = element('article', '', 'challenge-lane');
-    const status = counterEvidence.length ? 'objection' : outcome === 'none-found' ? 'clear' : 'unavailable';
+    const status = counterEvidence.length ? 'objection' : outcome === 'none-found' ? 'clear' : outcome === 'skipped-after-veto' ? 'skipped' : 'unavailable';
     lane.dataset.outcome = status;
     const header = element('div', '', 'challenge-model-head');
-    const badge = element('span', { clear: 'Clear', objection: 'Objection', unavailable: 'Unavailable' }[status], 'challenge-badge');
+    const badge = element('span', { clear: 'Clear', objection: 'Objection', skipped: 'Stopped after veto', unavailable: 'Unavailable' }[status], 'challenge-badge');
     header.append(element('strong', 'Model ' + (index === 0 ? 'A' : 'B')), badge);
     lane.append(header, element('p', model || framing, 'challenge-model-name'));
     if (attempts?.length) {
@@ -610,6 +611,7 @@ function showChallengeProgress() {
   const panel = get('issue-challenger');
   get('challenge-view').hidden = false;
   get('challenge-title').textContent = 'Two-model challenge';
+  get('challenge-background').hidden = true;
   panel.replaceChildren(...['A', 'B'].map((name) => {
     const lane = element('div', '', 'challenge-lane');
     const scan = element('div', '', 'scan-track');
