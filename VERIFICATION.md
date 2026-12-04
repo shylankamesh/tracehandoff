@@ -58,6 +58,16 @@ Cloud SQL testing observed one mock write from twelve concurrent requests across
 
 Autocannon ran each cell for 20 seconds on isolated tags. These timings characterize application and database behavior with synthetic workloads and no live model calls.
 
+## Cost and scaling
+
+**Measured.** The published live aggregates report completion, failures and latency. They do not publish billable token counts per extraction or per two-model challenge, so measured model cost per approved action is unavailable. The isolated load test above measured 26.45 to 40.40 requests/s for forced extraction fallback as observed instances increased from one to three (p95 1.730 s to 0.461 s). Scripted approval rose from 6.60 to 12.55 requests/s (p95 7.840 s to 3.661 s). Both load fixtures ran without live Gemini calls.
+
+**Projected model cost.** On 4 December 2026, global Standard Vertex AI prices in USD per million tokens were $0.30 input and $2.50 output for Gemini 3.5 Flash-Lite, and $0.75 input and $3.75 output for Gemini 3.8 Flash. Google lists the latter rates through 31 December 2026. Output includes billed reasoning tokens. [Google Cloud pricing](https://cloud.google.com/model-garden/pricing)
+
+At an illustrative 1,000 uncached input and 200 output tokens per call, one Flash-Lite extraction costs $0.00080, and the two-model challenge costs $0.00230. One extraction plus one challenge for one approved action would therefore cost **about $0.00310 in model charges**. The token counts are assumptions. This example excludes retries, held-action costs, additional calls, Cloud Run and Cloud SQL. To measure cohort cost per approved action, price all billable attempts by model and divide by the number of approvals.
+
+**Scaling boundaries.** The published load test went up to three Cloud Run instances with one single-zone shared-core `db-f1-micro` Cloud SQL instance. It established neither failover nor capacity beyond that configuration. The application caps model calls with `DAILY_MODEL_RUNS`. Vertex Standard PayGo also has usage tiers and can throttle requests when shared capacity is constrained. Increasing app instances does not imply higher model throughput. [Cloud Run and database setup](DEPLOY.md) · [Google Cloud shared capacity](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/standard-paygo)
+
 ## Independent audit fixes for v1.1.1
 
 The independent audit identified the three defects below. The fixes preserve exact-evidence and fail-closed checks. Production hedging stays off.
