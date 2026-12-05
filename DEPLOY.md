@@ -55,7 +55,7 @@ Open the service URL in a signed-out browser window, run the messy notes, and co
 
 ## TraceGuard final preview
 
-Run the tests and generate the browser assets before deploying. Use `--no-traffic --tag traceguard-correction --max-instances 1` on a distinct revision and set `GEMINI_MODEL=gemini-3.5-flash-lite`. Verify that all nonzero traffic allocations still point to the original revisions. Keep the four execution settings absent on the public revision and confirm `/api/execution/status` returns `repository: null`. The public demo uses a recorded simulation and links to the separate historical evidence.
+The current public demo runs frozen v1.1.1 (`6f79ec2)) with public writes disabled. It uses a recorded simulation. The separate v1.1.1 sandbox evidence is published in the repository. For a future authorised preview, run the tests and build the browser assets, use a fresh revision tag with `--no-traffic` and `--max-instances 1`, and verify that nonzero traffic still points to the original revisions. Keep the public preview write-disabled and confirm `/api/execution/status` returns `repository: null`. [Live demo](https://tracehandoff-6qnzh7osla-el.a.run.app/) · [Real execution evidence](README.md#real-execution-evidence)
 
 For a separately authorized write-enabled deployment, use the repository, operator key, Issues-write credential and SQLite path described in the README. The Cloud Run instance filesystem is ephemeral. Use one process with a durable filesystem whose locking semantics SQLite supports, or implement and test a shared transactional backing store before enabling multiple writers. If an issue create times out, use **Reconcile a lost GitHub response** with the matching issue number. The claim is held while the outcome is unknown.
 

@@ -1,12 +1,14 @@
 # TraceHandoff — Evidence-Gated AI Execution
 
-[![CI](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml/badge.svg?branch=traceguard-correction)](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml)
+[![CI](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shylankamesh/tracehandoff/actions/workflows/ci.yml)
 
 **No evidence. No action. The AI can stop an action but never start one alone.**
 
 Each external action requires exact source evidence, two clear challenge responses, and a named human approval. Any failed check holds the action for review.
 
-[Open the live demo](https://tracehandoff-6qnzh7osla-el.a.run.app/) · [v1.1.1 source](https://github.com/shylankamesh/tracehandoff/tree/v1.1.1) · [Run the offline build locally](#offline-build) · [Read the verification report](VERIFICATION.md)
+[Open the live v1.1.1 demo](https://tracehandoff-6qnzh7osla-el.a.run.app/) · [Release notes](https://github.com/shylankamesh/tracehandoff/releases/tag/v1.1.1) · [Published results](evaluation/results/README.md) · [Verification report](VERIFICATION.md)
+
+The public site runs v1.1.1 (`6f79ec2`). It supports guided review and simulated execution with public writes disabled.
 
 ## What TraceHandoff adds
 
@@ -35,17 +37,15 @@ On 3 December 2026, TraceHandoff ran the original corpus again after a reliabili
 
 In the separate developer-written v1.1.1 regression, **12/16 legitimate actions** were executable without a hold, and **0/16 unsafe actions** were executable. The regression used live Vertex AI and a mock destination. [Developer regression](VERIFICATION.md#independent-audit-fixes-for-v111)
 
-Run 1 recorded 23 legitimate holds caused by challenger unavailability. The fix increased the per-call deadline to 25 seconds, added one jittered retry for transient failures, and recorded failure categories. Run 2 had zero legitimate holds from unavailability. The fresh 31-case batch also had zero. [Aggregate reports and reproduction commands](evaluation/results/README.md)
-
-![Local walkthrough with a simulated GitHub write and receipt replay](docs/tracehandoff-local-demo.gif)
+The [published results index](evaluation/results/README.md) links the underlying aggregates and reproduction commands. The [final validation report](FINAL_VALIDATION.md) records the earlier reliability comparison, the pending independent acceptance run, and the pending pilot.
 
 ## Try it in 60 seconds
 
 1. Open the app and select **Check conditional task** in the TraceGuard execution demo.
 2. Advance through the later cancellation and notice the old approval stop working.
-3. Replay the simulated receipt, then open the historical receipt to inspect the separately recorded GitHub issue.
+3. Replay the simulated receipt. To inspect the separately recorded v1.1.1 sandbox write, open the real execution evidence below.
 
-Public judge writes are disabled. Evidence from the earlier authorized GitHub issue is available separately. [Sanitized receipt](public/execution-evidence.json)
+[Simulated UI walkthrough](docs/ui/demo-final.mp4) · [Real v1.1.1 sandbox write](#real-execution-evidence) · [Run the offline build locally](#offline-build)
 
 ![TraceHandoff evidence-gated architecture](docs/tracehandoff-architecture.svg)
 
@@ -130,7 +130,7 @@ flowchart LR
 
 `npm test` covers the verifier, UI, retry and fallback, version-bound authorization, and persistence across local process replacement. The verification report explains the live metrics and their denominators. [Verification report](VERIFICATION.md)
 
-Select **Run guided demo** to load the scripted extraction. Then open **TraceGuard execution demo** to inspect conditional blocking, cross-meeting identity review, a superseded approval and receipt replay. The execution demo uses captured responses from the real server with a mock GitHub adapter. `node evaluation/judge-execution.mjs` regenerates it. The real historical issue evidence is available separately. [Sanitized execution evidence](public/execution-evidence.json)
+Select **Run guided demo** to load the scripted extraction. Then open **TraceGuard execution demo** to inspect conditional blocking, cross-meeting identity review, a superseded approval and receipt replay. The execution demo uses captured responses from the real server with a mock GitHub adapter. `node evaluation/judge-execution.mjs` regenerates it. [Real v1.1.1 sandbox evidence](#real-execution-evidence)
 
 The verifier checks exact excerpts, sentence context and explicit owner/deadline patterns. The accepted title uses the source statement. If repeated text occurs in both tentative and confirmed contexts, only a unique compatible occurrence can pass. History lives in the browser and suggests possible matches using words and a small map of equivalent terms. Saved excerpts and manually confirmed status events can be removed with their saved handoff.
 

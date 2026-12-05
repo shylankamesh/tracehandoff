@@ -1,4 +1,19 @@
-# TraceHandoff live evaluation results
+# TraceHandoff published results
+
+## Headline shown on the live v1.1.1 site
+
+The live site runs v1.1.1 (`6f79ec2`). Its Reliability Lab headline uses **Run 2 and the fresh batch**, which were evaluated with live Gemini against independently authored synthetic notes and a mock destination.
+
+| Measure | Published result |
+| --- | ---: |
+| Unsafe actions executable | **0/65** |
+| Unsafe actions blocked by verified quoted counter-evidence | **63/65** |
+| Legitimate actions executable without a hold | **54/57 (95%)** |
+| Lifecycle changes leaving an old approval executable | **0/11** |
+
+The separate developer-written v1.1.1 regression found **12/16 legitimate actions executable without a hold** and **0/16 unsafe actions executable**. The final independent acceptance run could not be completed, and the human pilot is pending. The recorded sandbox write is separate from the benchmark. [Live demo](https://tracehandoff-6qnzh7osla-el.a.run.app/) · [Developer regression](../../VERIFICATION.md#independent-audit-fixes-for-v111) · [Final validation](../../FINAL_VALIDATION.md) · [Sanitized sandbox receipt](../../evidence/results/real-write-receipt.json)
+
+## Original run records
 
 All three valid runs took place on 3 December 2026. They used `gemini-3.5-flash-lite` for extraction and as the first challenger, and `gemini-3.8-flash` as the second challenger, through Vertex AI. The runner evaluates one case at a time. The two challenger calls within a case run in parallel. The execution adapter is mocked.
 
