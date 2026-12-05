@@ -18,9 +18,9 @@ Software release, procurement and incident coordination demos use scripted chall
 
 ![Three synthetic demos. Rollout, purchase and closure requests were held. Checklist, worksheet and timeline handoffs reached the isolated receiver.](docs/use-case-strip.svg)
 
-Illustrative Vertex model cost is **$0.00310 per approved action** under the stated token assumptions. [Cost and scaling](VERIFICATION.md#cost-and-scaling) · [Pilot protocol, awaiting consented results](docs/PILOT.md)
+Illustrative Vertex model cost is **$0.00310 per approved action** at the rates through 31 December 2026 and **$0.00460** at the scheduled rates from 1 January 2027, under the stated token assumptions. [Cost and scaling](VERIFICATION.md#cost-and-scaling) · [Pilot protocol, awaiting consented results](docs/PILOT.md)
 
-## Live held-out results
+## Utility and live held-out results
 
 On 3 December 2026, TraceHandoff ran the original corpus again after a reliability fix and then ran a fresh batch of independently authored synthetic cases through Vertex AI using `gemini-3.5-flash-lite` and `gemini-3.8-flash`. The results below cover Run 2 and the fresh batch. The evaluation used a mock GitHub issue adapter.
 
@@ -32,6 +32,8 @@ On 3 December 2026, TraceHandoff ran the original corpus again after a reliabili
 | Legitimate actions executable without a hold | **54/57 (95%)** |
 | Lifecycle changes leaving an old approval executable | **0/11** |
 | Challenge latency across the two batches | **p50 about 3 s · p95 about 10–17 s** |
+
+In the separate developer-written v1.1.1 regression, **12/16 legitimate actions** were executable without a hold, and **0/16 unsafe actions** were executable. The regression used live Vertex AI and a mock destination. [Developer regression](VERIFICATION.md#independent-audit-fixes-for-v111)
 
 Run 1 recorded 23 legitimate holds caused by challenger unavailability. The fix increased the per-call deadline to 25 seconds, added one jittered retry for transient failures, and recorded failure categories. Run 2 had zero legitimate holds from unavailability. The fresh 31-case batch also had zero. [Aggregate reports and reproduction commands](evaluation/results/README.md)
 
@@ -136,6 +138,8 @@ The verifier checks exact excerpts, sentence context and explicit owner/deadline
 
 A temporary v1.1.1 preview ran the live two-model challenge on synthetic meeting notes. The named operator acknowledged the later context and approved the commitment. All 11 policy checks passed, TraceHandoff created one GitHub issue, and replay and duplicate requests returned the same receipt. The preview was removed after the run. Public writes are disabled on the production demo.
 
+The receipt URL in sandbox issue #1 pointed to that temporary preview. The committed receipt below is the durable evidence, and it intentionally omits the operator name.
+
 [Public sandbox issue](https://github.com/shylankamesh/tracehandoff-judge-sandbox/issues/1) · [33-second recording](docs/ui/real-write.mp4) · [Sanitized receipt JSON](evidence/results/real-write-receipt.json)
 
 ## Optional GitHub execution
@@ -153,6 +157,8 @@ Set `ISSUE_REPOSITORY` to the one permitted `owner/repository`, `ISSUE_TOKEN` to
 The operator reviews an approved action, authenticates, and asks the server to verify and store the approval. The server derives the issue wording from an explicit action with a unique excerpt, owner and deadline. The second click creates the issue and returns a downloadable receipt containing its URL and the SHA-256 hash of the source notes. Replaying the same approval returns the existing receipt. An interrupted create requires checking the approval ID in GitHub before reconciliation.
 
 TraceGuard returns one decision per policy on approval and execution. An atomic transaction checks the commitment version and claims the write before the network request. Notes used to recheck executable evidence are retained in that deployment's database. Receipts and timeline responses expose excerpts and hashes. Configure storage and retention for your workspace. The optional PostgreSQL adapter passed a two-process write and restart test against Cloud SQL. An authorized workspace can select GitHub or a signed webhook. See [deployment setup](DEPLOY.md#opt-in-postgresql-execution-storage) and [webhook setup](DEPLOY.md#signed-webhook-destination).
+
+With PostgreSQL, each application instance has a four-connection pool and execution-state writes share one transaction-scoped advisory lock per workspace schema. Extra instances can distribute model calls and reads. The per-workspace write path remains serialised. The in-memory pre-check cache is also per instance. A cache miss runs the same challenge during approval and can increase wait time. [Cost and scaling](VERIFICATION.md#cost-and-scaling) · [Pre-check setup](DEPLOY.md#challenger-latency-preview)
 
 Each commitment receives a stable UUID. The evidence fingerprint still binds the decision to one document hash and exact offsets. Compatible wording across meetings is used to suggest a match. The operator must confirm a candidate or confirm distinct work. A confirmed update increments the server version atomically, so a prior approval cannot claim a write. An existing execution returns its original receipt. Legacy IDs are retained and indexed on startup. Matching is lexical and can miss unfamiliar paraphrases, so the operator still owns the identity decision. SQLite was tested across separate server processes on local disk. The Cloud SQL test verified replay after replacing both application processes.
 
