@@ -131,3 +131,27 @@ test('the sandbox receiver refuses other URLs, bad signatures and stale timestam
   assert.equal(stale.status, 401);
   assert.equal(receiver.deliveries.size, 0);
 });
+
+test('a model quote without its speaker label is widened to the whole source line', async (t) => {
+  const { call } = await fixture(t);
+  const notes = 'Lena: Omar will book the robotics lab by Monday.\nOmar: Sounds good.';
+  const quote = 'Omar will book the robotics lab by Monday.';
+  const base = {
+    notes, quote, start: notes.indexOf(quote), taskSpan: 'book the robotics lab', ownerSpan: 'Omar',
+    dueSpan: 'Monday', participants: ['Lena', 'Omar'], meetingDate: '2026-12-23', confirmed: true,
+  };
+  const review = await call('/api/execution/approve', base);
+  assert.equal(review.status, 409, JSON.stringify(review.body));
+  const approval = await call('/api/execution/approve', {
+    ...base,
+    acknowledged: review.body.mentions.map(({ start }) => start),
+    laterContextHash: review.body.laterContext.hash,
+  });
+  assert.equal(approval.status, 200, JSON.stringify(approval.body));
+  assert.equal(approval.body.action.quote, 'Lena: ' + quote);
+  const receipt = await call('/api/execution/' + approval.body.id, {});
+  assert.equal(receipt.status, 201);
+  assert.ok(receipt.body.policy.every(({ passed }) => passed));
+  // A quote at the wrong offset is not widened.
+  assert.equal((await call('/api/execution/approve', { ...base, start: 3 })).status, 422);
+});

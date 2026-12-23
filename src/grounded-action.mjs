@@ -77,6 +77,19 @@ function selectFields(options) {
   return { reason: 'overlapping-fields', fields: null };
 }
 
+// Models often quote a sentence without its speaker label ("Omar will book
+// the lab" inside "Lena: Omar will book the lab"). When the excerpt sits at
+// its stated offset inside exactly one source statement, use that whole
+// statement so every later check sees the same evidence.
+export function enclosingStatement(notes, quote, start) {
+  if (typeof notes !== 'string' || typeof quote !== 'string' || !quote.trim() || !Number.isSafeInteger(start)) return null;
+  if (start < 0 || notes.slice(start, start + quote.length) !== quote) return null;
+  const rows = sourceStatements(notes);
+  if (rows.some((row) => row.quote === quote && row.start === start)) return null;
+  const containing = rows.filter((row) => row.start <= start && start + quote.length <= row.start + row.quote.length);
+  return containing.length === 1 ? { quote: containing[0].quote, start: containing[0].start } : null;
+}
+
 export function groundedAction(notes, input = {}) {
   const { quote, start: chosen, taskSpan, ownerSpan, dueSpan, participants, meetingDate } = input;
   const rows = sourceStatements(notes);
