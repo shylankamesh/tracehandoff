@@ -1,162 +1,117 @@
-import {
-  BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera,
-  PlaneGeometry, Scene, SRGBColorSpace, WebGLRenderer,
-} from 'three';
-import { guidedDemo } from '../public/guided-demo.js';
-
-const palette = {
-  ink: '#ecf6ff', muted: '#b0c4dc', border: '#4b6c95', surface: '#12243b',
-  ready: '#9df0b7', held: '#ffd282', gate: '#6faafb',
-};
-
-function texture(title, sentence, color) {
-  const surface = document.createElement('canvas');
-  surface.width = 768;
-  surface.height = 250;
-  const context = surface.getContext('2d');
-  context.fillStyle = palette.surface;
-  context.fillRect(0, 0, 768, 250);
-  context.strokeStyle = palette.border;
-  context.lineWidth = 4;
-  context.strokeRect(2, 2, 764, 246);
-  context.fillStyle = color;
-  context.fillRect(0, 0, 7, 250);
-  context.font = '700 28px system-ui';
-  context.fillText(title, 38, 59);
-  context.fillStyle = palette.ink;
-  context.font = '500 38px system-ui';
-  let line = '', y = 129;
-  for (const word of sentence.split(' ')) {
-    const joined = (line + ' ' + word).trim();
-    if (context.measureText(joined).width > 660) {
-      context.fillText(line, 38, y);
-      line = word;
-      y += 48;
-    } else {
-      line = joined;
+// Orthographic projection of rounded plates. Paint from the lowest face up.
+export function startGate(canvas) {
+  const c = canvas.getContext('2d')
+  let width, height, scale
+  function resize() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    scale = Math.min(devicePixelRatio, 2)
+    canvas.width = width * scale
+    canvas.height = height * scale
+  }
+  resize()
+  const gradient = (x,y,u,v,...colors) => {
+    const g = c.createLinearGradient(x,y,u,v)
+    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+    return g
+  }
+  function rect(x,y,w,h,r,fill,stroke,weight=1) {
+    c.beginPath()
+    c.roundRect(x,y,w,h,r)
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(stroke){c.lineWidth=weight;c.strokeStyle=stroke;c.stroke()}
+  }
+  return {resize, draw(p,t,mouseX,mouseY) {
+    const index=Math.min(3,Math.floor(p))
+    const f=p-index, ease=f*f*(3-2*f)
+    const sample=(...a)=>a[index]+(a[index+1]-a[index])*ease
+    const unit=scale*Math.min(width/690,height/740)
+    c.setTransform(1,0,0,1,0,0)
+    c.clearRect(0,0,canvas.width,canvas.height)
+    c.setTransform(unit,0,0,unit,width*scale*.5,height*scale*.46)
+    const angle=sample(-.65,-1.3,-2.24,-3.85,-5.45)+mouseX*.14+Math.sin(t*.55)*.033
+    const tilt=sample(.52,.42,.69,.46,.71)+mouseY*.06
+    const spacing=sample(100,135,50,111,33)
+    const alert=sample(0,0,0,1,0)
+    const ink=alert>.5?'#f34418':'#254cff'
+    const rise=Math.sin(t*1.35)*6
+    const shadow=c.createRadialGradient(0,0,0,0,0,315)
+    shadow.addColorStop(0,'#173fb783')
+    shadow.addColorStop(1,'#204eac00')
+    c.save(); c.translate(0,208); c.scale(1,.38)
+    rect(-320,-320,640,640,0,shadow);c.restore()
+    // Registration marks and orbit around the assembly.
+    c.save()
+    c.scale(1,tilt)
+    for(let n=0;n<144;n++){
+      c.rotate(Math.PI/72)
+      rect(326,0,n%6?4:13,1.5,0,'#5674ba60')
     }
-  }
-  context.fillText(line, 38, y);
-  const image = new CanvasTexture(surface);
-  image.colorSpace = SRGBColorSpace;
-  return image;
-}
-
-export function startGate(canvas, hero) {
-  const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
-  if (!context) return () => {};
-  const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-  renderer.setClearColor(0x000000, 0);
-  const scene = new Scene();
-  const camera = new PerspectiveCamera(32, 1, .1, 45);
-  const frame = new Group();
-  frame.rotation.y = -.26;
-  scene.add(frame);
-  const allocations = [];
-  const mesh = (geometry, material, parent = scene) => {
-    allocations.push(geometry, material);
-    const instance = new Mesh(geometry, material);
-    parent.add(instance);
-    return instance;
-  };
-  const [conditional, grounded] = guidedDemo.notes.split('\n');
-  const card = (title, text, color) => {
-    const image = texture(title, text, color);
-    allocations.push(image);
-    return mesh(new PlaneGeometry(3.25, 1.06), new MeshBasicMaterial({ map: image }));
-  };
-  const noteA = card('SOURCE · GROUNDED', grounded, palette.muted);
-  const noteB = card('SOURCE · CONDITIONAL', conditional, palette.muted);
-  const task = card('ILLUSTRATION · ISSUE READY', grounded, palette.ready);
-  const held = card('HELD · CONDITIONAL EVIDENCE', conditional, palette.held);
-  const gatePlate = mesh(new BoxGeometry(1.3, 3.9, .18), new MeshBasicMaterial({
-    color: palette.gate, transparent: true, opacity: .18, depthWrite: false,
-  }), frame);
-  gatePlate.renderOrder = 2;
-  for (const sign of [-1, 1]) {
-    const bar = mesh(new BoxGeometry(.055, 3.9, .1), new MeshBasicMaterial({ color: palette.gate }), frame);
-    bar.position.x = sign * .65;
-    const ledge = mesh(new BoxGeometry(1.35, .07, .12), new MeshBasicMaterial({ color: palette.gate }), frame);
-    ledge.position.y = sign * 1.95;
-  }
-
-  let frameId = 0, visible = false, start = null, elapsed = 0, pointerX = 0, pointerY = 0;
-  let previousDraw = 0;
-  const pointer = (event) => {
-    const { left, top, width, height } = canvas.getBoundingClientRect();
-    pointerX = Math.max(-1, Math.min(1, 2 * (event.clientX - left) / width - 1));
-    pointerY = Math.max(-1, Math.min(1, 2 * (event.clientY - top) / height - 1));
-  };
-  const resize = () => {
-    const { width, height } = canvas.getBoundingClientRect();
-    if (!width || !height) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(950000 / (width * height))));
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-  };
-  const clamp = value => Math.max(0, Math.min(1, value));
-  const ease = value => value * value * (3 - 2 * value);
-  function draw(now) {
-    if (!visible || document.hidden) { frameId = 0; start = null; return; }
-    frameId = requestAnimationFrame(draw);
-    if (now - previousDraw < 15) return;
-    previousDraw = now;
-    if (start === null) start = now - elapsed;
-    elapsed = now - start;
-    const storyOffset = clamp(-hero.getBoundingClientRect().top / hero.offsetHeight);
-    const phase = (elapsed / 7100 + storyOffset * .42) % 1;
-    const approach = ease(clamp(phase / .52));
-    const transfer = ease(clamp((phase - .47) / .29));
-    noteA.position.set(-3.1 + 2.35 * approach, .88, .45);
-    noteB.position.set(-3.35 + 2.22 * approach, -.83, .3);
-    noteA.rotation.y = noteB.rotation.y = approach * -.22;
-    noteA.visible = phase < .52;
-    noteB.visible = phase < .49;
-    task.visible = phase >= .48;
-    task.position.set(.75 + 2.09 * transfer, .86 + .16 * transfer, .42);
-    task.rotation.y = .33 * (1 - transfer);
-    held.visible = phase >= .47;
-    held.position.set(-1.26 - .52 * transfer, -.82 - transfer * .73, .65);
-    held.rotation.z = transfer * -.17;
-    gatePlate.material.color.set(new Color(phase > .46 && phase < .59 ? palette.held : palette.gate));
-    camera.position.set(pointerX * .33 + storyOffset * 1.6, 1.0 - pointerY * .32 + storyOffset, 12 + storyOffset * 1.15);
-    camera.lookAt(.05, 0, 0);
-    renderer.render(scene, camera);
-  }
-  const sync = () => {
-    if (visible && !document.hidden && !frameId) frameId = requestAnimationFrame(draw);
-    if ((!visible || document.hidden) && frameId) {
-      cancelAnimationFrame(frameId);
-      frameId = 0;
-      start = null;
+    for(let i=0;i<3;i++){
+      c.beginPath();c.arc(0,0,309+i*55,0,Math.PI*2)
+      c.strokeStyle='#7696da45';c.stroke()
+      c.save();c.rotate(t*.28+i*2.1+p)
+      rect(304+i*55,-8,10,16,6,ink);c.restore()
     }
-  };
-  function dispose() {
-    visible = false;
-    sync();
-    intersection.disconnect();
-    sizes.disconnect();
-    document.removeEventListener('visibilitychange', sync);
-    hero.removeEventListener('pointermove', pointer);
-    canvas.removeEventListener('webglcontextlost', dispose);
-    canvas.hidden = true;
-    delete canvas.parentElement.dataset.webgl;
-    for (const resource of allocations) resource.dispose();
-    renderer.dispose();
-  }
-  const intersection = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  });
-  const sizes = new ResizeObserver(resize);
-  canvas.hidden = false;
-  canvas.parentElement.dataset.webgl = 'true';
-  resize();
-  intersection.observe(canvas);
-  sizes.observe(canvas);
-  document.addEventListener('visibilitychange', sync);
-  hero.addEventListener('pointermove', pointer, { passive: true });
-  canvas.addEventListener('webglcontextlost', dispose);
-  return dispose;
+    c.restore()
+    for(let i=0;i<4;i++){
+      const y=(1.5-i)*spacing+rise+Math.sin(t*1.35+i)*3+(i===3?alert*-22:0)
+      const x=(i===3?alert*50:0)
+      const a=angle+sample(0,.18,0,-.09,0)*i
+      const face=(dy)=>{
+        c.save();c.translate(x,y+dy);c.scale(1,tilt);c.rotate(a)
+      }
+      const solid=i===1
+      const edge=solid?gradient(-230,0,240,0,'#06109c','#446eff','#0717bd','#637dff','#0313bf'):
+        gradient(-240,0,240,0,'#527bd4','#eefaff','#90aeef','#fff','#698cff','#eafdff','#7294e4')
+      const thick=solid?26:12
+      c.save()
+      c.beginPath()
+      c.rect(-500,-500,1000,1000)
+      face(0)
+      c.roundRect(-180,-180,360,360,30)
+      c.restore()
+      c.clip("evenodd")
+      for(let j=thick;j>0;j-=2){
+        face(j)
+        rect(-180,-180,360,360,30,edge,j===thick?'#617adc':null)
+        c.restore()
+      }
+      c.restore()
+      face(0)
+      const glass=gradient(-165,-175,155,185,'#fff9','#a8caff85','#f5fcffbc','#aac4ff99','#ffffffdb')
+
+      rect(-180,-180,360,360,30,solid?gradient(-170,-180,180,180,ink,'#102de7','#688aff'):glass,'white',3)
+      rect(-171,-171,342,342,24,null,solid?'#ffffff70':'#7696de',1)
+      for(const dx of [-1,1]) for(const dy of [-1,1]){
+        c.save();c.scale(dx,dy)
+        rect(142,142,12,12,6,'#4d6ec6','white',2)
+        for(let k=0;k<10;k++){
+          rect(112-k*10,148,4,k%3?9:15,1,solid?'#c9d9ff':'#557bd69c')
+          rect(148,112-k*10,k%3?9:15,4,1,solid?'#c9d9ff':'#557bd69c')
+        }
+        c.restore()
+      }
+      if(i===3){
+        c.rotate(-a)
+        c.scale(1,1/Math.sqrt(tilt))
+        c.lineJoin='round';c.lineCap='round';c.lineWidth=14;c.strokeStyle=ink
+        if(p<.5){
+          for(let k=0;k<3;k++){
+            c.beginPath();c.moveTo(-79,-30+k*36);c.lineTo(0,8+k*36);c.lineTo(79,-30+k*36)
+            if(!k){c.lineTo(0,-68);c.closePath();c.fillStyle=ink;c.fill()}
+            c.stroke()
+          }
+        }else if(p<1.5){
+          for(let k=0;k<3;k++)rect(-75,-48+k*40,k===2?93:150,16,8,ink)
+        }else{
+          c.beginPath()
+          if(alert>.5){c.moveTo(-48,-48);c.lineTo(48,48);c.moveTo(-48,48);c.lineTo(48,-48)}
+          else{c.moveTo(-63,0);c.lineTo(-14,48);c.lineTo(68,-52)}
+          c.stroke()
+        }
+      }
+      c.restore()
+    }
+  }}
 }

@@ -15,65 +15,7 @@ if (results) {
   }
 }
 
-const motionAllowed = matchMedia('(min-width: 940px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-if (story && 'IntersectionObserver' in window) {
-  let motion;
-  let loaded;
-  let visible = false;
-  let engaged = false;
-  let gate = null;
-  let gateLoading = false;
-  let gateModule;
-  const gateCanvas = document.getElementById('gate-world');
-  const webGL = async () => {
-    if (!gateCanvas || !motionAllowed.matches || !('ResizeObserver' in window) || gate || gateLoading) return;
-    gateLoading = true;
-    try {
-      gateModule ??= import('./gate-world.js');
-      const { startGate } = await gateModule;
-      if (motionAllowed.matches) gate = startGate(gateCanvas, gateCanvas.closest('.launch-hero'));
-    } catch {
-      // The existing CSS illustration remains visible if WebGL fails.
-    } finally {
-      gateLoading = false;
-    }
-  };
-  const intentEvents = ['pointermove', 'pointerdown', 'wheel', 'focusin'];
-  const engageStory = () => {
-    if (!motionAllowed.matches) return;
-    engaged = true;
-    for (const type of intentEvents) story.removeEventListener(type, engageStory);
-    applyPreference();
-    (window.requestIdleCallback ?? window.setTimeout)(webGL);
-  };
-  const applyPreference = async () => {
-    if (!motionAllowed.matches) {
-      motion?.();
-      motion = undefined;
-      gate?.();
-      gate = null;
-      return;
-    }
-    if (!visible || !engaged || motion) return;
-    try {
-      loaded ??= import('./story-motion.js');
-      const { startStory } = await loaded;
-      if (visible && motionAllowed.matches && !motion) motion = startStory(story);
-    } catch {
-      // The authored static chapters remain readable if motion cannot load.
-    }
-  };
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) applyPreference();
-  }).observe(story);
-  for (const type of intentEvents) story.addEventListener(type, engageStory, { passive: true });
-  motionAllowed.addEventListener('change', () => {
-    applyPreference();
-    if (engaged) webGL();
-  });
-}
-
+if (story && 'IntersectionObserver' in window) import('./story-motion.js').then(m => m.startStory(story));
 const lab = document.getElementById('reliability');
 if (lab) {
   const loadComparison = async () => {
