@@ -55,7 +55,7 @@ Open the service URL in a signed-out browser window, run the messy notes, and co
 
 ## TraceGuard final preview
 
-The current public demo runs frozen v1.1.1 (`6f79ec2)) with public writes disabled. It uses a recorded simulation. The separate v1.1.1 sandbox evidence is published in the repository. For a future authorised preview, run the tests and build the browser assets, use a fresh revision tag with `--no-traffic` and `--max-instances 1`, and verify that nonzero traffic still points to the original revisions. Keep the public preview write-disabled and confirm `/api/execution/status` returns `repository: null`. [Live demo](https://tracehandoff-6qnzh7osla-el.a.run.app/) · [Real execution evidence](README.md#real-execution-evidence)
+The public site now runs live judge mode (see below). Older tagged preview revisions remain reachable by their tag URLs and receive no traffic. Before promoting a new revision, run the tests, build the browser assets, deploy with `--no-traffic --tag live-judge --max-instances 1`, and check it with live Gemini.
 
 For a separately authorized write-enabled deployment, use the repository, operator key, Issues-write credential and SQLite path described in the README. The Cloud Run instance filesystem is ephemeral. Use one process with a durable filesystem whose locking semantics SQLite supports, or implement and test a shared transactional backing store before enabling multiple writers. If an issue create times out, use **Reconcile a lost GitHub response** with the matching issue number. The claim is held while the outcome is unknown.
 
@@ -87,7 +87,7 @@ Limits:
 - 6 deliveries per client per hour and 60 per UTC day, set with `LIVE_JUDGE_WRITES_PER_HOUR` and `LIVE_JUDGE_WRITES_PER_DAY`;
 - the existing `RATE_LIMIT` and `DAILY_MODEL_RUNS` caps (each approval uses two model calls).
 
-Live mode needs `--max-instances 1`, because the approval and its delivery must stay on the same instance.
+Live mode needs `--max-instances 1`, because the approval and its delivery must stay on the same instance. Each browser sends a random `X-Live-Session` ID and gets its own workspace, so visitors never match, hold or block each other's commitments.
 
 Test it first on a tagged revision that takes no traffic:
 

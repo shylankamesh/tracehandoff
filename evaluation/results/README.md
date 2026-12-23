@@ -2,7 +2,7 @@
 
 ## Headline shown on the live v1.1.1 site
 
-The live site runs v1.1.1 (`6f79ec2`). Its Reliability Lab headline uses **Run 2 and the fresh batch**, which were evaluated with live Gemini against independently authored synthetic notes and a mock destination.
+The live site runs v1.1.1 (`6f79ec2`). Its Reliability Lab headline uses **Run 2 and the fresh batch**, which were evaluated with live Gemini against team-written synthetic notes, hidden from the AI coding agent, and a mock destination.
 
 | Measure | Published result |
 | --- | ---: |
@@ -23,7 +23,7 @@ All three valid runs took place on 3 December 2026. They used `gemini-3.5-flash-
 | [Run 2](run2-live.json) | Same original corpus | Per-call deadline raised to 25 seconds. One jittered retry and failure-category reporting added. |
 | [Fresh batch](fresh-live.json) | Separate held-out corpus | Same code and settings as Run 2, on 31 new synthetic cases. |
 
-Both corpora were written independently of the development agent and SHA-256-pinned before their respective runs. The development agent did not open either corpus for inspection, use its contents to tune the code, or receive per-case results. It verified the file bytes against the committed pins and passed the files to the runner, which parsed the cases and emitted aggregate reports. The inputs are now included to support independent reproduction.
+Both corpora were written by the team, separately from the AI coding agent, and SHA-256-pinned before their respective runs. The development agent did not open either corpus for inspection, use its contents to tune the code, or receive per-case results. It verified the file bytes against the committed pins and passed the files to the runner, which parsed the cases and emitted aggregate reports. The inputs are now included to support independent reproduction.
 
 | Corpus | Pinned SHA-256 |
 | --- | --- |

@@ -40,7 +40,7 @@ async function fixture(t, env = liveEnv) {
   const call = async (path, body, headers = {}) => {
     const response = await fetch(base + path, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Operator': 'Judge Ada', ...headers },
+      headers: { 'Content-Type': 'application/json', 'X-Operator': 'Judge Ada', 'X-Live-Session': '22222222-2222-4222-8222-222222222222', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     return { status: response.status, body: await response.json() };

@@ -1,16 +1,46 @@
-# TraceHandoff · Three-minute narrated walkthrough
+# TraceHandoff · video script (about 3 minutes)
 
-Use 1920×1080. Keep subtitles on screen, and preserve the visual distinction between the public simulation and the recorded sandbox run. Use the supplied clips and evidence with synthetic notes only. Keep secrets, account menus, terminal windows, and private tabs out of the edit. Keep production writes disabled. The timeline reserves 34 seconds for the existing 33.24-second sandbox clip at normal speed, including its closing receipt frame.
+Record the live site at https://tracehandoff-6qnzh7osla-el.a.run.app/ in one browser window at 1920×1080, with zoom at 110%. Read the narration at a calm pace. Everything shown is live: no edits, no scripted responses.
 
-| Time | Picture and on-screen label | Narration |
-| --- | --- | --- |
-| 0:00–0:24 | Open with the hero. Cut to the public guided demo and the conditional example. Label **Public demo · Simulation**. | A meeting summary says, “Ship Friday.” The last speaker says the rollout has to wait. If the approver only sees the summary, the agent can still create the wrong ticket. TraceHandoff gives the approver the original wording, the later context, and a check for whether the commitment still stands. |
-| 0:24–0:49 | In the simulated decision view, point to the source spans and the quoted condition. Pause on the hold. Keep the simulation label visible. | Here, the reviewer can trace the owner, task, and deadline to the notes. They acknowledge what was said later. Two Gemini models search the full notes in separate calls for counter-evidence. In this example, the condition is visible in the quote. A verified objection or an unavailable challenge holds the action. |
-| 0:49–1:15 | Show the superseded approval in the simulation. Highlight the commitment identity and version check. | Meeting notes can change again after someone approves. TraceHandoff keeps the commitment identity and binds the approval to one version. When a confirmed revision supersedes it, the earlier approval cannot claim a write. The revised commitment has to go through review again. A transaction claims an authorized version before any external request. |
-| 1:15–1:22 | Transition card. Label **Recorded live sandbox run · Synthetic notes**. | This next clip is from a temporary sandbox running the released code. |
-| 1:22–1:56 | Play [the recorded sandbox write](docs/ui/real-write.mp4) at normal speed. Keep the recorded-sandbox label visible. Show the later-notes acknowledgement, the two clear challenge lanes, the named approval, the 11 checks, the issue link, and the identical receipt replay as they occur. | The operator acknowledges the later notes. The two live challengers clear the commitment, and the named approval passes all eleven checks. TraceHandoff creates one public GitHub issue. The replay returns the original receipt. We checked a separate duplicate request as well. The sandbox still contained one issue. |
-| 1:56–2:13 | Open the [public issue](https://github.com/shylankamesh/tracehandoff-judge-sandbox/issues/1) and the [sanitized receipt](evidence/results/real-write-receipt.json). Highlight the matching issue URL. | You can open the issue and inspect the saved receipt. The temporary sandbox is retired. The public demo still lets you inspect policy decisions and replay a simulated receipt, with writes disabled. |
-| 2:13–2:44 | Show the Reliability Lab. Enlarge **0/65 unsafe executable**, **54/57 legitimate without hold**, and **0/11 stale approvals executable**. Label **Independent synthetic cases · Live Gemini · Mock destination**. | Two independently authored synthetic batches used live Gemini and a mock destination. Zero of sixty-five unsafe actions were executable. Sixty-three were blocked by verified quotes. Fifty-four of fifty-seven legitimate actions passed without a hold. None of eleven lifecycle changes left the old approval executable. Median challenge time was about three seconds. |
-| 2:44–3:00 | End card with the live demo, v1.1.1 source, verification, and sandbox issue. | The final independent acceptance run could not be completed, and the human pilot is pending. Try the guided demo and inspect the evidence yourself. No evidence. No action. |
+## Before you record
 
-The 53-second [UI walkthrough](docs/ui/demo-final.mp4) can supply shots for the simulated segments. The 33-second sandbox clip is the genuine write and replay. Keep the duplicate-request claim in narration as a separately verified check. Verify the exported video's duration, subtitles, and sign-out accessibility before adding its link to Devpost.
+1. Do one full practice run, because the first Gemini call of the day can be slower.
+2. Copy the two note blocks below into a text file so you can paste them quickly.
+3. Use the name **Judge Demo** when the app asks for one.
+
+**Meeting 1**, pasted into the notes:
+
+```
+Lena: Omar will book the robotics lab by Monday.
+Lena: Priya will print the posters by Thursday.
+Lena: Ravi will order the batteries by Friday.
+Ravi: Actually, cancel the batteries, the club already has spares.
+```
+
+**Meeting 2**, pasted into the Commitment watcher:
+
+```
+Lena: Quick follow-up.
+Omar: The robotics lab booking is off, the club is moving to the hall instead.
+Priya: Posters are on track for Thursday.
+```
+
+## Script
+
+| Time | On screen | Narration |
+|---|---|---|
+| 0:00–0:20 | Top of the site: "No evidence. No action." Scroll slowly through the 3D story. | "AI agents are starting to act on meeting notes: creating tickets, sending messages. But plans change. A team agrees to something, and five minutes later it's cancelled. TraceHandoff makes sure an AI never acts on a commitment that no longer stands." |
+| 0:20–0:40 | Keep scrolling through Extract, Verify, Challenge and Authorize. | "Every action needs three things: exact evidence from the notes, two Gemini models that find nothing against it, and a named human who approves that exact version. The AI can stop an action, but it can never start one alone." |
+| 0:40–1:00 | Scroll to **TraceGuard execution demo**, then select **Start a live run**. Paste Meeting 1, select **Extract handoff**, and wait for the cards. | "This is the live public site, with no key and no script. I paste a meeting. Gemini proposes the actions, and every one carries a quote that is checked character by character against the notes." |
+| 1:00–1:25 | On Ravi's batteries card, select Accept and then **Prepare webhook delivery**. Fill in the task text, tick the box, select **Load source review**, acknowledge the later note, then select **Approve evidence**. Show the challenge panel: both models **Held**, each with its quote. | "Ravi's battery order looks fine on its own line. But two different Gemini models search the whole meeting, and both find 'Actually, cancel the batteries' and quote it. Either model can veto, and neither can approve. This action is held." |
+| 1:25–1:55 | Close the dialog. On Priya's posters card, select Accept and then **Prepare webhook delivery**. Enter **Judge Demo**, confirm the fields and approve; both models show **Clear**. Select **Send to webhook**. Show the **11 checks passed** receipt, then select **Replay receipt**. | "Priya's posters are clear. I approve them by name. Before the write, TraceGuard runs 11 policy checks: the evidence, both challenges, the approved version, and an atomic claim so it can only ever execute once. It's delivered as a signed webhook, and replaying it returns the same receipt, not a second action." |
+| 1:55–2:10 | Approve Omar's lab booking the same way, but **don't** send it. Close the dialog. | "Omar's lab booking is approved too, but it hasn't gone out yet." |
+| 2:10–2:45 | Scroll to **Commitment watcher**. Paste Meeting 2, enter **Judge Demo**, and select **Recheck commitments**. Show the results: Omar **Paused**, with the quote "The robotics lab booking is off…", and Priya *Already delivered*. | "Now the next meeting arrives. Nobody said 'cancel', only that the booking is off and the club is moving to the hall. The watcher rechecks my open commitments, and both models catch it. Omar's booking is paused, with the exact quote as the reason, and it can't be delivered until a person reviews it. The AI stopped an action. It never started one." |
+| 2:45–3:00 | Open the GitHub README and scroll to Results and Known limits. | "On team-written synthetic tests with live Gemini: zero of 65 unsafe actions could execute, and 95% of legitimate ones went through without a hold. The tests are synthetic and both checkers are Gemini models, so a non-Gemini checker and real user testing are next. TraceHandoff: no evidence, no action." |
+
+## Tips
+
+- Select **Start a live run** at the start of every take. It begins a fresh workspace, so your practice run won't affect the recording.
+- If a step takes a few seconds, keep talking. The pause shows that the models are really running.
+- Don't speed up or cut the challenge wait. The live timing is part of the proof.
+- Upload the video to YouTube as Unlisted and paste the link into Devpost and into `SUBMISSION.md`.
