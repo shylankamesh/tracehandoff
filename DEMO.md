@@ -40,6 +40,7 @@ Priya: Posters are on track for Thursday.
 
 ## Tips
 
+- Select **Start a live run** at the start of every take. It begins a fresh workspace, so your practice run won't affect the recording.
 - If a step takes a few seconds, keep talking. The pause shows that the models are really running.
 - Don't speed up or cut the challenge wait. The live timing is part of the proof.
 - Upload the video to YouTube as Unlisted and paste the link into Devpost and into `SUBMISSION.md`.

@@ -1279,6 +1279,17 @@ get('guided-demo').onclick = () => {
 
 get('judge-live-start').onclick = () => {
   if (busy) return;
+  // Each live run starts in a fresh workspace, so an earlier practice run never
+  // shows up as an existing commitment or an unresolved hold.
+  try {
+    localStorage.setItem('tracehandoff-live-session', crypto.randomUUID());
+    localStorage.removeItem(watchKey);
+  } catch {
+    liveSession.fallback = crypto.randomUUID();
+  }
+  get('watcher-results').replaceChildren();
+  get('watcher-status').textContent = '';
+  renderWatcher();
   get('judge-live-status').textContent =
     'Paste or type any synthetic meeting notes, set the meeting date, then select Extract handoff. Accept an action and choose Prepare webhook delivery.';
   get('meeting-date').value ||= new Date().toISOString().slice(0, 10);
