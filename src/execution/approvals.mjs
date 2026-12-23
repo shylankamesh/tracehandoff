@@ -1,7 +1,7 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
 import { sourceHash as hash, taskKey, traceGuard } from '../traceguard.mjs';
-import { groundedAction, laterContext, laterContextMatches, relatedMentions, mentionsMatch } from '../grounded-action.mjs';
+import { enclosingStatement, groundedAction, laterContext, laterContextMatches, relatedMentions, mentionsMatch } from '../grounded-action.mjs';
 import { approvalLifetime, expired } from './store.mjs';
 
 /** @typedef {Awaited<ReturnType<typeof import('./store.mjs').openStore>>} Store */
@@ -23,8 +23,9 @@ export function createApproval(context) {
     if (sandbox && req.body?.confirmed === true && req.body?.publishEvidence !== true) {
       return res.status(400).json({ error: 'Confirm that the selected excerpt, owner, and deadline can appear publicly.' });
     }
+    const { notes } = req.body || {};
+    const widened = enclosingStatement(notes, req.body?.quote, req.body?.start);
     const {
-      notes,
       quote,
       start,
       taskSpan,
@@ -36,7 +37,7 @@ export function createApproval(context) {
       acknowledged,
       laterContextHash,
       confirmed,
-    } = req.body || {};
+    } = { ...req.body, ...widened };
     if (
       typeof notes !== 'string' ||
       !notes.trim() ||
