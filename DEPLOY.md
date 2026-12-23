@@ -104,6 +104,16 @@ gcloud run services update-traffic tracehandoff --region asia-south1 --to-latest
 
 To switch it off, run `gcloud run services update tracehandoff --region asia-south1 --remove-env-vars LIVE_JUDGE,LIVE_JUDGE_ORIGIN`.
 
+### Commitment watcher
+
+`POST /api/execution/watch` rechecks up to 5 open commitments against a newer meeting's notes. It is turned on wherever execution is enabled, and needs no extra setting.
+
+- A commitment whose owner and task words never appear in the new notes is reported as not mentioned, and no model calls are spent on it.
+- A mentioned commitment gets the two-model challenge, which uses 2 calls from `DAILY_MODEL_RUNS`.
+- A verified objection pauses it with a `later-meeting` hold. A challenge that cannot run pauses it with `later-meeting-unchecked`. Either way, its pending approval is withdrawn.
+- The watcher never approves, resumes or delivers anything.
+- In live judge mode and the GitHub judge sandbox, callers must name the commitment IDs. A keyed workspace may leave them out to recheck its open commitments.
+
 ## Challenger latency preview
 
 Three settings let a tagged preview evaluate the latency changes independently.

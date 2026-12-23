@@ -229,6 +229,31 @@
           </p>
         </div>
       </section>
+      <section class="panel history" id="watcher" aria-labelledby="watcher-title" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 id="watcher-title">Commitment watcher</h2>
+            <p>Plans change after approval. Paste a newer meeting and the watcher rechecks your open commitments against it. It can pause a commitment, but it can never approve or deliver one.</p>
+          </div>
+        </div>
+        <div class="history-body">
+          <p id="watcher-empty" class="meta">Approve a commitment first. Approved commitments from this browser appear here.</p>
+          <fieldset id="watcher-commitments" hidden>
+            <legend>Commitments to recheck (up to 5)</legend>
+            <div id="watcher-list"></div>
+          </fieldset>
+          <div class="issue-credentials">
+            <label id="watcher-key-label"><span id="watcher-key-name">Workspace operator key</span> <input id="watcher-key" type="password" autocomplete="off" /></label>
+            <label>Your name <input id="watcher-operator" maxlength="60" autocomplete="off" /></label>
+          </div>
+          <label>Newer meeting notes
+            <textarea id="watcher-notes" rows="5" maxlength="12000" placeholder="Omar: The robotics lab booking is cancelled, we are moving rooms."></textarea>
+          </label>
+          <div class="controls"><button id="watcher-run" class="primary" disabled>Recheck commitments</button></div>
+          <p id="watcher-status" class="meta" role="status"></p>
+          <ol id="watcher-results" class="watcher-results"></ol>
+        </div>
+      </section>
       <section class="panel history" id="history" aria-labelledby="history-title">
         <div class="panel-head">
           <div>

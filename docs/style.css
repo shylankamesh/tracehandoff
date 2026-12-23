@@ -21,6 +21,11 @@ h1 em { color:var(--lime); font-style:normal } .intro p { color:#e0e9e2; max-wid
 .judge-live { border-top:1px solid var(--line); padding-top:12px; display:grid; gap:8px; justify-items:start }
 .judge-live h3 { margin:0; font-size:1rem }
 .judge-live p { margin:0 }
+.watcher-results { margin:0; padding-left:20px; display:grid; gap:8px }
+.watcher-results li { overflow-wrap:anywhere }
+.watcher-results blockquote { margin:4px 0 0 }
+#watcher-list label { display:block; margin:4px 0 }
+#watcher-notes { width:100%; box-sizing:border-box; font:inherit }
 #issue-dialog > * { margin-bottom:12px }
 #issue-status-evidence { min-height:4rem; width:100%; margin:8px 0 }
 .benchmark-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:10px }
