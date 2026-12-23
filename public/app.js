@@ -879,6 +879,7 @@ async function approveIssue(identity, reviewOnly = false) {
     if (session !== issueSession) return;
     session.id = id;
     session.commitmentId = commitmentId;
+    if (state === 'approved' && action) rememberCommitment({ commitmentId, title: action.title, owner: action.owner, due: action.due });
     displayChallenge(session, challenge);
     identityPanel.hidden = true;
     get('issue-manual-link').hidden = true;
@@ -1274,6 +1275,92 @@ get('judge-live-start').onclick = () => {
   notes.focus();
 };
 
+const watchKey = 'tracehandoff-watched';
+function watchedCommitments() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(watchKey) || '[]');
+    return Array.isArray(saved) ? saved.filter((item) => typeof item?.commitmentId === 'string').slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberCommitment(item) {
+  const list = [item, ...watchedCommitments().filter(({ commitmentId }) => commitmentId !== item.commitmentId)].slice(0, 20);
+  try {
+    localStorage.setItem(watchKey, JSON.stringify(list));
+  } catch {}
+  renderWatcher();
+}
+function renderWatcher() {
+  const list = watchedCommitments();
+  get('watcher-empty').hidden = list.length > 0;
+  get('watcher-commitments').hidden = !list.length;
+  get('watcher-list').replaceChildren(...list.map((item, index) => {
+    const label = element('label');
+    const box = element('input');
+    box.type = 'checkbox';
+    box.value = item.commitmentId;
+    box.checked = index < 5;
+    box.onchange = updateWatcher;
+    label.append(box, document.createTextNode(' ' + item.title + ' · ' + item.owner + ' · ' + item.due));
+    return label;
+  }));
+  updateWatcher();
+}
+const watcherSelection = () => [...get('watcher-list').querySelectorAll('input:checked')].map(({ value }) => value);
+function updateWatcher() {
+  const count = watcherSelection().length;
+  get('watcher-run').disabled =
+    !get('watcher-notes').value.trim() || !get('watcher-operator').value.trim() || count < 1 || count > 5;
+}
+get('watcher-notes').oninput = get('watcher-operator').oninput = updateWatcher;
+const watchLabels = {
+  paused: 'Paused: a later statement contradicts it',
+  'paused-unchecked': 'Paused: it was mentioned, and the challenge could not run',
+  'still-valid': 'Still valid: mentioned, no objection found',
+  'not-mentioned': 'Not mentioned: no model calls spent',
+  'already-paused': 'Already paused: resolve the existing hold first',
+  'already-delivered': 'Already delivered: nothing to pause',
+  'not-paused': 'Not paused: its state changed during the check',
+  'not-found': 'Not found on this server (it may have restarted)',
+};
+get('watcher-run').onclick = async () => {
+  const button = get('watcher-run');
+  button.disabled = true;
+  get('watcher-status').textContent = 'Rechecking with both models…';
+  get('watcher-results').replaceChildren();
+  try {
+    const response = await fetch('/api/execution/watch', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [judgeSandbox ? 'X-Judge-Key' : 'X-Workspace-Key']: get('watcher-key').value,
+        'X-Operator': get('watcher-operator').value.trim(),
+      },
+      body: JSON.stringify({ notes: get('watcher-notes').value, commitmentIds: watcherSelection() }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'The watcher could not run.');
+    const known = new Map(watchedCommitments().map((item) => [item.commitmentId, item]));
+    get('watcher-results').replaceChildren(...data.results.map((result) => {
+      const item = element('li');
+      const name = result.title || known.get(result.commitmentId)?.title || result.commitmentId;
+      item.append(element('strong', name), document.createTextNode(' · ' + (watchLabels[result.outcome] || result.outcome)));
+      const quote = result.challenge?.calls?.flatMap((call) => call.counterEvidence || [])[0]?.quote;
+      if (quote) item.append(element('blockquote', quote));
+      return item;
+    }));
+    const paused = data.results.filter(({ outcome }) => outcome.startsWith('paused')).length;
+    get('watcher-status').textContent = paused
+      ? paused + ' paused. Delivery is blocked until a named person resolves the hold and approves again.'
+      : 'Nothing was paused.';
+  } catch (error) {
+    get('watcher-status').textContent = error.message;
+  } finally {
+    updateWatcher();
+  }
+};
+
 let judgeIndex = 0;
 get('judge-real').onclick = () => {
   if (!judgeSandbox || busy) return;
@@ -1588,6 +1675,10 @@ if (!staticMode)
         liveJudge = live === true;
         get('judge-live').hidden = !liveJudge;
         get('story-live-link').hidden = !liveJudge;
+        get('watcher').hidden = false;
+        get('watcher-key-label').hidden = liveJudge;
+        if (judgeSandbox) get('watcher-key-name').textContent = 'Judge key';
+        renderWatcher();
         if (proposals.length) render();
       }
     })

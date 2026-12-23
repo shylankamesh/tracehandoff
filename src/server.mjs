@@ -255,6 +255,7 @@ export function createServer({
     guard,
     executionRoute('reconcile'),
   );
+  app.post('/api/execution/watch', express.json({ limit: '80kb' }), guard, executionRoute('watch'));
   app.post('/api/execution/:id', guard, executionRoute('execute'));
   app.post('/api/extract', express.json({ limit: '80kb' }), guard, async (req, res) => {
     const notes = req.body?.notes;

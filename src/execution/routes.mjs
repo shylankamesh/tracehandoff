@@ -11,6 +11,7 @@ import { createDelivery } from './delivery.mjs';
 import { githubDestination, webhookDestination } from './destinations.mjs';
 import { postgresCounters } from './counters.mjs';
 import { liveJudgeConfig } from './live-judge.mjs';
+import { createWatcher } from './watcher.mjs';
 
 /** @param {NodeJS.ProcessEnv} env @param {typeof fetch} [request] @param {(input: any) => Promise<any>} [evaluateChallenge] @param {ReturnType<typeof liveJudgeConfig>} [live] */
 export async function configureExecution(env, request = fetch, evaluateChallenge, live = liveJudgeConfig(env)) {
@@ -48,6 +49,8 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
   const approve = createApproval({ store, repository, sandbox, evaluateChallenge, holds, matchCommitments });
   const lifecycle = createLifecycle({ store, repository, holds });
   const delivery = createDelivery({ store, destination, sandbox, live });
+  // Public modes share one store between visitors, so they must name the commitments to recheck.
+  const { watch } = createWatcher({ store, repository, holds, evaluateChallenge, requireIds: Boolean(live || sandbox) });
 
   /** @param {import('express').Request<Record<string, string>> & {operator?: string}} req @param {import('express').Response} res @param {import('express').NextFunction} next */
   function authorize(req, res, next) {
@@ -67,7 +70,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     next();
   }
 
-  return { repository, destination, sandbox: Boolean(sandbox), live, authorize, approve, ...lifecycle, ...delivery,
+  return { repository, destination, sandbox: Boolean(sandbox), live, authorize, approve, watch, ...lifecycle, ...delivery,
     close: store.db.close,
     counters: store.postgres ? postgresCounters(store) : null, resolveHold: holds.resolveHold };
 }
