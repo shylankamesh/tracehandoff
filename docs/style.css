@@ -18,6 +18,9 @@ h1 em { color:var(--lime); font-style:normal } .intro p { color:#e0e9e2; max-wid
 .history-body summary { cursor:pointer; font-weight:650 }
 .history-body article { padding:12px; background:#f6f8f4; border-radius:8px; margin:8px 0; overflow-wrap:anywhere }
 .history-body blockquote { margin:8px 0 }
+.judge-live { border-top:1px solid var(--line); padding-top:12px; display:grid; gap:8px; justify-items:start }
+.judge-live h3 { margin:0; font-size:1rem }
+.judge-live p { margin:0 }
 #issue-dialog > * { margin-bottom:12px }
 #issue-status-evidence { min-height:4rem; width:100%; margin:8px 0 }
 .benchmark-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:10px }

@@ -9,12 +9,12 @@ import { expired } from './store.mjs';
 /** @typedef {import('express').Request<Record<string, string>> & {operator: string}} OperatorRequest */
 /** @typedef {import('express').Response} Response */
 
-/** @param {{store: Store, destination: import('./destinations.mjs').Destination, sandbox: Sandbox}} context */
+/** @param {{store: Store, destination: import('./destinations.mjs').Destination, sandbox: Sandbox, live?: ReturnType<typeof import('./live-judge.mjs').liveJudgeConfig>}} context */
 export function createDelivery(context) {
-  const { store, destination, sandbox } = context;
+  const { store, destination, sandbox, live } = context;
   const { id: repository, kind, label } = destination;
   const { db, read, atomic, record, transition, appendEvent, readCommitment, pendingHolds, claim } = store;
-  const reserveJudgeWrite = sandbox ? judgeQuota(db) : null;
+  const reserveJudgeWrite = sandbox ? judgeQuota(db) : live ? judgeQuota(db, live) : null;
 
   /** @param {OperatorRequest} req @param {Response} res */
   async function receipt(req, res) {
@@ -135,7 +135,9 @@ export function createDelivery(context) {
       return result;
     });
     if ('receipt' in decision) return res.json(decision.receipt);
-    if ('quota' in decision) return res.status(429).json({ error: 'Judge sandbox write limit reached.' });
+    if ('quota' in decision) return res.status(429).json({
+      error: live ? 'The live demo write limit was reached. Try again in an hour.' : 'Judge sandbox write limit reached.',
+    });
     if ('inFlight' in decision) {
       // A separate process owns the claim. Wait briefly for its persisted receipt.
       for (const interval of [100, 200, 400, 800, 1500, 2000]) {

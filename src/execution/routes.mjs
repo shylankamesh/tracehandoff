@@ -10,17 +10,22 @@ import { createLifecycle } from './lifecycle.mjs';
 import { createDelivery } from './delivery.mjs';
 import { githubDestination, webhookDestination } from './destinations.mjs';
 import { postgresCounters } from './counters.mjs';
+import { liveJudgeConfig } from './live-judge.mjs';
 
-/** @param {NodeJS.ProcessEnv} env @param {typeof fetch} [request] @param {(input: any) => Promise<any>} [evaluateChallenge] */
-export async function configureExecution(env, request = fetch, evaluateChallenge) {
+/** @param {NodeJS.ProcessEnv} env @param {typeof fetch} [request] @param {(input: any) => Promise<any>} [evaluateChallenge] @param {ReturnType<typeof liveJudgeConfig>} [live] */
+export async function configureExecution(env, request = fetch, evaluateChallenge, live = liveJudgeConfig(env)) {
   const { ISSUE_REPOSITORY, ISSUE_TOKEN: token, WORKSPACE_KEY: key, EXECUTION_DB: path,
     EXECUTION_STORE, EXECUTION_DATABASE_SCHEMA = 'public' } = env;
   const sandbox = judgeSandboxConfig(env);
+  if (env.LIVE_JUDGE === 'true' && !live) return null;
   const accessKey = sandbox ? env.JUDGE_KEY : key;
   if ((env.JUDGE_SANDBOX === 'true' || ISSUE_REPOSITORY === judgeRepository) && !sandbox) return null;
-  if (!accessKey || accessKey.length < 24) return null;
+  if (!live && (!accessKey || accessKey.length < 24)) return null;
   let destination;
-  if (env.EXECUTION_DESTINATION === 'webhook' && !sandbox) {
+  if (live) {
+    destination = webhookDestination(live.endpoint, live.secret, request);
+    if (destination) destination.label = 'Built-in sandbox receiver';
+  } else if (env.EXECUTION_DESTINATION === 'webhook' && !sandbox) {
     destination = webhookDestination(env.EXECUTION_WEBHOOK_URL, env.EXECUTION_WEBHOOK_SECRET, request);
   } else if (!env.EXECUTION_DESTINATION || env.EXECUTION_DESTINATION === 'github') {
     if (/^[\w.-]+\/[\w.-]+$/.test(ISSUE_REPOSITORY || '') && token) {
@@ -33,21 +38,22 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
   const databaseUrl = env.EXECUTION_DATABASE_URL || cloudSqlUrl(env);
   const storage = EXECUTION_STORE === 'postgres'
     ? databaseUrl && { connectionString: databaseUrl, schema: EXECUTION_DATABASE_SCHEMA }
-    : path;
+    : path || (live ? ':memory:' : undefined);
   if (!storage) return null;
 
   const store = await openStore(storage);
-  const expectedKey = Buffer.from(hash(accessKey), 'hex');
+  const expectedKey = live ? null : Buffer.from(hash(accessKey), 'hex');
   const holds = createHolds({ store, repository });
   const matchCommitments = await createIdentityMatcher({ store, repository });
   const approve = createApproval({ store, repository, sandbox, evaluateChallenge, holds, matchCommitments });
   const lifecycle = createLifecycle({ store, repository, holds });
-  const delivery = createDelivery({ store, destination, sandbox });
+  const delivery = createDelivery({ store, destination, sandbox, live });
 
   /** @param {import('express').Request<Record<string, string>> & {operator?: string}} req @param {import('express').Response} res @param {import('express').NextFunction} next */
   function authorize(req, res, next) {
     const supplied = req.get(sandbox ? 'X-Judge-Key' : 'X-Workspace-Key') || '';
-    if (!timingSafeEqual(Buffer.from(hash(supplied), 'hex'), expectedKey)) {
+    // Live judge mode needs no key: its only destination is the built-in receiver.
+    if (expectedKey && !timingSafeEqual(Buffer.from(hash(supplied), 'hex'), expectedKey)) {
       return res.status(401).json({ error: 'A workspace operator key is required.' });
     }
     const operator = req.get('X-Operator')?.trim();
@@ -61,7 +67,7 @@ export async function configureExecution(env, request = fetch, evaluateChallenge
     next();
   }
 
-  return { repository, destination, sandbox: Boolean(sandbox), authorize, approve, ...lifecycle, ...delivery,
+  return { repository, destination, sandbox: Boolean(sandbox), live, authorize, approve, ...lifecycle, ...delivery,
     close: store.db.close,
     counters: store.postgres ? postgresCounters(store) : null, resolveHold: holds.resolveHold };
 }

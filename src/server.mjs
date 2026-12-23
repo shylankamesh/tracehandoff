@@ -12,6 +12,7 @@ import { challenge, distinctModelNames } from './challenger.mjs';
 import { requestLog } from './observability.mjs';
 import { groundedAction } from './grounded-action.mjs';
 import { createChallengePrecheck } from './challenge-precheck.mjs';
+import { liveJudgeConfig, sandboxReceiver } from './execution/live-judge.mjs';
 
 /** @typedef {{name: string, label?: string, generate?: (input: any) => Promise<any>}} Model */
 /** @typedef {{model?: string, host?: string, request?: typeof fetch, agentModel?: Model, challengerModelB?: Model, issueRequest?: typeof fetch, env?: NodeJS.ProcessEnv, perClient?: number, dailyModelRuns?: number}} ServerOptions */
@@ -120,6 +121,9 @@ export function createServer({
     res.set('Cache-Control', 'no-store');
     next();
   });
+  const live = liveJudgeConfig(env);
+  const receiver = live && sandboxReceiver({ secret: live.secret, origin: live.origin });
+  if (receiver) app.use(receiver.router);
   app.get('/api/status', async (_req, res) => {
     if (gemini || agentModel) {
       await ready;
@@ -184,11 +188,11 @@ export function createServer({
   const precheckEnabled = env.CHALLENGE_PRECHECK === 'true';
   const precheck = createChallengePrecheck({ run: evaluateChallenge });
   const modelsForKey = () => [llm?.name, secondModel?.name];
-  const execution = configureExecution(env, issueRequest, async (input) => {
+  const execution = configureExecution(env, receiver ? receiver.deliver : issueRequest, async (input) => {
     const cached = precheckEnabled && await precheck.take(input, modelsForKey());
     if (cached && cached.status !== 'unavailable') return { ...cached, background: true };
     return evaluateChallenge(input);
-  }).catch(() => {
+  }, live).catch(() => {
     console.error('Issue execution storage could not be opened.');
     return null;
   });
@@ -207,6 +211,7 @@ export function createServer({
         challengerB: { name: secondModel?.name || (gemini ? modelBId : null), available: Boolean(secondModel) },
       },
       executionEnabled,
+      ...(integration?.live ? { liveJudge: true } : {}),
     });
   });
   app.get('/api/execution/status', async (_req, res) => {
@@ -216,6 +221,7 @@ export function createServer({
       ...(integration?.destination.kind === 'webhook'
         ? { destination: { kind: 'webhook', label: integration.destination.label } } : {}),
       ...(integration?.sandbox ? { judgeSandbox: true } : {}),
+      ...(integration?.live ? { liveJudge: true } : {}),
     });
   });
   app.get('/api/execution/receipt/:id', async (req, res) => {
