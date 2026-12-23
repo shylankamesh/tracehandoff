@@ -21,10 +21,10 @@ async function fixture(t, env = liveEnv, models = {}) {
   t.after(() => new Promise((resolve) => server.close(resolve)));
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
-  const call = async (path, body, operator = 'Judge Ada') => {
+  const call = async (path, body, operator = 'Judge Ada', session = '11111111-1111-4111-8111-111111111111') => {
     const response = await fetch(base + path, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...(operator ? { 'X-Operator': operator } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(operator ? { 'X-Operator': operator } : {}), ...(session ? { 'X-Live-Session': session } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     return { status: response.status, body: await response.json().catch(() => null) };
@@ -154,4 +154,24 @@ test('a model quote without its speaker label is widened to the whole source lin
   assert.ok(receipt.body.policy.every(({ passed }) => passed));
   // A quote at the wrong offset is not widened.
   assert.equal((await call('/api/execution/approve', { ...base, start: 3 })).status, 422);
+});
+
+test('live visitors work in separate workspaces and need a session ID', async (t) => {
+  const { call } = await fixture(t);
+  const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const held = fixtureEvidence('Priya will send the release notes by Friday.');
+  assert.equal((await call('/api/execution/approve', held, 'Judge Ada', '')).status, 400);
+  const first = await call('/api/execution/approve', held, 'Judge Ada', a);
+  assert.equal(first.status, 200);
+  // The same notes from another visitor are new work, not a match against visitor A.
+  const second = await call('/api/execution/approve', held, 'Judge Bo', b);
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+  assert.notEqual(second.body.commitmentId, first.body.commitmentId);
+  // Visitor B cannot read or recheck visitor A's commitment.
+  assert.equal((await call('/api/execution/commitments/' + first.body.commitmentId, undefined, 'Judge Bo', b)).status, 404);
+  const watch = await call('/api/execution/watch', { notes: 'Priya: hi', commitmentIds: [first.body.commitmentId] }, 'Judge Bo', b);
+  assert.equal(watch.body.results[0].outcome, 'not-found');
+  // Visitor A repeating the same approval reuses its own approval.
+  assert.equal((await call('/api/execution/approve', held, 'Judge Ada', a)).status, 200);
 });

@@ -50,7 +50,7 @@ export function showReliability(runs, releaseChecks) {
   }
   const method = node('details');
   method.append(node('summary', 'Methodology'), node('p',
-    'The independently written synthetic corpora were concealed during development and SHA-256-pinned before each run. All comparisons shown here used live Gemini through Vertex AI with a mocked execution adapter. Scripted fixtures are excluded. The published reports are aggregate-only. Results depend on operator-supplied notes, supported date wording and two-model availability.'));
+    'The synthetic corpora were written by the team, hidden from the AI coding agent during development and SHA-256-pinned before each run. They were not written by outside reviewers. All comparisons shown here used live Gemini through Vertex AI with a mocked execution adapter. Scripted fixtures are excluded. The published reports are aggregate-only. Results depend on operator-supplied notes, supported date wording and two-model availability.'));
   container.replaceChildren(counters, grid, method);
   if (releaseChecks) container.append(releaseEvidence(releaseChecks));
 }

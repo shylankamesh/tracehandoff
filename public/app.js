@@ -98,7 +98,7 @@ function element(tag, value, className) {
 function renderBenchmark() {
   const summary = get('benchmark-summary');
   if (!benchmark) {
-    summary.textContent = 'Independent scripted and live results are pending.';
+    summary.textContent = 'Held-out scripted and live results are pending.';
     return;
   }
   if (benchmark.headline) {
@@ -135,7 +135,7 @@ function renderBenchmark() {
     ['Challenge p50 / p95', milliseconds(challenger.latencyMs.p50) + ' / ' + milliseconds(challenger.latencyMs.p95)],
     ['End-to-end p50 / p95', milliseconds(endToEndMs.p50) + ' / ' + milliseconds(endToEndMs.p95)],
   ];
-  renderMetrics('Independent live Gemini results', rows);
+  renderMetrics('Held-out live Gemini results (team-written cases)', rows);
 }
 
 function renderMetrics(title, rows) {
@@ -511,9 +511,21 @@ function openIssue(item) {
   get('issue-dialog').showModal();
 }
 
+// Live judge mode keeps each browser's commitments in a separate workspace.
+function liveSession() {
+  try {
+    let id = localStorage.getItem('tracehandoff-live-session');
+    if (!/^[a-f0-9-]{16,64}$/.test(id || '')) localStorage.setItem('tracehandoff-live-session', (id = crypto.randomUUID()));
+    return id;
+  } catch {
+    return (liveSession.fallback ??= crypto.randomUUID());
+  }
+}
+const sessionHeader = () => (liveJudge ? { 'X-Live-Session': liveSession() } : {});
 const issueHeaders = () => ({
   [judgeSandbox ? 'X-Judge-Key' : 'X-Workspace-Key']: get('issue-key').value,
   'X-Operator': get('issue-operator').value,
+  ...sessionHeader(),
 });
 
 function updateIssueApproval() {
@@ -1336,6 +1348,7 @@ get('watcher-run').onclick = async () => {
         'Content-Type': 'application/json',
         [judgeSandbox ? 'X-Judge-Key' : 'X-Workspace-Key']: get('watcher-key').value,
         'X-Operator': get('watcher-operator').value.trim(),
+        ...sessionHeader(),
       },
       body: JSON.stringify({ notes: get('watcher-notes').value, commitmentIds: watcherSelection() }),
     });
