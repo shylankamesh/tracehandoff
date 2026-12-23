@@ -35,7 +35,7 @@ export const sqliteJudgeQuotaSchema = `CREATE TABLE IF NOT EXISTS judge_write_cl
   CREATE INDEX IF NOT EXISTS judge_claims_time ON judge_write_claims(created_at);
   CREATE INDEX IF NOT EXISTS judge_claims_client_time ON judge_write_claims(client,created_at);`;
 
-export function judgeQuota(db) {
+export function judgeQuota(db, { perDay = 20, perClientHour = 3 } = {}) {
   const count = db.prepare('SELECT count(*) AS total FROM judge_write_claims WHERE created_at >= ?');
   const countClient = db.prepare(
     'SELECT count(*) AS total FROM judge_write_claims WHERE client = ? AND created_at >= ?',
@@ -44,7 +44,7 @@ export function judgeQuota(db) {
   return async (id, address, now = Date.now()) => {
     const client = createHash('sha256').update(address || 'unknown').digest('hex');
     const startOfDay = Math.floor(now / 86400000) * 86400000;
-    if ((await count.get(startOfDay)).total >= 20 || (await countClient.get(client, now - 3600000)).total >= 3) return false;
+    if ((await count.get(startOfDay)).total >= perDay || (await countClient.get(client, now - 3600000)).total >= perClientHour) return false;
     await insert.run(id, client, now);
     return true;
   };

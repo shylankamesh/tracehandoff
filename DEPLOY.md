@@ -69,6 +69,41 @@ Use `--no-traffic --tag judge-sandbox --max-instances 1` and pin `JUDGE_REVISION
 
 From a signed-out browser on the tag, enter the key in the Judge dialog with synthetic evidence. Confirm public disclosure, approve, execute once, open the sanitized public receipt from GitHub, replay, and confirm there is still one issue. Claims consume quota even when the GitHub outcome is uncertain. The cap is three per network client per rolling hour and 20 total per UTC day. Share the Judge key through the private judging instructions once this check is complete.
 
+## Live judge mode
+
+Live judge mode lets anyone run the real gate on their own synthetic notes, with no key:
+
+1. live Gemini extraction;
+2. the two-model challenge;
+3. a named approval;
+4. the 11 TraceGuard checks;
+5. one HMAC-signed delivery to a sandbox receiver inside the service;
+6. a replayable receipt.
+
+It never writes to GitHub or any outside URL. The destination is fixed to the built-in receiver. Deliveries and approvals are kept in memory and are cleared when the instance restarts.
+
+Limits:
+
+- 6 deliveries per client per hour and 60 per UTC day, set with `LIVE_JUDGE_WRITES_PER_HOUR` and `LIVE_JUDGE_WRITES_PER_DAY`;
+- the existing `RATE_LIMIT` and `DAILY_MODEL_RUNS` caps (each approval uses two model calls).
+
+Live mode needs `--max-instances 1`, because the approval and its delivery must stay on the same instance.
+
+Test it first on a tagged revision that takes no traffic:
+
+```
+gcloud run deploy tracehandoff --source . --region asia-south1 --no-traffic --tag live-judge --max-instances 1 --update-env-vars LIVE_JUDGE=true,LIVE_JUDGE_ORIGIN=https://live-judge---tracehandoff-6qnzh7osla-el.a.run.app
+```
+
+Open `https://live-judge---tracehandoff-6qnzh7osla-el.a.run.app/#judge-demo` and select **Start a live run**. Then make it public:
+
+```
+gcloud run services update tracehandoff --region asia-south1 --max-instances 1 --update-env-vars LIVE_JUDGE_ORIGIN=https://tracehandoff-6qnzh7osla-el.a.run.app
+gcloud run services update-traffic tracehandoff --region asia-south1 --to-latest
+```
+
+To switch it off, run `gcloud run services update tracehandoff --region asia-south1 --remove-env-vars LIVE_JUDGE,LIVE_JUDGE_ORIGIN`.
+
 ## Challenger latency preview
 
 Three settings let a tagged preview evaluate the latency changes independently.

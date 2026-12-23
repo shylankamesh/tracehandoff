@@ -40,6 +40,7 @@ let proposals = [],
 let issueRepository = null,
   webhookDestination = null,
   judgeSandbox = false,
+  liveJudge = false,
   issueSession = null;
 let importedTranscript = null;
 const currentTranscript = () => importedTranscript?.text === notes.value ? importedTranscript : null;
@@ -474,6 +475,9 @@ function openIssue(item) {
   get('issue-status-evidence').value = '';
   get('issue-key').value = '';
   get('issue-key-label').textContent = judgeSandbox ? 'Judge key' : 'Workspace operator key';
+  get('issue-key').closest('label').hidden = liveJudge;
+  get('issue-operator').placeholder = liveJudge ? 'Your name' : '';
+  get('issue-live-note').hidden = !liveJudge;
   get('issue-operator').readOnly = judgeSandbox;
   if (judgeSandbox) get('issue-operator').value = 'Judge';
   get('issue-public-consent').hidden = !judgeSandbox;
@@ -990,7 +994,7 @@ function showReceipt(receipt, reused = false, identical = false) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const replay = judgeSandbox ? async () => {
+  const replay = judgeSandbox || liveJudge ? async () => {
     const session = issueSession;
     try {
       const existing = await issueRequest(receipt.id, {});
@@ -1008,10 +1012,10 @@ function showReceipt(receipt, reused = false, identical = false) {
     get('issue-result').append(receiptLink);
   }
   showPolicies(receipt.policy, { executed: true });
-  get('issue-status').textContent = receipt.destination?.kind === 'webhook'
+  get('issue-status').textContent = identical
+    ? 'Replay matched the complete receipt. No second delivery was made.'
+    : receipt.destination?.kind === 'webhook'
     ? 'Webhook delivery recorded · ' + receipt.destination.label
-    : identical
-    ? 'Existing issue and receipt reused. Replay matched the complete receipt.'
     : reused ? 'Existing issue and receipt reused.'
     : receipt.reconciled
       ? 'GitHub issue verified. Audit receipt recovered.'
@@ -1258,6 +1262,16 @@ get('guided-demo').onclick = () => {
   showReport(guidedDemo.notes, { ...guidedDemo.report, mode: 'scripted' });
   get('demo-guide').hidden = false;
   get('workspace').focus();
+};
+
+get('judge-live-start').onclick = () => {
+  if (busy) return;
+  get('judge-live-status').textContent =
+    'Paste or type any synthetic meeting notes, set the meeting date, then select Extract handoff. Accept an action and choose Prepare webhook delivery.';
+  get('meeting-date').value ||= new Date().toISOString().slice(0, 10);
+  document.querySelector('[data-workspace-tab="notes"]')?.click();
+  notes.scrollIntoView({ block: 'center' });
+  notes.focus();
 };
 
 let judgeIndex = 0;
@@ -1565,12 +1579,15 @@ if (!staticMode)
 if (!staticMode)
   fetch('/api/execution/status')
     .then((response) => response.json())
-    .then(({ repository, destination, judgeSandbox: enabled }) => {
+    .then(({ repository, destination, judgeSandbox: enabled, liveJudge: live }) => {
       if (repository || destination?.kind === 'webhook') {
         issueRepository = repository;
         webhookDestination = destination?.kind === 'webhook' ? destination : null;
         judgeSandbox = enabled === true;
         get('judge-real').hidden = !judgeSandbox;
+        liveJudge = live === true;
+        get('judge-live').hidden = !liveJudge;
+        get('story-live-link').hidden = !liveJudge;
         if (proposals.length) render();
       }
     })
