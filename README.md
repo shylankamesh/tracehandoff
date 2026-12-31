@@ -60,10 +60,14 @@ Run 2 reused Run 1's corpus after a timeout fix. Run 1 had 23 legitimate holds c
 
 Besides the live sandbox above, a temporary v1.1.1 preview once created a real GitHub issue after both challengers cleared a synthetic commitment and all 11 checks passed. Replay and duplicate requests returned the same receipt. [Sandbox issue](https://github.com/shylankamesh/tracehandoff-judge-sandbox/issues/1) · [Recording](docs/ui/real-write.mp4) · [Sanitized receipt](evidence/results/real-write-receipt.json)
 
+## Pilot feedback
+
+We closed the [pilot](https://github.com/shylankamesh/tracehandoff/blob/main/docs/PILOT.md) with two feedback submissions. The clearest suggestion was to show conflicting statements beside the proposed task and explain why an action is on hold.
+
 ## Known limits
 
 - Both challengers are Gemini models and can make the same mistake. A non-Gemini challenger is the next step.
-- All evaluation cases are synthetic and team-written. No outside-reviewer corpus or user pilot has been run yet. The protocol is ready in [docs/PILOT.md](docs/PILOT.md).
+- All evaluation cases are synthetic and team-written. No outside-reviewer corpus has been evaluated.
 - Language checks can miss unfamiliar paraphrases, or hold a valid but ambiguous task. Unparsed deadlines hold the action.
 - Keyed workspaces use a shared key plus an operator name, not per-user sign-in.
 - Live judge mode keeps state in memory on one instance. It is a demo, not storage.

@@ -73,6 +73,10 @@ Two live checks on the public site, run on 23 December 2026:
 
 [Results and reproduction commands](https://github.com/shylankamesh/tracehandoff/blob/main/evaluation/results/README.md)
 
+## Pilot feedback
+
+We closed the [pilot](https://github.com/shylankamesh/tracehandoff/blob/main/docs/PILOT.md) with two feedback submissions. The clearest suggestion was to show conflicting statements beside the proposed task and explain why an action is on hold.
+
 ## Challenges we ran into
 
 - **Speaker labels.** Live testing showed that models quote a sentence without its speaker label ("Omar will…" inside "Lena: Omar will…"). Strict grounding rejected every labelled transcript. The fix widens a quote to its whole source line only when it sits at its exact position in exactly one line.
@@ -81,14 +85,14 @@ Two live checks on the public site, run on 23 December 2026:
 ## Limits (stated honestly)
 
 - Both challengers are Gemini models and can share mistakes.
-- All evaluation cases are synthetic and team-written. No outside-reviewer corpus or user pilot has been run yet.
+- All evaluation cases are synthetic and team-written. No outside-reviewer corpus has been evaluated.
 - Language checks can miss unfamiliar paraphrases.
 
 ## What's next
 
 - A non-Gemini challenger.
 - An outside-reviewer evaluation corpus.
-- A consented user pilot ([protocol](https://github.com/shylankamesh/tracehandoff/blob/main/docs/PILOT.md)).
+- Test the revised review flow with a larger group of participants.
 - Per-user sign-in.
 
 ## Built with

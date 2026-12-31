@@ -29,10 +29,16 @@ Use the first minute for consent and instructions, up to four minutes per workfl
 - **Corrections:** distinct rows whose task, owner, deadline or eligibility the participant corrected / distinct rows reviewed, including added rows. Log what changed.
 - **Trust and usefulness:** ask after each arm. Rate trust in approving a handoff and usefulness for the participant’s team, both from 1 (low) to 5 (high). Ask what they corrected, what they missed, and what would make them use it.
 
-## Raw results
+## Pilot closeout
+
+We closed the pilot after two feedback submissions. The clearest suggestion was to show conflicting statements beside the proposed task and explain why an action is on hold.
+
+We treated both submissions as qualitative feedback. One included automated review and the other described general decisions without task-level answers. Neither established a paired human comparison. We excluded pilot ratings and timings from the measured benchmarks.
+
+## Scoring template
 
 | Alias | Order slot | Workflow / case | Model / mode | Seconds / complete? | Correct / eligible | Caught / unsafe (flags, omissions) | Incorrect / approved | False holds / eligible | Eligible omissions / eligible | Corrected / reviewed | Trust 1–5 | Usefulness 1–5 | Consented feedback |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | | | | | | | |
 
-Awaiting consented results. Report paired time medians using completed pairs with the paired sample size, report each metric’s raw denominators, and include failures and unpaired attempts in the session accounting. Mark zero denominators as N/A. Disclose the small convenience sample, synthetic notes, possible note and order effects, and any mode or model differences. Publish only consented feedback and retain unsuccessful results.
+For any future pilot, report paired time medians using completed pairs with the paired sample size, report each metric’s raw denominators, and include failures and unpaired attempts in the session accounting. Mark zero denominators as N/A. Disclose the small convenience sample, synthetic notes, possible note and order effects, and any mode or model differences. Publish only consented feedback and retain unsuccessful results.
